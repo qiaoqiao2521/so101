@@ -289,8 +289,8 @@ onMounted(() => {
   }
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color('#f4f7fb');
-  scene.fog = new THREE.Fog('#f4f7fb', 2.8, 6.8);
+  scene.background = new THREE.Color('#0B0F17');
+  scene.fog = new THREE.Fog('#0B0F17', 3.4, 7.8);
 
   camera = new THREE.PerspectiveCamera(38, 1, 0.1, 30);
   camera.position.set(...viewPresets.iso.position);
@@ -309,9 +309,9 @@ onMounted(() => {
   controls.maxDistance = 4.8;
   controls.maxPolarAngle = Math.PI * 0.5;
 
-  scene.add(new THREE.HemisphereLight('#fff9ff', '#c8bde8', 1.3));
-  const keyLight = new THREE.DirectionalLight('#ffffff', 1.35);
-  keyLight.position.set(2.4, 3.2, 1.8);
+  scene.add(new THREE.HemisphereLight('#E2E8F0', '#0F172A', 1.15));
+  const keyLight = new THREE.DirectionalLight('#FFFBEB', 1.65);
+  keyLight.position.set(2.4, 3.4, 2.0);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.near = 0.5;
@@ -322,17 +322,17 @@ onMounted(() => {
   keyLight.shadow.camera.bottom = -2.5;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight('#c9a8e8', 0.7);
-  fillLight.position.set(-2.2, 1.6, -1.4);
+  const fillLight = new THREE.DirectionalLight('#38BDF8', 0.85);
+  fillLight.position.set(-2.4, 1.8, -1.6);
   scene.add(fillLight);
 
-  const grid = new THREE.GridHelper(2.8, 20, '#a892d9', '#ded6ee');
+  const grid = new THREE.GridHelper(2.8, 20, '#334155', '#172030');
   grid.position.y = 0;
   scene.add(grid);
 
   const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(1.28, 48),
-    new THREE.MeshStandardMaterial({ color: '#f0e8f7', transparent: true, opacity: 0.74, roughness: 0.68 }),
+    new THREE.CircleGeometry(1.32, 48),
+    new THREE.MeshStandardMaterial({ color: '#0F1623', transparent: true, opacity: 0.92, roughness: 0.78, metalness: 0.12 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.001;
@@ -341,11 +341,11 @@ onMounted(() => {
 
   ghostArm = createArmRig({
     colorSet: {
-      base: '#c8d4df',
-      arm: '#ded6ee',
-      accent: '#cdb8df',
+      base: '#334155',
+      arm: '#475569',
+      accent: '#64748B',
     },
-    opacity: 0.34,
+    opacity: 0.24,
   });
   updateRigFromPose(ghostArm, createWorkbenchPose(1));
   enableRigShadows(ghostArm);
@@ -353,9 +353,9 @@ onMounted(() => {
 
   liveArm = createArmRig({
     colorSet: {
-      base: '#5d4fa0',
-      arm: '#7b6cc9',
-      accent: '#c9a8e8',
+      base: '#1E293B',
+      arm: '#F59E0B',
+      accent: '#CBD5E1',
     },
   });
   enableRigShadows(liveArm);
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
       </div>
       <div>
         <span>参考姿态</span>
-        <strong>灰色为 Home，对照当前蓝色姿态</strong>
+        <strong>灰色 Home / 琥珀色实时姿态</strong>
       </div>
     </div>
   </section>

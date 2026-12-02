@@ -459,8 +459,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="figmake-root grid-bg scan-line">
-    <div class="shimmer-strip figmake-shimmer" />
+  <div class="figmake-root grid-bg">
     <div class="demo-shell figmake-container">
       <header class="figmake-topbar fade-up">
         <div class="figmake-brand-block">
@@ -470,13 +469,13 @@ onBeforeUnmount(() => {
           <div>
             <div class="figmake-title-row">
               <h1>SO-ARM101 CONTROL</h1>
-              <span class="chip chip-amber">v2.6.0</span>
+              <span class="chip chip-amber">ROS2 · MES</span>
             </div>
             <div class="figmake-meta-row">
-              <span>NODE-A1 / {{ runtimeTarget }}</span>
-              <span>|</span>
+              <span>CELL-01 / {{ runtimeTarget }}</span>
+              <span class="meta-sep">/</span>
               <span class="figmake-online">● {{ socketLabel }}</span>
-              <span>|</span>
+              <span class="meta-sep">/</span>
               <span>{{ runtimeTargetLabel }}</span>
             </div>
           </div>
@@ -484,12 +483,12 @@ onBeforeUnmount(() => {
 
         <div class="figmake-top-actions">
           <div class="figmake-tab-group">
-            <button class="tab-btn" :class="{ active: activeTab === 'console' }" @click="selectWorkspaceTab('console')">CONSOLE</button>
-            <button class="tab-btn" :class="{ active: activeTab === 'developer' }" @click="openDeveloperWorkspace">DEV WORKSPACE</button>
+            <button class="tab-btn" :class="{ active: activeTab === 'console' }" @click="selectWorkspaceTab('console')">主控制台</button>
+            <button class="tab-btn" :class="{ active: activeTab === 'developer' }" @click="openDeveloperWorkspace">六轴开发台</button>
           </div>
           <div class="panel-flat figmake-clock">{{ topbarTime.toLocaleTimeString('en-GB', { hour12: false }) }}</div>
-          <button class="btn-secondary figmake-top-button" @click="toggleDrawer">CONFIG</button>
-          <button class="btn-primary figmake-top-button" @click="stopSimulation">E-STOP</button>
+          <button class="btn-secondary figmake-top-button" @click="toggleDrawer">维护</button>
+          <button class="btn-danger figmake-top-button" @click="stopSimulation">急停</button>
         </div>
       </header>
 
@@ -510,15 +509,9 @@ onBeforeUnmount(() => {
         <section class="workflow-column">
           <section class="action-rail workflow-panel fade-up fade-up-2">
             <div class="section-head rail-head">
-              <p class="eyebrow">Primary Flow</p>
-              <h2>当前轮次任务</h2>
-              <p class="section-copy">主页面只保留本轮任务需要的动作。当前步骤前置，未解锁步骤明确锁定，避免操作者自己猜依赖关系。</p>
-            </div>
-
-            <div class="workflow-rail-note">
-              <span class="workflow-rail-label">Current Step</span>
-              <strong>{{ primaryPrompt }}</strong>
-              <p>{{ primaryPromptDetail }}</p>
+              <p class="eyebrow">EXECUTION PIPELINE</p>
+              <h2>任务编排与下发</h2>
+              <p class="section-copy">按序确认运行目标、仿真底座与实时通信链路后，直接创建并下发机械臂作业工单。</p>
             </div>
 
             <div class="action-stack">
@@ -586,9 +579,9 @@ onBeforeUnmount(() => {
 
         <article class="developer-entry-card fade-up fade-up-6">
           <div class="section-head compact">
-            <p class="eyebrow">Secondary Entry</p>
+            <p class="eyebrow">ENGINEERING TOOLS</p>
             <h2>开发者工作区</h2>
-            <p class="section-copy">调试浏览器、注入、姿态工作台仍然可达，但它们是二级入口，不再和首页主路径竞争注意力。</p>
+            <p class="section-copy">六轴姿态标定、ROS 话题联调与视觉帧诊断入口。</p>
           </div>
 
           <div class="developer-entry-stats">
@@ -599,7 +592,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="developer-entry-actions">
-            <button class="secondary-action" @click="openDeveloperWorkspace">进入开发工作台</button>
+            <button class="secondary-action" @click="openDeveloperWorkspace">进入六轴开发台</button>
             <button class="subtle-action" @click="toggleDrawer">{{ drawerOpen ? '收起维护抽屉' : '打开维护抽屉' }}</button>
           </div>
         </article>
@@ -647,11 +640,10 @@ onBeforeUnmount(() => {
       @open-console="openConsoleWorkspace"
     />
     <footer class="figmake-footer">
-      <div class="warn-stripes" />
       <div class="figmake-footer-row">
-        <span>SO-ARM101 INDUSTRIAL CONSOLE v2.6 - LEROBOT</span>
-        <span>SYS LOAD 0.42 · MODE {{ runtimeTargetLabel }} · NET {{ socketLabel }}</span>
-        <span class="figmake-online">● SYSTEM ACTIVE</span>
+        <span>SO-ARM101 INDUSTRIAL CONSOLE · ROS2 / MES</span>
+        <span>TARGET {{ runtimeTargetLabel }} · LINK {{ socketLabel }}</span>
+        <span class="figmake-online">● TELEMETRY ONLINE</span>
       </div>
     </footer>
     </div>
