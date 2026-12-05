@@ -1,0 +1,6 @@
+/.venv/
+/data/
+/calibration/
+/calibration*.json
+/calibration*.yaml
+/calibration*.yml
