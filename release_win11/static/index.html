@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>SO-101 单臂控制台</title>
+  <title>SO-101 数字孪生控制台</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/static/so101_viewer.js"></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><strong>SO-101</strong><span>单臂控制台</span></div>
+    <div class="brand"><strong>SO-101</strong><span>数字孪生控制台</span></div>
     <div class="top-status" aria-live="polite">
       <span id="connectionBadge" class="badge">未连接</span>
+      <span id="leaderBadge" class="badge">主臂未挂载</span>
       <span id="motionBadge" class="badge">只读</span>
+      <span id="followBadge" class="badge">跟随关闭</span>
     </div>
     <button id="estopBtn" type="button" class="estop" title="立即请求六轴卸力并锁存停止；也可按 Esc">一键紧急卸力 <kbd>Esc</kbd></button>
   </header>
@@ -28,68 +32,162 @@
     </div>
     <div id="focusNotice" class="alert warning" hidden>页面离开前台或通信中断，动作心跳已停止。确认现场后，再明确启用动作；返回页面不会自动恢复。</div>
 
-    <section class="panel connection-panel" aria-labelledby="connectionTitle">
-      <div class="panel-title"><div><p class="eyebrow">首次连接</p><h1 id="connectionTitle">先读取，再决定是否动作</h1></div><span class="local-label">本机免密 · 127.0.0.1</span></div>
-      <p class="muted">没有本地校准文件也能验机和导出基准快照。连接不会写 EEPROM，也不会自动使能或卸力。</p>
-      <div class="connection-row">
-        <label class="port-label" for="portSelect">机械臂串口<select id="portSelect"><option value="auto">自动匹配已配置设备</option></select></label>
-        <button id="portsBtn" type="button" class="secondary">刷新 COM</button>
-        <button id="connectBtn" type="button">只读连接</button>
-        <button id="disconnectBtn" type="button" class="secondary" disabled>断开连接</button>
-        <button id="snapshotBtn" type="button" class="secondary" disabled>导出当前基准快照</button>
-      </div>
-      <p id="portDetail" class="small muted">COM 枚举不会打开或探测其他设备；多条总线时请明确选择。</p>
-      <p id="snapshotResult" class="result-path" aria-live="polite"></p>
-    </section>
+    <div class="workbench">
+      <div class="bench-left">
+        <section class="panel viewer-panel" aria-labelledby="viewerTitle">
+          <div class="panel-title">
+            <div><p class="eyebrow">3D 数字孪生</p><h1 id="viewerTitle">实时姿态、目标虚影与主臂参考</h1></div>
+            <span class="local-label">本地网格 · 零外网</span>
+          </div>
+          <div class="viewer-toolbar">
+            <div class="view-buttons" role="group" aria-label="视角预设">
+              <button id="viewIsoBtn" type="button" class="secondary small-button">等轴测</button>
+              <button id="viewFrontBtn" type="button" class="secondary small-button">正视</button>
+              <button id="viewSideBtn" type="button" class="secondary small-button">侧视</button>
+              <button id="viewTopBtn" type="button" class="secondary small-button">俯视</button>
+            </div>
+            <label class="toolbar-field" for="sourceSelect">3D 显示源
+              <select id="sourceSelect">
+                <option value="auto">自动</option>
+                <option value="follower">12V 从臂</option>
+                <option value="leader">7.4V 主臂</option>
+              </select>
+            </label>
+            <label class="toolbar-check"><input id="ghostToggle" type="checkbox" checked>目标虚影</label>
+          </div>
+          <div id="viewerHost" class="viewer-host">
+            <p id="viewerFallback" class="viewer-fallback">3D 数字孪生待初始化：需要支持 WebGL 的浏览器，以及已就位的本地 vendor 与 meshes 资源。长时间没有画面时，请以六轴读回卡片为准。</p>
+          </div>
+          <div class="telemetry-bar">
+            <span class="telemetry-item">STL 网格 <strong id="stlProgress">0/13</strong></span>
+            <span class="telemetry-item">TCP <strong id="tcpReadout">TCP 未就绪</strong></span>
+            <span class="telemetry-item">姿态来源 <strong id="poseSourceLabel">尚无实时读数</strong></span>
+            <span class="telemetry-item">目标虚影 <strong id="ghostLabel">未设置</strong></span>
+          </div>
+          <p class="small muted">姿态来源如实说明：3D 姿态由编码器 raw 计数按 4096 计数/圈映射到关节角，编码器零位不等于机械零位；未做现场标定时仅供预览。夹爪显示电机轴角，不等于指间距离。</p>
+        </section>
 
-    <section class="panel" aria-labelledby="axesTitle">
-      <div class="panel-title"><div><p class="eyebrow">实时读回</p><h2 id="axesTitle">五个关节与夹爪</h2></div><span id="readTimestamp" class="small muted">尚无硬件读数</span></div>
-      <p class="small muted">角度仅按当前编码器计数显示，不代表已经确认机械零位。夹爪显示电机轴角，不等于指间距离。</p>
-      <div id="jointCards" class="joint-grid"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="motionTitle">
-      <div class="panel-title"><div><p class="eyebrow">主动控制</p><h2 id="motionTitle">小幅移动与软启动</h2></div><button id="disarmBtn" type="button" class="secondary" disabled>退出动作并卸力</button></div>
-      <p id="motionSettings" class="muted">默认限速 15°/s、限加速度 30°/s²；首次缓入至少 3 秒。回放会按这些限制重新定时。</p>
-      <div id="limitsNotice" class="alert warning">正在检查软件限位。只读验机不要求本地校准；主动动作需要已确认的六轴范围。</div>
-      <div class="arm-row">
-        <label class="confirm-label"><input id="armConfirm" type="checkbox">我已确认现场支撑、活动空间、软件限位和当前位置，可以启用动作</label>
-        <button id="armBtn" type="button" disabled>启用动作</button>
+        <section class="panel" aria-labelledby="axesTitle">
+          <div class="panel-title"><div><p class="eyebrow">实时读回</p><h2 id="axesTitle">六个轴的读回与小幅点动</h2></div><span id="readTimestamp" class="small muted">尚无硬件读数</span></div>
+          <p class="small muted">角度仅按当前编码器计数显示，不代表已经确认机械零位。主臂读数只读显示，不提供任何写入入口。</p>
+          <div id="jointCards" class="joint-grid"></div>
+        </section>
       </div>
-      <p class="small muted">动作仅在当前页面保持前台并持续通信时允许。切换窗口、隐藏页面或心跳超时会停止并请求卸力。</p>
-      <details class="target-details">
-        <summary>指定六轴 raw 目标</summary>
-        <p class="small muted">填写不会移动机械臂；点击下方按钮后才会按限速规划。超出软件范围会拒绝，不会自动截断到边界。</p>
-        <div id="targetInputs" class="target-grid"></div>
-        <div class="button-row"><button id="fillTargetsBtn" type="button" class="secondary" disabled>用当前读数填入</button><button id="targetBtn" type="button" disabled>软启动移动到目标</button></div>
-      </details>
-    </section>
 
-    <section class="panel" aria-labelledby="recordTitle">
-      <div class="panel-title"><div><p class="eyebrow">动作管理</p><h2 id="recordTitle">录制与回放</h2></div><span id="recordStatus" class="badge">未录制</span></div>
-      <p class="muted">先确认六轴已经卸力并可靠支撑，再用手引导录制。录制只采集读数；回放需要明确启用动作。</p>
-      <div class="record-row">
-        <label for="recordName">动作名称<input id="recordName" type="text" maxlength="80" placeholder="例如：取料位置到放料位置" autocomplete="off"></label>
-        <button id="recordStartBtn" type="button" disabled>开始只读录制</button>
-        <button id="recordStopBtn" type="button" class="secondary" disabled>结束并保存</button>
-      </div>
-      <div class="section-divider"></div>
-      <div class="record-row">
-        <label for="recordingSelect">已保存动作<select id="recordingSelect"><option value="">尚无录制</option></select></label>
-        <button id="recordingsBtn" type="button" class="secondary">刷新动作</button>
-        <button id="playBtn" type="button" disabled>回放一次</button>
-        <button id="pauseBtn" type="button" class="secondary" disabled>暂停并卸力</button>
-        <button id="resumeBtn" type="button" disabled>继续回放</button>
-        <button id="stopBtn" type="button" class="secondary" disabled>停止并卸力</button>
-      </div>
-      <p id="playbackStatus" class="small muted" aria-live="polite">没有待执行动作。不会自动加载或播放历史轨迹。</p>
-    </section>
+      <div class="bench-right">
+        <section class="panel connection-panel" aria-labelledby="connectionTitle">
+          <div class="panel-title"><div><p class="eyebrow">串口接入</p><h2 id="connectionTitle">12V 从臂与可选 7.4V 主臂</h2></div><span class="local-label">本机免密 · 127.0.0.1</span></div>
+          <p class="muted">没有本地校准文件也能验机和导出基准快照。连接不会写 EEPROM，也不会自动使能或卸力。</p>
+          <div class="connection-row">
+            <label class="port-label" for="portSelect">12V 从臂串口<select id="portSelect"><option value="auto">自动匹配已配置设备</option></select></label>
+            <button id="portsBtn" type="button" class="secondary">刷新 COM</button>
+            <button id="connectBtn" type="button">只读连接</button>
+            <button id="disconnectBtn" type="button" class="secondary" disabled>断开连接</button>
+            <button id="snapshotBtn" type="button" class="secondary" disabled>导出当前基准快照</button>
+          </div>
+          <p id="portDetail" class="small muted">COM 枚举不会打开或探测其他设备；多条总线时请明确选择。</p>
+          <p id="snapshotResult" class="result-path" aria-live="polite"></p>
 
-    <section class="panel event-panel" aria-labelledby="eventTitle">
-      <div class="panel-title"><h2 id="eventTitle">最近操作</h2><button id="clearEventsBtn" type="button" class="secondary small-button">清空页面记录</button></div>
-      <ol id="eventLog" class="event-log" aria-live="polite"><li class="muted">页面已打开，尚未请求连接。</li></ol>
-    </section>
-    <footer>顶部按钮发送软件卸力请求。USB 或供电故障时可能无法送达；以舵机读回和现场状态为准，现场仍须能直接断电。无力矩时请支撑机械臂。</footer>
+          <div class="section-divider"></div>
+          <div class="leader-head">
+            <h3>可选 7.4V 主臂（强制只读锁死）</h3>
+            <span id="leaderStatusBadge" class="badge">未挂载</span>
+          </div>
+          <p class="small muted">主臂只读：任何路径都不会对主臂使能、卸力、写目标或写 EEPROM；主臂与从臂不允许使用同一个串口。</p>
+          <div class="connection-row">
+            <label class="port-label" for="leaderPortSelect">7.4V 主臂串口<select id="leaderPortSelect"><option value="">选择主臂串口</option></select></label>
+            <button id="leaderConnectBtn" type="button">只读挂载主臂</button>
+            <button id="leaderDisconnectBtn" type="button" class="secondary" disabled>断开主臂</button>
+          </div>
+          <label class="confirm-label"><input id="teleopFollowToggle" type="checkbox" disabled>同步驱动 12V 从臂安全跟随</label>
+          <p id="teleopStatusNotice" class="small muted" aria-live="polite">请先挂载 7.4V 只读主臂，并明确使能 12V 从臂。</p>
+        </section>
+
+        <section class="panel" aria-labelledby="motionTitle">
+          <div class="panel-title"><div><p class="eyebrow">主动控制</p><h2 id="motionTitle">网页滑块、预设点位与软启动</h2></div><button id="disarmBtn" type="button" class="secondary" disabled>退出动作并卸力</button></div>
+          <p id="motionSettings" class="muted">默认限速 15°/s、限加速度 30°/s²；首次缓入至少 3 秒。回放会按这些限制重新定时。</p>
+          <div id="limitsNotice" class="alert warning">正在检查软件限位。只读验机不要求本地校准；主动动作需要已确认的六轴范围。</div>
+          <div class="arm-row">
+            <label class="confirm-label"><input id="armConfirm" type="checkbox">我已确认现场支撑、活动空间、软件限位和当前位置，可以启用动作</label>
+            <button id="armBtn" type="button" disabled>启用动作</button>
+          </div>
+          <p class="small muted">动作仅在当前页面保持前台并持续通信时允许。切换窗口、隐藏页面或心跳超时会停止并请求卸力。</p>
+
+          <div class="control-block">
+            <h3>六轴目标滑块</h3>
+            <p class="small muted">拖动滑块只更新 3D 目标虚影，不会向串口发送任何指令。真正移动需要先启用动作，再点击“软启动移动到目标”。</p>
+            <div class="slider-grid">
+              <label class="slider-field"><span>底座</span><input id="slider-0" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-0" class="slider-value">2048</span></label>
+              <label class="slider-field"><span>肩关节</span><input id="slider-1" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-1" class="slider-value">2048</span></label>
+              <label class="slider-field"><span>肘关节</span><input id="slider-2" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-2" class="slider-value">2048</span></label>
+              <label class="slider-field"><span>腕俯仰</span><input id="slider-3" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-3" class="slider-value">2048</span></label>
+              <label class="slider-field"><span>腕旋转</span><input id="slider-4" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-4" class="slider-value">2048</span></label>
+              <label class="slider-field"><span>夹爪电机</span><input id="slider-5" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-5" class="slider-value">2048</span></label>
+            </div>
+          </div>
+
+          <details class="target-details" open>
+            <summary>指定六轴 raw 目标</summary>
+            <p class="small muted">填写不会移动机械臂；点击下方按钮后才会按限速规划。超出软件范围会拒绝，不会自动截断到边界。</p>
+            <div id="targetInputs" class="target-grid"></div>
+            <div class="button-row"><button id="fillTargetsBtn" type="button" class="secondary" disabled>用当前读数填入</button><button id="targetBtn" type="button" disabled>软启动移动到目标</button></div>
+          </details>
+
+          <div class="control-block">
+            <h3>预设点位</h3>
+            <p class="small muted">点击预设只填入目标并更新 3D 虚影；执行预设需要先启用动作。</p>
+            <div id="presetButtons" class="preset-buttons"></div>
+            <div class="record-row">
+              <label for="presetSelect">已选预设<select id="presetSelect"><option value="">尚无预设</option></select></label>
+              <button id="presetMoveBtn" type="button" disabled>软启动移动到预设</button>
+              <button id="deletePresetBtn" type="button" class="secondary" disabled>删除自定义预设</button>
+            </div>
+            <div class="record-row">
+              <label for="presetNameInput">保存当前读数为预设<input id="presetNameInput" type="text" maxlength="40" placeholder="例如：取料位置" autocomplete="off"></label>
+              <button id="savePresetBtn" type="button" class="secondary" disabled>保存预设</button>
+            </div>
+            <p id="presetStatus" class="small muted" aria-live="polite">预设只保存 raw 计数；执行仍走软件限位与缓入限速。</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="recordTitle">
+          <div class="panel-title"><div><p class="eyebrow">动作管理</p><h2 id="recordTitle">录制、回放与离线轨迹预览</h2></div><span id="recordStatus" class="badge">未录制</span></div>
+          <p class="muted">先确认六轴已经卸力并可靠支撑，再用手引导录制。录制只采集读数；回放需要明确启用动作。</p>
+          <div class="record-row">
+            <label for="recordName">动作名称<input id="recordName" type="text" maxlength="80" placeholder="例如：取料位置到放料位置" autocomplete="off"></label>
+            <button id="recordStartBtn" type="button" disabled>开始只读录制</button>
+            <button id="recordStopBtn" type="button" class="secondary" disabled>结束并保存</button>
+          </div>
+          <div class="section-divider"></div>
+          <div class="record-row">
+            <label for="recordingSelect">已保存动作<select id="recordingSelect"><option value="">尚无录制</option></select></label>
+            <button id="recordingsBtn" type="button" class="secondary">刷新动作</button>
+            <button id="playBtn" type="button" disabled>回放一次</button>
+            <button id="pauseBtn" type="button" class="secondary" disabled>暂停并卸力</button>
+            <button id="resumeBtn" type="button" disabled>继续回放</button>
+            <button id="stopBtn" type="button" class="secondary" disabled>停止并卸力</button>
+          </div>
+          <p id="playbackStatus" class="small muted" aria-live="polite">没有待执行动作。不会自动加载或播放历史轨迹。</p>
+          <div class="section-divider"></div>
+          <div class="record-row">
+            <button id="previewRecordingBtn" type="button" class="secondary" disabled>3D 轨迹预览</button>
+            <button id="stopPreviewBtn" type="button" class="secondary" disabled>停止预览</button>
+            <span id="previewStatus" class="small muted" aria-live="polite">离线预览只在网页 3D 视口里回放，不写串口、不驱动机械臂。</span>
+          </div>
+        </section>
+
+        <section class="panel event-panel" aria-labelledby="eventTitle">
+          <div class="panel-title"><h2 id="eventTitle">最近操作</h2><button id="clearEventsBtn" type="button" class="secondary small-button">清空页面记录</button></div>
+          <ol id="eventLog" class="event-log" aria-live="polite"><li class="muted">页面已打开，尚未请求连接。</li></ol>
+        </section>
+      </div>
+    </div>
+
+    <footer class="safety-footer">
+      <strong>硬件安全与物理断电</strong>
+      <p>顶部按钮与 Esc 只发送软件卸力请求。USB 或供电故障时可能无法送达；以舵机读回和现场状态为准，现场仍须能直接断电。无力矩时请支撑机械臂。</p>
+      <p>7.4V 主臂在本页面强制只读；跟随只驱动 12V 从臂，并受使能状态、软件限位、缓入限速与急停统一管辖。</p>
+    </footer>
   </main>
 </body>
 </html>

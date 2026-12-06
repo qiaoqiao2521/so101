@@ -18,20 +18,22 @@ import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import os
 from pathlib import Path
 import re
 import secrets
 import threading
 import time
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 import uuid
 import webbrowser
 
 from so101_serial import (
     JOINT_NAMES, RESOLUTION, SafetyError, SerialError, calibration_path,
-    discover_ports, expected_ids, export_snapshot as save_snapshot, file_sha256,
-    load_calibration, load_config, open_bus, read_arm_snapshot,
+    discover_ports, expected_ids, expected_leader_ids,
+    export_snapshot as save_snapshot, file_sha256,
+    load_calibration, load_config, open_bus, read_arm_snapshot, resolve_leader_port,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -40,6 +42,31 @@ RECORDING_SCHEMA = "so101.recording.v1"
 MAX_RECORDING_FRAMES = 5000
 MAX_RECORDING_SECONDS = 600.0
 MAX_BODY = 64 * 1024
+PRESET_SCHEMA = "so101.presets.v1"
+MAX_CUSTOM_PRESETS = 50
+MAX_PRESET_NAME = 40
+MAX_STATIC_BYTES = 32 * 1024 * 1024
+STATIC_ROOT = (ROOT / "static").resolve()
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".stl": "model/stl",
+}
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+    "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
+# Built-in presets are read-only data; they are never written to presets.json.
+BUILTIN_PRESETS = (
+    ("builtin_center", "标准中位", (2048, 2048, 2048, 2048, 2048, 2048)),
+    ("builtin_rest", "收拢待机", (2048, 1600, 2600, 2200, 2048, 1950)),
+    ("builtin_inspect", "前探观察", (2048, 2320, 1780, 1920, 2048, 2300)),
+    ("builtin_grip_open", "中位张爪", (2048, 2048, 2048, 2048, 2048, 2500)),
+    ("builtin_grip_close", "中位合爪", (2048, 2048, 2048, 2048, 2048, 1850)),
+)
 
 
 def finite_number(value: Any, label: str, low=None, high=None) -> float:
@@ -103,6 +130,56 @@ def plan_segment(start, target, max_velocity_deg_s=15.0,
     return QuinticSegment(start, target, duration)
 
 
+def port_key(value) -> str:
+    """Compare COM names ignoring case and the \\\\.\\ device prefix."""
+    if not isinstance(value, str):
+        return ""
+    name = value.strip()
+    if name.startswith("\\\\.\\"):
+        name = name[4:]
+    return name.upper()
+
+
+def static_resource(path: str) -> tuple[bytes, str]:
+    """Read one whitelisted file under STATIC_ROOT; anything else is refused.
+
+    Path traversal, percent-encoded traversal, hidden files, symlinked
+    components, non-whitelisted extensions and oversized files are rejected.
+    """
+    if not isinstance(path, str) or not path.startswith("/"):
+        raise PermissionError("无效的静态资源路径")
+    if "\x00" in path or "\\" in path:
+        raise PermissionError("拒绝包含反斜杠或空字节的静态路径")
+    decoded = unquote(path)
+    if "\x00" in decoded or "\\" in decoded:
+        raise PermissionError("拒绝包含反斜杠或空字节的静态路径")
+    relative = decoded[1:]
+    if relative.startswith("static/"):
+        relative = relative[len("static/"):]
+    if not relative:
+        relative = "index.html"
+    parts = [part for part in relative.split("/") if part != ""]
+    if not parts or any(part in (".", "..") or part.startswith(".") for part in parts):
+        raise PermissionError("拒绝路径穿越或隐藏文件")
+    root = STATIC_ROOT
+    probe = root
+    for part in parts:
+        probe = probe / part
+        if probe.is_symlink():
+            raise PermissionError("拒绝软链接的静态资源")
+    resolved = root.joinpath(*parts).resolve()
+    if not resolved.is_relative_to(root):
+        raise PermissionError("静态资源越界")
+    suffix = resolved.suffix.lower()
+    if suffix not in STATIC_TYPES:
+        raise PermissionError("不支持的静态资源类型")
+    if not resolved.is_file():
+        raise FileNotFoundError("静态资源不存在")
+    if resolved.stat().st_size > MAX_STATIC_BYTES:
+        raise PermissionError("静态资源超过大小限制")
+    return resolved.read_bytes(), STATIC_TYPES[suffix]
+
+
 def hardware_fingerprint(snapshot):
     keys = ("name", "id", "model", "homing_offset", "homing_offset_raw", "min_angle_limit",
             "max_angle_limit", "operating_mode")
@@ -144,6 +221,23 @@ class Runtime:
         self.error = ""
         self.port = ""
         self.owner = ""
+        # Optional 7.4V leader arm: always a read-only bus, never written.
+        self.leader_bus = None
+        self.leader_snapshot = None
+        self.leader_connected = False
+        self.leader_port = ""
+        self.leader_error = ""
+        self._leader_last_feedback = -math.inf
+        self.teleop_follow = False
+        self._teleop_offset = None
+        self._teleop_leader = None
+        self._teleop_cmd = None
+        self._teleop_vel = (0.0,) * 6
+        self._teleop_started = 0.0
+        self._teleop_last = 0.0
+        self._teleop_clamped = []
+        self._teleop_clamped_names = []
+        self._presets = self._load_presets()
         self.last_unload_verified = None
         self.last_unload_error = ""
         self._last_heartbeat = 0.0
@@ -297,14 +391,59 @@ class Runtime:
                 "calibration_present": self._calibration is not None,
                 "calibration_warning": self._calibration_error,
                 "feedback_age_s": None if not self.snapshot else max(0.0, self.clock() - self._last_feedback),
+                "leader": self._leader_status(),
+                "teleop": self._teleop_status(),
+                "presets": self.list_presets(),
             }
+
+    def _leader_status(self):
+        return {
+            "connected": self.leader_connected,
+            "read_only": bool(getattr(self.leader_bus, "read_only", True)),
+            "port": self.leader_port,
+            "error": self.leader_error,
+            "motors": copy.deepcopy((self.leader_snapshot or {}).get("motors", [])),
+            "feedback_age_s": None if not self.leader_snapshot else max(0.0, self.clock() - self._leader_last_feedback),
+        }
+
+    def _teleop_state(self):
+        if not self.leader_connected or self.leader_bus is None:
+            return "请先挂载 7.4V 只读主臂并使能 12V 从臂"
+        if self.estop_latched or self.emergency_event.is_set():
+            return "紧急卸力已锁存；检查后先解除锁存，再明确启用动作"
+        if not self.armed:
+            return "请先明确启用 12V 从臂动作"
+        if self._active_segment or self._queue or self._playback["active"] or self._playback["paused"] or self._recording:
+            return "已有动作、回放或录制；请先结束再开启跟随"
+        if not self.limits["ready"]:
+            return self.limits["reason"]
+        if not self.leader_snapshot:
+            return "尚无主臂读数"
+        return ""
+
+    def _teleop_status(self):
+        reason = self._teleop_state()
+        return {
+            "follow_enabled": self.teleop_follow,
+            "ready": not reason,
+            "block_reason": reason,
+            "offset_raw": list(self._teleop_offset) if self._teleop_offset is not None else None,
+            "clamped_joints": list(self._teleop_clamped),
+            "clamped_joint_names": list(self._teleop_clamped_names),
+        }
 
     def connect(self, port=None):
         with self.lock:
             if self.connected:
                 raise SafetyError("已经连接；请先断开后再选择其他设备")
+            if self.leader_connected and port and port_key(str(port)) == port_key(self.leader_port):
+                raise SafetyError("从臂与主臂不能使用同一个 COM 口")
             # The console has explicit control methods; opening never writes.
             bus = self.bus_factory(self.config, port=port, read_only=False)
+            opened = str(getattr(bus, "port", "") or (port or ""))
+            if self.leader_connected and port_key(opened) == port_key(self.leader_port):
+                bus.close()
+                raise SafetyError("从臂与主臂不能使用同一个 COM 口")
             self.bus = bus
             self.port = str(getattr(bus, "port", port or ""))
             self.connected = True
@@ -321,7 +460,24 @@ class Runtime:
             self.error = "" if not self.estop_latched else self.error
             return self.status()
 
+    def _clear_teleop(self):
+        was_following = self.teleop_follow
+        self.teleop_follow = False
+        self._teleop_offset = None
+        self._teleop_leader = None
+        self._teleop_cmd = None
+        self._teleop_vel = (0.0,) * 6
+        self._teleop_started = 0.0
+        self._teleop_last = 0.0
+        self._teleop_clamped = []
+        self._teleop_clamped_names = []
+        if was_following and self.armed and self.mode == "following":
+            self.mode = "armed"
+
     def _clear_motion(self, keep_paused=False):
+        # Stopping motion, releasing torque or latching an E-stop always ends
+        # leader following; the leader bus itself is never written.
+        self._clear_teleop()
         self._active_segment = None
         self._queue.clear()
         if not keep_paused:
@@ -365,6 +521,320 @@ class Runtime:
             self.owner = ""
             self.mode = "disconnected"
             return self.status()
+
+    def _leader_config(self):
+        """Leader reads use leader IDs and never claim the follower calibration."""
+        leader_cfg = copy.deepcopy(self.config)
+        serial = leader_cfg.setdefault("serial", {})
+        serial["expected_ids"] = list(expected_leader_ids(self.config))
+        calibration = leader_cfg.setdefault("calibration", {})
+        calibration["follower_file"] = None
+        return leader_cfg
+
+    def connect_leader(self, port=None):
+        with self.lock:
+            if self.leader_connected:
+                raise SafetyError("已经挂载主臂；请先断开后再选择其他设备")
+            resolved = resolve_leader_port(self.config, port)
+            if self.connected and port_key(resolved) == port_key(self.port):
+                raise SafetyError("主臂与从臂不能使用同一个 COM 口")
+            leader_cfg = self._leader_config()
+            bus = self.bus_factory(leader_cfg, port=resolved, read_only=True)
+            if getattr(bus, "read_only", False) is not True:
+                try:
+                    bus.close()
+                except Exception:
+                    pass
+                raise SafetyError("主臂必须以只读总线打开；已拒绝可写连接")
+            self.leader_bus = bus
+            self.leader_port = str(getattr(bus, "port", "") or resolved)
+            self.leader_connected = True
+            try:
+                self._read_leader()
+            except Exception:
+                self.leader_bus = None
+                self.leader_connected = False
+                self.leader_port = ""
+                self.leader_snapshot = None
+                bus.close()
+                raise
+            self.leader_error = ""
+            return self.status()
+
+    def disconnect_leader(self):
+        with self.lock:
+            self._clear_teleop()
+            bus = self.leader_bus
+            self.leader_bus = None
+            self.leader_connected = False
+            self.leader_snapshot = None
+            self.leader_port = ""
+            self.leader_error = ""
+            self._leader_last_feedback = -math.inf
+            if bus is not None:
+                try:
+                    bus.close()  # Close only: a read-only leader never gets a write.
+                except Exception as exc:
+                    self.leader_error = f"关闭主臂串口失败：{exc}"
+            return self.status()
+
+    def _read_leader(self, now=None):
+        if not self.leader_connected or self.leader_bus is None:
+            raise SafetyError("尚未挂载主臂")
+        started = self.clock()
+        snapshot = read_arm_snapshot(self.leader_bus, self._leader_config())
+        if len(snapshot.get("motors", [])) != 6:
+            raise SerialError("主臂没有完整六轴读数")
+        snapshot["port"] = self.leader_port
+        self.leader_snapshot = snapshot
+        self._leader_last_feedback = started if now is None else now
+        self.leader_error = ""
+        if self.teleop_follow and self.clock() - started > self.settings["max_control_gap_s"]:
+            raise SafetyError("主臂读回耗时超限")
+        return snapshot
+
+    def _poll_leader(self, now):
+        if not self.leader_connected:
+            return
+        following = self.teleop_follow
+        if not following and now - self._leader_last_feedback < self.settings["record_interval_s"]:
+            return
+        try:
+            self._read_leader(now)
+        except Exception as exc:
+            if following:
+                # Following stops and the follower is released; the leader is never written.
+                raise SafetyError(f"主臂读数失败，已停止跟随：{exc}") from exc
+            # Pure observation: a leader read problem never touches the follower.
+            # Back off to record_interval_s instead of hammering an unplugged port on every 50ms tick.
+            self._leader_last_feedback = now
+            self.leader_error = f"主臂只读轮询失败：{exc}"
+
+    def set_teleop_follow(self, enabled, client_id=""):
+        with self.lock:
+            if type(enabled) is not bool:
+                raise ValueError("跟随开关必须为 true 或 false")
+            if not enabled:
+                # Stop following only: no follower torque change, no leader write.
+                self._clear_teleop()
+                return self.status()
+            self._require_owner(client_id)
+            if not self.leader_connected or self.leader_bus is None:
+                raise SafetyError("请先挂载 7.4V 只读主臂")
+            if self._active_segment or self._queue or self._playback["active"] or self._playback["paused"] or self._recording:
+                raise SafetyError("已有动作、回放或录制；请先结束再开启跟随")
+            self._observe()
+            leader = self._read_leader()
+            if any(motor.get("warnings") for motor in leader["motors"]):
+                raise SafetyError("主臂读回存在异常；请先排查后再开启跟随")
+            follower_raw = [int(motor["raw"]) for motor in self.snapshot["motors"]]
+            leader_raw = [int(motor["raw"]) for motor in leader["motors"]]
+            self._validate_target(follower_raw)
+            # Re-anchor the step budget on the freshly observed pose: the first
+            # command equals the current position, never a stale arming goal.
+            self._last_sent = tuple(follower_raw)
+            self._last_send = self.clock()
+            # Anchor the relative offset so the first command equals the current pose.
+            self._teleop_offset = tuple(f - l for f, l in zip(follower_raw, leader_raw))
+            self._teleop_leader = tuple(leader_raw)
+            self._teleop_cmd = tuple(float(value) for value in follower_raw)
+            self._teleop_vel = (0.0,) * 6
+            self._teleop_started = self.clock()
+            self._teleop_last = self._teleop_started
+            self._teleop_clamped = []
+            self._teleop_clamped_names = []
+            self.teleop_follow = True
+            self.mode = "following"
+            return self.status()
+
+    def _step_teleop(self, live_now):
+        if self._teleop_offset is None or self._teleop_cmd is None or self._teleop_leader is None:
+            raise SafetyError("跟随状态不完整，已停止跟随")
+        leader = self.leader_snapshot
+        if not self.leader_connected or not leader or len(leader.get("motors", [])) != 6:
+            raise SafetyError("主臂读数不可用，已停止跟随")
+        if self._teleop_last <= 0.0:
+            self._teleop_last = live_now
+        dt = live_now - self._teleop_last
+        if dt <= 0.0:
+            return
+        if dt > self.settings["max_control_gap_s"]:
+            raise SafetyError("跟随控制间隔超限，禁止追赶旧目标")
+        self._teleop_last = live_now
+        leader_raw = [int(motor["raw"]) for motor in leader["motors"]]
+        for name, old, new in zip(JOINT_NAMES, self._teleop_leader, leader_raw):
+            if not 0 <= new < RESOLUTION:
+                raise SafetyError(f"主臂 {name} 读数不在单圈范围，已停止跟随")
+            if abs(new - old) > RESOLUTION // 2:
+                raise SafetyError(f"主臂 {name} 读数发生跳变或跨圈，已停止跟随")
+        limits = self.limits["joints"]
+        if len(limits) != 6:
+            raise SafetyError(self.limits["reason"] or "缺少已确认的软件限位")
+        desired = []
+        clamped = []
+        clamped_names = []
+        for name, value, offset, limit in zip(JOINT_NAMES, leader_raw, self._teleop_offset, limits):
+            target = value + offset
+            limited = min(limit["max"], max(limit["min"], target))
+            desired.append(limited)
+            clamped.append(int(limited))
+            if target != limited:
+                clamped_names.append(name)
+        self._teleop_clamped = clamped
+        self._teleop_clamped_names = clamped_names
+        elapsed = max(0.0, live_now - self._teleop_started)
+        ramp = min(1.0, elapsed / self.settings["soft_start_s"])
+        envelope = ramp * ramp * (3.0 - 2.0 * ramp)
+        velocity_cap = self.settings["max_velocity_deg_s"] * TICKS_PER_DEG * envelope
+        acceleration_cap = self.settings["max_acceleration_deg_s2"] * TICKS_PER_DEG
+        command = list(self._teleop_cmd)
+        velocity = list(self._teleop_vel)
+        for index in range(6):
+            error = desired[index] - command[index]
+            if abs(error) < 1e-9:
+                velocity[index] = 0.0
+                continue
+            half_dv = 0.5 * acceleration_cap * dt
+            quad = max(0.0, -half_dv + math.sqrt(half_dv * half_dv + 2.0 * acceleration_cap * abs(error)))
+            dv = acceleration_cap * dt
+            if dv > 0.0:
+                # Exact piecewise-linear discrete-time braking velocity bound:
+                # minimum stopping distance from u = v / dv is (k + 1) * u - k * (k + 1) / 2
+                # where k = floor(u); inverting keeps |v_k - v_{k-1}| / dt <= acceleration_cap
+                # all the way to zero velocity without an abrupt final-tick snap.
+                braking_steps = max(0, math.floor(quad / dv))
+                reachable = (abs(error) / ((braking_steps + 1) * dt)) + braking_steps * half_dv
+            else:
+                reachable = quad
+            wanted = math.copysign(min(velocity_cap, reachable), error)
+            delta = max(-acceleration_cap * dt, min(acceleration_cap * dt, wanted - velocity[index]))
+            velocity[index] += delta
+            step = velocity[index] * dt
+            if abs(step) > abs(error):
+                step = error
+                velocity[index] = step / dt
+            command[index] += step
+        values = []
+        for value, limit in zip(command, limits):
+            rounded = int(round(value))
+            values.append(min(limit["max"], max(limit["min"], rounded)))
+        values = tuple(values)
+        self._validate_target(list(values))
+        since_send = max(0.0, live_now - (self._last_send if self._last_send is not None else live_now))
+        if self._last_sent is not None:
+            budget = self.settings["max_velocity_deg_s"] * TICKS_PER_DEG * since_send + 1.000001
+            if any(abs(v - old) > budget for v, old in zip(values, self._last_sent)):
+                raise SafetyError("跟随离散目标步长超限")
+        if self.emergency_event.is_set():
+            raise SafetyError("紧急卸力请求")
+        self.bus.write_positions(dict(zip(self.ids, values)))
+        self._last_sent = values
+        self._last_send = live_now
+        self._teleop_cmd = tuple(command)
+        self._teleop_vel = tuple(velocity)
+        self._teleop_leader = tuple(leader_raw)
+
+    @property
+    def presets_path(self) -> Path:
+        return self.data_dir / "presets.json"
+
+    @staticmethod
+    def _preset_name(value):
+        if not isinstance(value, str):
+            raise ValueError("预设名称必须是字符串")
+        name = value.strip()
+        if not 1 <= len(name) <= MAX_PRESET_NAME:
+            raise ValueError(f"预设名称需为 1..{MAX_PRESET_NAME} 个字符")
+        if any(ord(char) < 32 or ord(char) == 127 for char in name):
+            raise ValueError("预设名称不能包含控制字符")
+        return name
+
+    def _preset_row(self, row):
+        if not isinstance(row, dict):
+            raise ValueError("预设必须是对象")
+        preset_id = row.get("id")
+        if not isinstance(preset_id, str) or not re.fullmatch(r"[0-9a-f]{32}", preset_id):
+            raise ValueError("预设 ID 无效")
+        name = self._preset_name(row.get("name"))
+        raw = six_positions(row.get("raw"), integer=True)
+        result = {"id": preset_id, "name": name, "raw": list(raw), "builtin": False}
+        created = row.get("created_at")
+        if isinstance(created, str):
+            result["created_at"] = created
+        return result
+
+    def _load_presets(self):
+        path = self.presets_path
+        try:
+            if path.is_symlink() or not path.is_file():
+                return []
+            if path.stat().st_size > 1024 * 1024:
+                return []
+            payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            return []
+        rows = payload.get("presets") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return []
+        result = []
+        for row in rows:
+            try:
+                result.append(self._preset_row(row))
+            except (ValueError, TypeError):
+                continue
+            if len(result) >= MAX_CUSTOM_PRESETS:
+                break
+        return result
+
+    def _write_presets(self):
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        path = self.presets_path
+        if path.is_symlink():
+            raise SafetyError("预设文件位置无效")
+        payload = {"schema": PRESET_SCHEMA, "presets": self._presets}
+        encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+        temporary = path.with_name(path.name + ".tmp")
+        with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+
+    def list_presets(self):
+        with self.lock:
+            rows = [{"id": preset_id, "name": name, "raw": list(raw), "builtin": True}
+                    for preset_id, name, raw in BUILTIN_PRESETS]
+            rows.extend(copy.deepcopy(self._presets))
+            return rows
+
+    def save_preset(self, name, positions):
+        with self.lock:
+            preset_name = self._preset_name(name)
+            raw = six_positions(positions, integer=True)
+            if len(self._presets) >= MAX_CUSTOM_PRESETS:
+                raise SafetyError(f"自定义预设已达上限 {MAX_CUSTOM_PRESETS} 条；请先删除旧预设")
+            row = {"id": uuid.uuid4().hex, "name": preset_name, "raw": list(raw),
+                   "builtin": False, "created_at": datetime.now(timezone.utc).isoformat()}
+            self._presets.append(row)
+            try:
+                self._write_presets()
+            except Exception:
+                self._presets.pop()
+                raise
+            return {"preset": copy.deepcopy(row), "presets": self.list_presets()}
+
+    def delete_preset(self, preset_id):
+        with self.lock:
+            if not isinstance(preset_id, str) or not preset_id:
+                raise ValueError("预设 ID 无效")
+            if any(builtin_id == preset_id for builtin_id, _name, _raw in BUILTIN_PRESETS):
+                raise SafetyError("内置预设不能删除")
+            for index, row in enumerate(self._presets):
+                if row["id"] == preset_id:
+                    removed = self._presets.pop(index)
+                    self._write_presets()
+                    return {"deleted": removed["id"], "presets": self.list_presets()}
+            raise ValueError("没有这个自定义预设")
 
     def _client(self, client_id):
         if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128 or not re.fullmatch(r"[a-zA-Z0-9_-]+", client_id):
@@ -508,6 +978,8 @@ class Runtime:
     def set_target(self, positions, client_id=""):
         with self.lock:
             self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再下发目标")
             # Validate the complete request before any serial IO.
             target = self._validate_target(positions)
             if self._active_segment or self._playback["active"] or self._playback["paused"]:
@@ -520,6 +992,8 @@ class Runtime:
     def jog(self, joint, delta_deg, client_id=""):
         with self.lock:
             self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再点动")
             if isinstance(joint, bool) or not isinstance(joint, int) or not 0 <= joint < 6:
                 raise ValueError("关节序号应为 0..5")
             delta = finite_number(delta_deg, "点动角度", -2, 2)
@@ -562,6 +1036,8 @@ class Runtime:
         with self.lock:
             if self._recording:
                 raise SafetyError("已经在录制")
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再录制")
             if self._playback["active"] or self._playback["paused"]:
                 raise SafetyError("请先结束回放再录制")
             if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
@@ -661,6 +1137,8 @@ class Runtime:
     def play(self, recording_id, client_id=""):
         with self.lock:
             self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再回放")
             if self._active_segment or self._playback["active"] or self._playback["paused"] or self._recording:
                 raise SafetyError("请先结束当前动作或录制")
             payload = self.get_recording(recording_id)
@@ -692,6 +1170,8 @@ class Runtime:
     def resume(self, client_id=""):
         with self.lock:
             self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再继续回放")
             if not self._playback["paused"] or not self._paused_targets:
                 raise SafetyError("没有暂停的回放")
             payload = self.get_recording(self._playback["recording_id"])
@@ -726,7 +1206,7 @@ class Runtime:
     def step(self, now=None):
         with self.lock:
             now = self.clock() if now is None else float(now)
-            if not self.connected:
+            if not self.connected and not self.leader_connected:
                 return
             try:
                 if self.armed:
@@ -737,6 +1217,10 @@ class Runtime:
                     if self._last_step is not None and now - self._last_step > self.settings["max_control_gap_s"]:
                         raise SafetyError("控制循环延迟超限，禁止追赶旧轨迹")
                     self._last_step = now
+                if self.leader_connected:
+                    self._poll_leader(now)
+                if not self.connected:
+                    return
                 if now - self._last_feedback >= self.settings["record_interval_s"]:
                     self._observe(now)
                     self._append_recording(now)
@@ -750,6 +1234,9 @@ class Runtime:
                     raise SafetyError("有效位置反馈已超时")
                 if live_now - now > self.settings["max_control_gap_s"]:
                     raise SafetyError("串口读回耗时超限")
+                if self.teleop_follow:
+                    self._step_teleop(live_now)
+                    return
                 if self._active_segment is None:
                     return
                 segment = self._active_segment
@@ -817,6 +1304,7 @@ class Runtime:
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join(timeout=2.0)
         self.disconnect()
+        self.disconnect_leader()  # Close only; a leader bus never receives a write.
 
 
 class ConsoleServer(ThreadingHTTPServer):
@@ -874,19 +1362,31 @@ class Handler(BaseHTTPRequestHandler):
                 self._send({"ok": True, "recordings": runtime.list_recordings()})
             elif re.fullmatch(r"/api/recordings/[0-9a-f]{32}", path):
                 self._send({"ok": True, "recording": runtime.get_recording(path.rsplit("/", 1)[-1])})
-            elif path in ("/", "/index.html", "/static/index.html", "/app.js", "/static/app.js", "/style.css", "/static/style.css"):
-                name = "index.html" if path == "/" else path.rsplit("/", 1)[-1]
-                resource = ROOT / "static" / name
-                raw = resource.read_bytes()
-                mime = {"index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css"}[name]
-                self.send_response(200)
-                self.send_header("Content-Type", mime + "; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
+            elif path == "/favicon.ico":
+                self.send_response(204)
+                self.send_header("Content-Length", "0")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
                 self.end_headers()
-                self.wfile.write(raw)
+            elif not path.startswith("/api/"):
+                # Local 3D twin assets and the original page files share one
+                # hardened reader: traversal, hidden files, symlinks and
+                # non-whitelisted extensions are refused.
+                try:
+                    raw, mime = static_resource(path)
+                except FileNotFoundError:
+                    self._send({"ok": False, "error": "not found"}, 404)
+                except PermissionError as exc:
+                    self._send({"ok": False, "error": str(exc)}, 403)
+                else:
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+                    self.end_headers()
+                    self.wfile.write(raw)
             else:
                 self._send({"ok": False, "error": "not found"}, 404)
         except PermissionError as exc:
@@ -924,6 +1424,11 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/pause": runtime.pause,
                 "/api/resume": lambda: runtime.resume(body.get("client_id", "")),
                 "/api/stop": runtime.stop,
+                "/api/leader/connect": lambda: runtime.connect_leader(body.get("port")),
+                "/api/leader/disconnect": runtime.disconnect_leader,
+                "/api/teleop/follow": lambda: runtime.set_teleop_follow(body.get("enabled"), body.get("client_id", "")),
+                "/api/presets/save": lambda: runtime.save_preset(body.get("name", ""), body.get("positions")),
+                "/api/presets/delete": lambda: runtime.delete_preset(body.get("preset_id", "")),
             }
             action = routes.get(path)
             if action is None:

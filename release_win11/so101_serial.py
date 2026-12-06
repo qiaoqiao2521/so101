@@ -80,14 +80,24 @@ def _number(value: Any, label: str, low: float, high: float) -> float:
     return number
 
 
-def expected_ids(config: Mapping[str, Any]) -> tuple[int, ...]:
-    values = config.get("serial", {}).get("expected_ids", [1, 2, 3, 4, 5, 6])
+def _six_ids(values: Any, label: str) -> tuple[int, ...]:
     if not isinstance(values, (list, tuple)) or len(values) != len(JOINT_NAMES):
-        raise ConfigError("serial.expected_ids 必须按五关节和夹爪顺序给出 6 个 ID")
+        raise ConfigError(f"{label} 必须按五关节和夹爪顺序给出 6 个 ID")
     result = tuple(_integer(value, "舵机 ID", 1, 253) for value in values)
     if len(set(result)) != len(result):
         raise ConfigError("六个舵机 ID 不能重复")
     return result
+
+
+def expected_ids(config: Mapping[str, Any]) -> tuple[int, ...]:
+    return _six_ids(config.get("serial", {}).get("expected_ids", [1, 2, 3, 4, 5, 6]),
+                    "serial.expected_ids")
+
+
+def expected_leader_ids(config: Mapping[str, Any]) -> tuple[int, ...]:
+    """Leader bus IDs. The key is optional; an old config keeps 1..6."""
+    return _six_ids(config.get("serial", {}).get("leader_expected_ids", [1, 2, 3, 4, 5, 6]),
+                    "serial.leader_expected_ids")
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
@@ -125,6 +135,11 @@ def load_config(path: str | Path) -> dict[str, Any]:
     serial.setdefault("write_timeout_s", 0.12)
     serial.setdefault("dtr", False)
     serial.setdefault("rts", False)
+    # Optional 7.4V leader arm. Absent keys stay absent in old configs' meaning:
+    # no leader port is configured, so a manual COM choice is required.
+    serial.setdefault("leader_port", None)
+    serial.setdefault("leader_usb_serial", None)
+    serial.setdefault("leader_expected_ids", [1, 2, 3, 4, 5, 6])
     _integer(serial["baudrate"], "serial.baudrate", 9600, 1000000)
     _number(serial["timeout_s"], "serial.timeout_s", 0.01, 0.5)
     _number(serial["write_timeout_s"], "serial.write_timeout_s", 0.01, 0.5)
@@ -136,6 +151,15 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("serial.follower_port 必须为 COM 号或 auto")
     if serial["follower_usb_serial"] is not None and not isinstance(serial["follower_usb_serial"], str):
         raise ConfigError("serial.follower_usb_serial 必须为字符串或 null")
+    if serial["leader_port"] is not None:
+        if not isinstance(serial["leader_port"], str):
+            raise ConfigError("serial.leader_port 必须为明确的 COM 号或 null")
+        if serial["leader_port"].strip().lower() == "auto":
+            raise ConfigError("主臂不支持 auto：serial.leader_port 请填写明确 COM 号，或改用 leader_usb_serial")
+        _com_name(serial["leader_port"])
+    if serial["leader_usb_serial"] is not None and not isinstance(serial["leader_usb_serial"], str):
+        raise ConfigError("serial.leader_usb_serial 必须为字符串或 null")
+    expected_leader_ids(cfg)
     cfg["calibration"].setdefault("follower_file", None)
     cfg["calibration"].setdefault("policy", "existing_read_only")
     if cfg["calibration"]["policy"] != "existing_read_only":
@@ -264,6 +288,41 @@ def resolve_port(config: Mapping[str, Any], override: str | None = None) -> str:
         names = ", ".join(row["device"] for row in candidates)
         raise SerialError(f"存在多个串口候选（{names}）；请明确选定 follower_port 或使用 --port")
     return _com_name(candidates[0]["device"])
+
+
+def resolve_leader_port(config: Mapping[str, Any], override: str | None = None) -> str:
+    """Resolve the leader COM. A leader port is never guessed by scanning.
+
+    Only a standard COM name is accepted (Linux paths and URLs are refused).
+    Without an explicit override, the port must come from serial.leader_port or
+    from an exact serial.leader_usb_serial match; otherwise the operator has to
+    choose the leader COM by hand.
+    """
+    serial = config.get("serial", {})
+    selected: Any = override
+    if selected is None or (isinstance(selected, str) and selected.strip().lower() in ("", "auto")):
+        selected = serial.get("leader_port")
+    if selected is None or (isinstance(selected, str) and not selected.strip()):
+        wanted = serial.get("leader_usb_serial")
+        if not wanted:
+            raise ConfigError(
+                "未配置主臂串口：请在页面手动选择主臂 COM，或在 config.yaml 填写 "
+                "serial.leader_port / serial.leader_usb_serial；本包不会盲扫串口"
+            )
+        if not isinstance(wanted, str):
+            raise ConfigError("serial.leader_usb_serial 必须为字符串或 null")
+        candidates = [row for row in discover_ports()
+                      if re.fullmatch(r"COM[1-9][0-9]*", row["device"], re.I)
+                      and row.get("serial_number") == wanted]
+        if not candidates:
+            raise SerialError("没有匹配 leader_usb_serial 的 COM 口；请检查设备管理器、USB 驱动及连接")
+        if len(candidates) != 1:
+            names = ", ".join(row["device"] for row in candidates)
+            raise SerialError(f"存在多个匹配 leader_usb_serial 的串口（{names}）；请明确选定 leader_port")
+        return _com_name(candidates[0]["device"])
+    if not isinstance(selected, str):
+        raise ConfigError("主臂串口必须是 COM 名")
+    return _com_name(selected)
 
 
 def decode_sign_magnitude(value: int, sign_bit: int) -> int:

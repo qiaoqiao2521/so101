@@ -1,0 +1,515 @@
+{
+  "server_url": "http://127.0.0.1:42945/",
+  "stages": {
+    "01_initial_desktop": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/01_initial_desktop.png",
+        "width": 1440,
+        "height": 960,
+        "bytes": 261361
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 10,
+        "liveRaw": null,
+        "ghostRaw": null,
+        "tcpMm": {
+          "x": 391.36209014486764,
+          "y": 228.86866967953125,
+          "z": 0.011349308754258531
+        },
+        "leaderRaw": null,
+        "ghostVisible": false,
+        "standbyActive": true,
+        "sourceMode": "auto",
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 47,
+        "y": 292.265625,
+        "width": 727.484375,
+        "height": 460,
+        "top": 292.265625,
+        "right": 774.484375,
+        "bottom": 752.265625,
+        "left": 47
+      },
+      "dom_state": {
+        "hasFocus": true,
+        "hidden": false,
+        "stlProgress": "13/13",
+        "tcpReadout": "X 391.4 / Y 228.9 / Z 0.0 mm",
+        "poseSource": "待机参考姿态（未连接硬件）"
+      }
+    },
+    "02_dual_arm_3d_ghost": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/02_dual_arm_3d_ghost.png",
+        "width": 1440,
+        "height": 960,
+        "bytes": 311862
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 49,
+        "liveRaw": [
+          2300,
+          1920,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "ghostRaw": [
+          2560,
+          2320,
+          1780,
+          1920,
+          2048,
+          2300
+        ],
+        "tcpMm": {
+          "x": 345.23824923367357,
+          "y": 224.96191999905906,
+          "z": -122.73096780084012
+        },
+        "leaderRaw": [
+          1820,
+          2220,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": true,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 47,
+        "y": 292.265625,
+        "width": 727.484375,
+        "height": 460,
+        "top": 292.265625,
+        "right": 774.484375,
+        "bottom": 752.265625,
+        "left": 47
+      },
+      "server_status_summary": {
+        "connected": true,
+        "port": "COM17",
+        "leader_connected": true,
+        "leader_port": "COM18",
+        "mode": "observing",
+        "motion_ready": true
+      }
+    },
+    "03_armed_following": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/03_armed_following.png",
+        "width": 1440,
+        "height": 960,
+        "bytes": 309752
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 201,
+        "liveRaw": [
+          2380,
+          1840,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "ghostRaw": [
+          2560,
+          2320,
+          1780,
+          1920,
+          2048,
+          2300
+        ],
+        "tcpMm": {
+          "x": 314.61794963735645,
+          "y": 260.8472121388895,
+          "z": -151.89226348010942
+        },
+        "leaderRaw": [
+          2000,
+          2080,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": true,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 47,
+        "y": 292.265625,
+        "width": 727.484375,
+        "height": 460,
+        "top": 292.265625,
+        "right": 774.484375,
+        "bottom": 752.265625,
+        "left": 47
+      },
+      "server_status_summary": {
+        "armed": true,
+        "mode": "following",
+        "estop_latched": false,
+        "follow_enabled": true,
+        "follower_pose_before": [
+          2300,
+          1920,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "follower_pose_after": [
+          2425,
+          1796,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "leader_pose_after": [
+          2000,
+          2080,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "follower_torques": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "04_estop_latched": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/04_estop_latched.png",
+        "width": 1440,
+        "height": 960,
+        "bytes": 249202
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 227,
+        "liveRaw": [
+          2432,
+          1791,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "ghostRaw": [
+          2560,
+          2320,
+          1780,
+          1920,
+          2048,
+          2300
+        ],
+        "tcpMm": {
+          "x": 292.1133686770871,
+          "y": 281.8065466496372,
+          "z": -167.02023917745305
+        },
+        "leaderRaw": [
+          2000,
+          2080,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": true,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 47,
+        "y": 511.640625,
+        "width": 727.484375,
+        "height": 460,
+        "top": 511.640625,
+        "right": 774.484375,
+        "bottom": 971.640625,
+        "left": 47
+      },
+      "server_status_summary": {
+        "armed": false,
+        "mode": "fault",
+        "estop_latched": true,
+        "follow_enabled": false,
+        "last_unload_verified": true,
+        "follower_torques": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "estopNotice_visible": true
+      }
+    },
+    "05_responsive_narrow": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/05_responsive_narrow.png",
+        "width": 430,
+        "height": 932,
+        "bytes": 109375
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 272,
+        "liveRaw": [
+          2461,
+          1780,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "ghostRaw": [
+          2560,
+          2320,
+          1780,
+          1920,
+          2048,
+          2300
+        ],
+        "tcpMm": {
+          "x": 282.1900125976196,
+          "y": 286.3894472784465,
+          "z": -176.46923437038453
+        },
+        "leaderRaw": [
+          2000,
+          2080,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": true,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 29,
+        "y": 680.8125,
+        "width": 372,
+        "height": 330,
+        "top": 680.8125,
+        "right": 401,
+        "bottom": 1010.8125,
+        "left": 29
+      },
+      "layout": {
+        "innerWidth": 430,
+        "innerHeight": 932,
+        "scrollWidth": 430,
+        "canvasWidth": 370,
+        "canvasHeight": 328
+      }
+    }
+  },
+  "telemetry_assertions": {
+    "leader_writes_count": 0,
+    "follower_goal_writes_total": 49,
+    "follower_goal_writes_before_follow": 1,
+    "follower_goal_writes_during_follow": 43,
+    "follower_torques_after_estop": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "follower_eeprom_unchanged": {
+      "1": true,
+      "2": true,
+      "3": true,
+      "4": true,
+      "5": true,
+      "6": true
+    },
+    "leader_eeprom_unchanged": {
+      "1": true,
+      "2": true,
+      "3": true,
+      "4": true,
+      "5": true,
+      "6": true
+    }
+  },
+  "pixel_checks": {
+    "01_initial_desktop": {
+      "crop_box": {
+        "left": 47,
+        "top": 292,
+        "right": 774,
+        "bottom": 752
+      },
+      "width": 727,
+      "height": 460,
+      "total_pixels": 334420,
+      "unique_rgb_colors": 2117,
+      "luminance_mean": 220.72,
+      "luminance_stddev": 39.23,
+      "non_background_pixels": 94864,
+      "non_background_pct": 28.37,
+      "amber_ochre_link_pixels": 25802,
+      "amber_ochre_link_pct": 7.72,
+      "dark_servo_pixels": 3023,
+      "dark_servo_pct": 0.9,
+      "steel_blue_ghost_pixels": 120,
+      "steel_blue_ghost_pct": 0.04,
+      "teal_leader_pixels": 0,
+      "teal_leader_pct": 0.0
+    },
+    "02_dual_arm_3d_ghost": {
+      "crop_box": {
+        "left": 47,
+        "top": 292,
+        "right": 774,
+        "bottom": 752
+      },
+      "width": 727,
+      "height": 460,
+      "total_pixels": 334420,
+      "unique_rgb_colors": 12823,
+      "luminance_mean": 216.96,
+      "luminance_stddev": 41.94,
+      "non_background_pixels": 110764,
+      "non_background_pct": 33.12,
+      "amber_ochre_link_pixels": 10617,
+      "amber_ochre_link_pct": 3.17,
+      "dark_servo_pixels": 9679,
+      "dark_servo_pct": 2.89,
+      "steel_blue_ghost_pixels": 6177,
+      "steel_blue_ghost_pct": 1.85,
+      "teal_leader_pixels": 13945,
+      "teal_leader_pct": 4.17
+    },
+    "03_armed_following": {
+      "crop_box": {
+        "left": 47,
+        "top": 292,
+        "right": 774,
+        "bottom": 752
+      },
+      "width": 727,
+      "height": 460,
+      "total_pixels": 334420,
+      "unique_rgb_colors": 13733,
+      "luminance_mean": 219.23,
+      "luminance_stddev": 39.97,
+      "non_background_pixels": 104003,
+      "non_background_pct": 31.1,
+      "amber_ochre_link_pixels": 4659,
+      "amber_ochre_link_pct": 1.39,
+      "dark_servo_pixels": 12564,
+      "dark_servo_pct": 3.76,
+      "steel_blue_ghost_pixels": 9392,
+      "steel_blue_ghost_pct": 2.81,
+      "teal_leader_pixels": 5629,
+      "teal_leader_pct": 1.68
+    },
+    "05_responsive_narrow": {
+      "crop_box": {
+        "left": 29,
+        "top": 681,
+        "right": 401,
+        "bottom": 932
+      },
+      "width": 372,
+      "height": 251,
+      "total_pixels": 93372,
+      "unique_rgb_colors": 9685,
+      "luminance_mean": 207.12,
+      "luminance_stddev": 51.5,
+      "non_background_pixels": 35743,
+      "non_background_pct": 38.28,
+      "amber_ochre_link_pixels": 3482,
+      "amber_ochre_link_pct": 3.73,
+      "dark_servo_pixels": 5556,
+      "dark_servo_pct": 5.95,
+      "steel_blue_ghost_pixels": 5108,
+      "steel_blue_ghost_pct": 5.47,
+      "teal_leader_pixels": 3121,
+      "teal_leader_pct": 3.34
+    }
+  },
+  "diagnostics": {
+    "console_error_count": 0,
+    "console_errors": [],
+    "page_exception_count": 0,
+    "page_exceptions": [],
+    "log_error_count": 0,
+    "non_favicon_log_error_count": 0,
+    "log_errors": [],
+    "network_loading_failed_count": 0,
+    "network_loading_failed": [],
+    "http_error_count": 0,
+    "http_errors": [],
+    "non_favicon_http_error_count": 0,
+    "external_host_request_count": 0,
+    "external_host_requests": [],
+    "total_network_requests": 51
+  },
+  "webgl_context": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA Corporation)",
+    "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3050 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)"
+  }
+}
