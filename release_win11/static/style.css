@@ -165,7 +165,7 @@ select { min-width: 190px; }
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px 12px;
   margin: 14px 0 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -173,8 +173,8 @@ select { min-width: 190px; }
 .view-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 .view-buttons button.active-view { background: var(--blue); color: #fff; border-color: var(--blue-dark); }
 .view-buttons button.active-view:hover:not(:disabled) { background: var(--blue-dark); }
-.toolbar-field { flex: none; min-width: 150px; }
-.toolbar-field select { min-width: 150px; }
+.toolbar-field { flex: none; min-width: 136px; }
+.toolbar-field select { min-width: 136px; }
 .toolbar-check {
   display: flex;
   flex-direction: row;

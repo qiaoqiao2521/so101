@@ -46,6 +46,10 @@
               <button id="viewSideBtn" type="button" class="secondary small-button">侧视</button>
               <button id="viewTopBtn" type="button" class="secondary small-button">俯视</button>
             </div>
+            <div class="view-buttons" role="group" aria-label="双臂排布">
+              <button id="layoutSideBySideBtn" type="button" class="secondary small-button active-view">并排</button>
+              <button id="layoutOverlayBtn" type="button" class="secondary small-button">叠合</button>
+            </div>
             <label class="toolbar-field" for="sourceSelect">3D 显示源
               <select id="sourceSelect">
                 <option value="auto">自动</option>
@@ -62,6 +66,7 @@
             <span class="telemetry-item">STL 网格 <strong id="stlProgress">0/13</strong></span>
             <span class="telemetry-item">TCP <strong id="tcpReadout">TCP 未就绪</strong></span>
             <span class="telemetry-item">姿态来源 <strong id="poseSourceLabel">尚无实时读数</strong></span>
+            <span class="telemetry-item">双臂排布 <strong id="layoutModeLabel">单臂居中</strong></span>
             <span class="telemetry-item">目标虚影 <strong id="ghostLabel">未设置</strong></span>
           </div>
           <p class="small muted">姿态来源如实说明：3D 姿态由编码器 raw 计数按 4096 计数/圈映射到关节角，编码器零位不等于机械零位；未做现场标定时仅供预览。夹爪显示电机轴角，不等于指间距离。</p>

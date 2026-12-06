@@ -40,3 +40,15 @@
 
 ## 验证边界
 本轮验证基于 Linux 下仿真 STS 串口（`EmulatedSerial` / `FakeTransport`）、Node VM DOM 夹具与无头 Chrome WebGL 2.0 实拍；不等同于客户 Windows 11 真实 COM 驱动、实体 7.4V 主臂 / 12V 从臂机械动态或物理断电验收。现场部署仍须按 `release_win11/README_WIN11.md` 顺序逐步只读验机与确认六轴软件限位。
+
+## 2026-12-06 阶段 5：双臂并排默认布局与「并排 / 叠合」切换升级（已完成）
+- **改动范围（仅前端 3D/UI 与测试/实拍脚本，后端 `app.py` / `so101_serial.py` / `config.yaml` / `requirements_win11.txt` / 原 `test_ui.js` 零触碰）**：
+  - `release_win11/static/so101_viewer.js`：默认启用 `layoutMode = "side_by_side"`；挂载 7.4V 主臂后左侧（`z = +0.24 m`）实体渲染青灰 7.4V 主臂、右侧（`z = -0.24 m`）实体渲染赭黄 12V 从臂，配独立地面圆环工位、中心分隔线与本地 `CanvasTexture` 底座铭牌（`7.4V 主臂 · 只读` / `12V 从臂`）；仅单臂未挂主臂时自动居中（`z = 0`）；目标虚影（ghost）与离线轨迹预览线固定贴合右侧 12V 从臂；TCP 读数基于各臂局部底座原点保持并排/叠合切换 0.0 mm 漂移；提供 `setLayoutMode("side_by_side" | "overlay")` 及扩展 `getDebugState()`。
+  - `release_win11/static/{index.html,style.css,app.js}`：在 3D 工具栏新增轻量「并排 / 叠合」切换按钮与底部遥测排布状态显示（零网络请求、零渐变、零霓虹、零 Emoji）。
+  - `tests_win11/test_ui_digital_twin.js` 与 `plans/win11-digital-twin-20261206/screenshots/capture_screenshots.py`：新增并排偏移、左右半区像素分离、叠合切换与 TCP 不变性断言。
+- **复跑全部验证（退出码均为 `0`）**：
+  - `python3 -m unittest discover -s tests_win11 -v`：**138 tests OK**
+  - `node --check release_win11/static/app.js` & `so101_viewer.js`：**退出码 0**
+  - `node tests_win11/test_ui.js`：**13/13 通过**
+  - `node tests_win11/test_ui_digital_twin.js`：**10/10 通过**
+  - `python3 plans/win11-digital-twin-20261206/screenshots/capture_screenshots.py`：**全部断言通过**（`console_error_count=0`, `page_exception_count=0`, `log_error_count=0`, `http_error_count=0`, `external_host_request_count=0`, `leader_writes_count=0`，新增 `02b_dual_arm_overlay.png` 同轴对比图并刷新全部 6 张截图）。

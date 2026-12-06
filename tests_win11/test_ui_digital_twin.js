@@ -65,6 +65,7 @@ function environment() {
       setGhostPose(raw, limits, visible, label) { viewerCalls.push({name: 'setGhostPose', raw, limits, visible, label}); },
       setLeaderPose(raw, limits, visible) { viewerCalls.push({name: 'setLeaderPose', raw, limits, visible}); },
       setSourceMode(mode) { viewerCalls.push({name: 'setSourceMode', mode}); },
+      setLayoutMode(mode) { viewerCalls.push({name: 'setLayoutMode', mode}); },
       setGhostVisible(visible) { viewerCalls.push({name: 'setGhostVisible', visible}); },
       setCameraView(view) { viewerCalls.push({name: 'setCameraView', view}); },
       playPreviewFrames(frames, limits, onProgress, onDone) {
@@ -73,7 +74,7 @@ function environment() {
         return true;
       },
       stopPreview() { viewerCalls.push({name: 'stopPreview'}); return true; },
-      getDebugState() { return {ready: true, webgl: true, meshesLoaded: 13, meshesTotal: 13, framesRendered: 0, liveRaw: null, ghostRaw: null, tcpMm: null}; },
+      getDebugState() { return {ready: true, webgl: true, meshesLoaded: 13, meshesTotal: 13, framesRendered: 0, liveRaw: null, ghostRaw: null, tcpMm: null, layoutMode: 'side_by_side', sideBySideActive: false}; },
     },
   };
 
@@ -221,6 +222,10 @@ function environment() {
   assert(e.el('leaderBadge').textContent.includes('主臂未挂载'));
   assert(e.lastViewer('setLivePose').raw === null);
   assert(e.lastViewer('setLeaderPose').raw === null);
+  assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
+  assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
+  assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
+  assert.equal(e.el('layoutModeLabel').textContent, '单臂居中');
   assert(!e.viewerCalls.some(c => c.name === 'playPreviewFrames'));
   tests.push('startup: only status/ports/recordings GET, zero POST, optional viewer calls, follow gate closed');
 
@@ -348,6 +353,23 @@ function environment() {
   assert.deepEqual(plain(leaderPose.raw), [2100,2101,2102,2103,2104,2105]);
   assert.equal(leaderPose.visible, true);
   assert.deepEqual(plain(e.lastViewer('setLivePose').raw), [2048,2048,2048,2048,2048,2048]);
+  assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
+  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
+  assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
+  assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
+
+  const callsBeforeLayout = e.calls.length;
+  await e.click('layoutOverlayBtn');
+  assert.equal(e.lastViewer('setLayoutMode').mode, 'overlay');
+  assert(e.el('layoutOverlayBtn').className.includes('active-view'));
+  assert(!e.el('layoutSideBySideBtn').className.includes('active-view'));
+  assert.equal(e.el('layoutModeLabel').textContent, '叠合（同轴对比）');
+  await e.click('layoutSideBySideBtn');
+  assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
+  assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
+  assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
+  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
+  assert.equal(e.calls.length, callsBeforeLayout, '并排/叠合切换不得产生任何网络请求');
 
   const leaderWrites = e.calls.filter(x => x.init.method === 'POST' && /leader/.test(x.url) && x.url !== '/api/leader/connect' && x.url !== '/api/leader/disconnect');
   assert.equal(leaderWrites.length, 0, '主臂不得出现任何写入型请求');
@@ -357,7 +379,8 @@ function environment() {
   assert.equal(e.el('joint-leader-0').hidden, true);
   assert.equal(e.lastViewer('setLeaderPose').raw, null);
   assert.equal(e.lastViewer('setLeaderPose').visible, false);
-  tests.push('leader mounts read-only, drives the 3D reference arm and unmounts without any leader write');
+  assert.equal(e.el('layoutModeLabel').textContent, '单臂居中');
+  tests.push('leader mounts read-only, drives the 3D reference arm, toggles side-by-side/overlay with zero network calls and unmounts without any leader write');
 
   // ---- 7. 安全跟随门禁 ----
   assert(e.el('teleopFollowToggle').disabled);

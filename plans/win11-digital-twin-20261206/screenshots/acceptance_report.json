@@ -1,19 +1,19 @@
 {
-  "server_url": "http://127.0.0.1:42945/",
+  "server_url": "http://127.0.0.1:54745/",
   "stages": {
     "01_initial_desktop": {
       "screenshot": {
         "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/01_initial_desktop.png",
         "width": 1440,
         "height": 960,
-        "bytes": 261361
+        "bytes": 264862
       },
       "debug_state": {
         "ready": true,
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 10,
+        "framesRendered": 13,
         "liveRaw": null,
         "ghostRaw": null,
         "tcpMm": {
@@ -25,6 +25,23 @@
         "ghostVisible": false,
         "standbyActive": true,
         "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": false,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
         "viewName": "iso",
         "previewActive": false,
         "meshErrors": [],
@@ -53,14 +70,103 @@
         "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/02_dual_arm_3d_ghost.png",
         "width": 1440,
         "height": 960,
-        "bytes": 311862
+        "bytes": 311097
       },
       "debug_state": {
         "ready": true,
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 49,
+        "framesRendered": 45,
+        "liveRaw": [
+          2300,
+          1920,
+          2240,
+          1960,
+          2200,
+          2380
+        ],
+        "ghostRaw": [
+          2560,
+          2320,
+          1780,
+          1920,
+          2048,
+          2300
+        ],
+        "tcpMm": {
+          "x": 345.23824923367357,
+          "y": 224.96191999905906,
+          "z": -122.73096780084009
+        },
+        "leaderRaw": [
+          1820,
+          2220,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": true,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.24
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
+        "viewName": "iso",
+        "previewActive": false,
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "viewer_rect": {
+        "x": 47,
+        "y": 292.265625,
+        "width": 727.484375,
+        "height": 460,
+        "top": 292.265625,
+        "right": 774.484375,
+        "bottom": 752.265625,
+        "left": 47
+      },
+      "dom_state": {
+        "layoutModeLabel": "并排（左 7.4V 主臂 / 右 12V 从臂）"
+      },
+      "server_status_summary": {
+        "connected": true,
+        "port": "COM17",
+        "leader_connected": true,
+        "leader_port": "COM18",
+        "mode": "observing",
+        "motion_ready": true
+      }
+    },
+    "02b_dual_arm_overlay": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/02b_dual_arm_overlay.png",
+        "width": 1440,
+        "height": 960,
+        "bytes": 317124
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 13,
+        "meshesTotal": 13,
+        "framesRendered": 65,
         "liveRaw": [
           2300,
           1920,
@@ -93,6 +199,23 @@
         "ghostVisible": true,
         "standbyActive": false,
         "sourceMode": "auto",
+        "layoutMode": "overlay",
+        "sideBySideActive": false,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0
+        },
         "viewName": "iso",
         "previewActive": false,
         "meshErrors": [],
@@ -108,13 +231,13 @@
         "bottom": 752.265625,
         "left": 47
       },
-      "server_status_summary": {
-        "connected": true,
-        "port": "COM17",
-        "leader_connected": true,
-        "leader_port": "COM18",
-        "mode": "observing",
-        "motion_ready": true
+      "dom_state": {
+        "layoutModeLabel": "叠合（同轴对比）"
+      },
+      "tcp_drift_mm": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
       }
     },
     "03_armed_following": {
@@ -122,17 +245,17 @@
         "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/03_armed_following.png",
         "width": 1440,
         "height": 960,
-        "bytes": 309752
+        "bytes": 310870
       },
       "debug_state": {
         "ready": true,
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 201,
+        "framesRendered": 223,
         "liveRaw": [
-          2380,
-          1840,
+          2378,
+          1842,
           2240,
           1960,
           2200,
@@ -147,9 +270,9 @@
           2300
         ],
         "tcpMm": {
-          "x": 314.61794963735645,
-          "y": 260.8472121388895,
-          "z": -151.89226348010942
+          "x": 315.46208352134306,
+          "y": 259.9738938886865,
+          "z": -151.2558162797385
         },
         "leaderRaw": [
           2000,
@@ -162,6 +285,23 @@
         "ghostVisible": true,
         "standbyActive": false,
         "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.24
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
         "viewName": "iso",
         "previewActive": false,
         "meshErrors": [],
@@ -191,8 +331,8 @@
           2380
         ],
         "follower_pose_after": [
-          2425,
-          1796,
+          2430,
+          1793,
           2240,
           1960,
           2200,
@@ -221,17 +361,17 @@
         "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/04_estop_latched.png",
         "width": 1440,
         "height": 960,
-        "bytes": 249202
+        "bytes": 251583
       },
       "debug_state": {
         "ready": true,
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 227,
+        "framesRendered": 239,
         "liveRaw": [
-          2432,
-          1791,
+          2430,
+          1793,
           2240,
           1960,
           2200,
@@ -246,9 +386,9 @@
           2300
         ],
         "tcpMm": {
-          "x": 292.1133686770871,
-          "y": 281.8065466496372,
-          "z": -167.02023917745305
+          "x": 293.03967191595814,
+          "y": 280.96827336672897,
+          "z": -166.51791920231085
         },
         "leaderRaw": [
           2000,
@@ -261,6 +401,23 @@
         "ghostVisible": true,
         "standbyActive": false,
         "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.24
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
         "viewName": "iso",
         "previewActive": false,
         "meshErrors": [],
@@ -298,17 +455,17 @@
         "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/05_responsive_narrow.png",
         "width": 430,
         "height": 932,
-        "bytes": 109375
+        "bytes": 104461
       },
       "debug_state": {
         "ready": true,
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 272,
+        "framesRendered": 277,
         "liveRaw": [
-          2461,
-          1780,
+          2452,
+          1783,
           2240,
           1960,
           2200,
@@ -323,9 +480,9 @@
           2300
         ],
         "tcpMm": {
-          "x": 282.1900125976196,
-          "y": 286.3894472784465,
-          "z": -176.46923437038453
+          "x": 285.2277820448411,
+          "y": 285.1442371243782,
+          "z": -173.53855795464966
         },
         "leaderRaw": [
           2000,
@@ -338,6 +495,23 @@
         "ghostVisible": true,
         "standbyActive": false,
         "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.24
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.24
+        },
         "viewName": "iso",
         "previewActive": false,
         "meshErrors": [],
@@ -345,12 +519,12 @@
       },
       "viewer_rect": {
         "x": 29,
-        "y": 680.8125,
+        "y": 678.8125,
         "width": 372,
         "height": 330,
-        "top": 680.8125,
+        "top": 678.8125,
         "right": 401,
-        "bottom": 1010.8125,
+        "bottom": 1008.8125,
         "left": 29
       },
       "layout": {
@@ -364,9 +538,9 @@
   },
   "telemetry_assertions": {
     "leader_writes_count": 0,
-    "follower_goal_writes_total": 49,
+    "follower_goal_writes_total": 48,
     "follower_goal_writes_before_follow": 1,
-    "follower_goal_writes_during_follow": 43,
+    "follower_goal_writes_during_follow": 44,
     "follower_torques_after_estop": [
       0,
       0,
@@ -403,19 +577,31 @@
       "width": 727,
       "height": 460,
       "total_pixels": 334420,
-      "unique_rgb_colors": 2117,
-      "luminance_mean": 220.72,
-      "luminance_stddev": 39.23,
-      "non_background_pixels": 94864,
-      "non_background_pct": 28.37,
-      "amber_ochre_link_pixels": 25802,
+      "unique_rgb_colors": 2056,
+      "luminance_mean": 220.2,
+      "luminance_stddev": 39.55,
+      "non_background_pixels": 91955,
+      "non_background_pct": 27.5,
+      "amber_ochre_link_pixels": 25812,
       "amber_ochre_link_pct": 7.72,
-      "dark_servo_pixels": 3023,
+      "dark_servo_pixels": 3010,
       "dark_servo_pct": 0.9,
-      "steel_blue_ghost_pixels": 120,
-      "steel_blue_ghost_pct": 0.04,
+      "steel_blue_ghost_pixels": 0,
+      "steel_blue_ghost_pct": 0.0,
       "teal_leader_pixels": 0,
-      "teal_leader_pct": 0.0
+      "teal_leader_pct": 0.0,
+      "left_half": {
+        "amber_ochre_link_pixels": 12582,
+        "dark_servo_pixels": 1124,
+        "steel_blue_ghost_pixels": 0,
+        "teal_leader_pixels": 0
+      },
+      "right_half": {
+        "amber_ochre_link_pixels": 13230,
+        "dark_servo_pixels": 1886,
+        "steel_blue_ghost_pixels": 0,
+        "teal_leader_pixels": 0
+      }
     },
     "02_dual_arm_3d_ghost": {
       "crop_box": {
@@ -427,19 +613,67 @@
       "width": 727,
       "height": 460,
       "total_pixels": 334420,
-      "unique_rgb_colors": 12823,
-      "luminance_mean": 216.96,
-      "luminance_stddev": 41.94,
-      "non_background_pixels": 110764,
-      "non_background_pct": 33.12,
-      "amber_ochre_link_pixels": 10617,
-      "amber_ochre_link_pct": 3.17,
-      "dark_servo_pixels": 9679,
-      "dark_servo_pct": 2.89,
-      "steel_blue_ghost_pixels": 6177,
-      "steel_blue_ghost_pct": 1.85,
-      "teal_leader_pixels": 13945,
-      "teal_leader_pct": 4.17
+      "unique_rgb_colors": 6295,
+      "luminance_mean": 218.36,
+      "luminance_stddev": 45.25,
+      "non_background_pixels": 79839,
+      "non_background_pct": 23.87,
+      "amber_ochre_link_pixels": 11884,
+      "amber_ochre_link_pct": 3.55,
+      "dark_servo_pixels": 4934,
+      "dark_servo_pct": 1.48,
+      "steel_blue_ghost_pixels": 3893,
+      "steel_blue_ghost_pct": 1.16,
+      "teal_leader_pixels": 14805,
+      "teal_leader_pct": 4.43,
+      "left_half": {
+        "amber_ochre_link_pixels": 243,
+        "dark_servo_pixels": 3347,
+        "steel_blue_ghost_pixels": 0,
+        "teal_leader_pixels": 14805
+      },
+      "right_half": {
+        "amber_ochre_link_pixels": 11641,
+        "dark_servo_pixels": 1587,
+        "steel_blue_ghost_pixels": 3893,
+        "teal_leader_pixels": 0
+      }
+    },
+    "02b_dual_arm_overlay": {
+      "crop_box": {
+        "left": 47,
+        "top": 292,
+        "right": 774,
+        "bottom": 752
+      },
+      "width": 727,
+      "height": 460,
+      "total_pixels": 334420,
+      "unique_rgb_colors": 13052,
+      "luminance_mean": 216.49,
+      "luminance_stddev": 42.26,
+      "non_background_pixels": 106641,
+      "non_background_pct": 31.89,
+      "amber_ochre_link_pixels": 10649,
+      "amber_ochre_link_pct": 3.18,
+      "dark_servo_pixels": 7467,
+      "dark_servo_pct": 2.23,
+      "steel_blue_ghost_pixels": 5967,
+      "steel_blue_ghost_pct": 1.78,
+      "teal_leader_pixels": 15766,
+      "teal_leader_pct": 4.71,
+      "left_half": {
+        "amber_ochre_link_pixels": 2504,
+        "dark_servo_pixels": 5514,
+        "steel_blue_ghost_pixels": 255,
+        "teal_leader_pixels": 2647
+      },
+      "right_half": {
+        "amber_ochre_link_pixels": 8145,
+        "dark_servo_pixels": 1953,
+        "steel_blue_ghost_pixels": 5712,
+        "teal_leader_pixels": 13119
+      }
     },
     "03_armed_following": {
       "crop_box": {
@@ -451,43 +685,67 @@
       "width": 727,
       "height": 460,
       "total_pixels": 334420,
-      "unique_rgb_colors": 13733,
-      "luminance_mean": 219.23,
-      "luminance_stddev": 39.97,
-      "non_background_pixels": 104003,
-      "non_background_pct": 31.1,
-      "amber_ochre_link_pixels": 4659,
-      "amber_ochre_link_pct": 1.39,
-      "dark_servo_pixels": 12564,
-      "dark_servo_pct": 3.76,
-      "steel_blue_ghost_pixels": 9392,
-      "steel_blue_ghost_pct": 2.81,
-      "teal_leader_pixels": 5629,
-      "teal_leader_pct": 1.68
+      "unique_rgb_colors": 6265,
+      "luminance_mean": 221.22,
+      "luminance_stddev": 40.19,
+      "non_background_pixels": 77370,
+      "non_background_pct": 23.14,
+      "amber_ochre_link_pixels": 11622,
+      "amber_ochre_link_pct": 3.48,
+      "dark_servo_pixels": 3824,
+      "dark_servo_pct": 1.14,
+      "steel_blue_ghost_pixels": 4644,
+      "steel_blue_ghost_pct": 1.39,
+      "teal_leader_pixels": 10078,
+      "teal_leader_pct": 3.01,
+      "left_half": {
+        "amber_ochre_link_pixels": 243,
+        "dark_servo_pixels": 2486,
+        "steel_blue_ghost_pixels": 0,
+        "teal_leader_pixels": 10078
+      },
+      "right_half": {
+        "amber_ochre_link_pixels": 11379,
+        "dark_servo_pixels": 1338,
+        "steel_blue_ghost_pixels": 4644,
+        "teal_leader_pixels": 0
+      }
     },
     "05_responsive_narrow": {
       "crop_box": {
         "left": 29,
-        "top": 681,
+        "top": 679,
         "right": 401,
         "bottom": 932
       },
       "width": 372,
-      "height": 251,
-      "total_pixels": 93372,
-      "unique_rgb_colors": 9685,
-      "luminance_mean": 207.12,
-      "luminance_stddev": 51.5,
-      "non_background_pixels": 35743,
-      "non_background_pct": 38.28,
-      "amber_ochre_link_pixels": 3482,
-      "amber_ochre_link_pct": 3.73,
-      "dark_servo_pixels": 5556,
-      "dark_servo_pct": 5.95,
-      "steel_blue_ghost_pixels": 5108,
-      "steel_blue_ghost_pct": 5.47,
-      "teal_leader_pixels": 3121,
-      "teal_leader_pct": 3.34
+      "height": 253,
+      "total_pixels": 94116,
+      "unique_rgb_colors": 3779,
+      "luminance_mean": 212.84,
+      "luminance_stddev": 48.88,
+      "non_background_pixels": 31482,
+      "non_background_pct": 33.45,
+      "amber_ochre_link_pixels": 5459,
+      "amber_ochre_link_pct": 5.8,
+      "dark_servo_pixels": 1828,
+      "dark_servo_pct": 1.94,
+      "steel_blue_ghost_pixels": 1634,
+      "steel_blue_ghost_pct": 1.74,
+      "teal_leader_pixels": 4119,
+      "teal_leader_pct": 4.38,
+      "left_half": {
+        "amber_ochre_link_pixels": 127,
+        "dark_servo_pixels": 1175,
+        "steel_blue_ghost_pixels": 0,
+        "teal_leader_pixels": 4119
+      },
+      "right_half": {
+        "amber_ochre_link_pixels": 5332,
+        "dark_servo_pixels": 653,
+        "steel_blue_ghost_pixels": 1634,
+        "teal_leader_pixels": 0
+      }
     }
   },
   "diagnostics": {

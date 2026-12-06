@@ -7,6 +7,7 @@
     ["wrist_roll", "腕旋转"], ["gripper", "夹爪电机"],
   ];
   const VIEW_BUTTONS = [["viewIsoBtn", "iso"], ["viewFrontBtn", "front"], ["viewSideBtn", "side"], ["viewTopBtn", "top"]];
+  const LAYOUT_BUTTONS = [["layoutSideBySideBtn", "side_by_side"], ["layoutOverlayBtn", "overlay"]];
   const $ = (id) => document.getElementById(id);
   const state = {
     csrf: "", server: {}, online: false, polling: false, busy: false,
@@ -14,7 +15,7 @@
     armPending: false, safetyGeneration: 0, mutationVersion: 0,
     lastGoodPoll: 0, clientId: "", ports: [], recordings: [],
     presetSignature: "", ghostVisible: true, ghostLabel: "未设置",
-    sourceMode: "auto", viewName: "iso", followPending: false, followStopQueued: false,
+    sourceMode: "auto", layoutMode: "side_by_side", viewName: "iso", followPending: false, followStopQueued: false,
     previewActive: false, viewerErrorLogged: false,
   };
   try {
@@ -163,6 +164,7 @@
       callViewer("setGhostPose", target, limits, state.ghostVisible && target !== null, state.ghostLabel);
     }
     callViewer("setSourceMode", state.sourceMode);
+    callViewer("setLayoutMode", state.layoutMode);
   }
 
   // ---------------------------------------------------------------- 滑块与目标联动
@@ -477,6 +479,17 @@
     VIEW_BUTTONS.forEach(([id, view]) => {
       $(id).className = "secondary small-button" + (state.viewName === view ? " active-view" : "");
     });
+    LAYOUT_BUTTONS.forEach(([id, mode]) => {
+      $(id).className = "secondary small-button" + (state.layoutMode === mode ? " active-view" : "");
+    });
+    const effectiveSource = state.sourceMode === "leader" && !leader.connected ? "auto" : state.sourceMode;
+    const sideBySideActive = state.layoutMode === "side_by_side" && !!leader.connected && effectiveSource === "auto";
+    const overlayDualActive = state.layoutMode === "overlay" && connected && !!leader.connected && effectiveSource === "auto";
+    $("layoutModeLabel").textContent = sideBySideActive
+      ? "并排（左 7.4V 主臂 / 右 12V 从臂）"
+      : overlayDualActive
+        ? "叠合（同轴对比）"
+        : "单臂居中";
     $("sourceSelect").value = state.sourceMode;
     $("ghostToggle").checked = state.ghostVisible;
 
@@ -708,6 +721,9 @@
 
   VIEW_BUTTONS.forEach(([id, view]) => {
     $(id).addEventListener("click", () => { state.viewName = view; callViewer("setCameraView", view); render(); });
+  });
+  LAYOUT_BUTTONS.forEach(([id, mode]) => {
+    $(id).addEventListener("click", () => { state.layoutMode = mode; callViewer("setLayoutMode", mode); render(); });
   });
   $("sourceSelect").addEventListener("change", () => { state.sourceMode = $("sourceSelect").value || "auto"; syncViewer(); render(); });
   $("ghostToggle").addEventListener("change", () => { state.ghostVisible = $("ghostToggle").checked; syncViewer(); render(); });

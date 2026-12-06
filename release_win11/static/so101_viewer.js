@@ -102,24 +102,34 @@ const MESH_NAMES = [
   "wrist_roll_follower_so101_v1", "moving_jaw_so101_v1",
 ];
 const MESH_BASE_URL = "/static/meshes/";
+const DUAL_HALF_GAP_M = 0.24;
 
-// 真实米制相机预设（整臂高约 0.40 m）。
-const VIEW_PRESETS = {
+// 真实米制相机预设（单臂居中 / 双臂并排；整臂高约 0.40 m）。
+const SINGLE_VIEW_PRESETS = {
   iso: {position: [0.52, 0.36, 0.52], target: [0.10, 0.14, 0.0]},
   front: {position: [0.68, 0.20, 0.0], target: [0.10, 0.14, 0.0]},
   side: {position: [0.10, 0.20, 0.62], target: [0.10, 0.14, 0.0]},
   top: {position: [0.10, 0.72, 0.01], target: [0.10, 0.14, 0.0]},
 };
+const DUAL_VIEW_PRESETS = {
+  iso: {position: [0.94, 0.51, 0.34], target: [0.14, 0.13, -0.02]},
+  front: {position: [0.96, 0.28, 0.0], target: [0.10, 0.14, 0.0]},
+  side: {position: [0.12, 0.26, 0.98], target: [0.12, 0.14, 0.0]},
+  top: {position: [0.12, 1.02, 0.01], target: [0.12, 0.12, 0.0]},
+};
 
 const COLORS = {
   background: "#e8edf2",
   print: "#c8963e",
+  leaderSolid: "#44797c",
   servo: "#252a32",
   ghost: "#1d4ed8",
   leader: "#0f766e",
   gridMajor: "#9aa7b2",
   gridMinor: "#c6d0d8",
   table: "#f4f6f8",
+  labelBg: "#f8fafc",
+  labelInk: "#172b38",
   trajectory: "#1d4ed8",
 };
 
@@ -354,6 +364,7 @@ function buildMaterials() {
   if (materials) return materials;
   materials = {
     solidPrint: new THREE.MeshStandardMaterial({color: COLORS.print, roughness: 0.78, metalness: 0.04}),
+    leaderSolidPrint: new THREE.MeshStandardMaterial({color: COLORS.leaderSolid, roughness: 0.76, metalness: 0.06}),
     solidServo: new THREE.MeshStandardMaterial({color: COLORS.servo, roughness: 0.52, metalness: 0.34}),
     ghost: new THREE.MeshStandardMaterial({
       color: COLORS.ghost, roughness: 0.6, metalness: 0.05, transparent: true, opacity: 0.26, depthWrite: false,
@@ -367,11 +378,19 @@ function buildMaterials() {
 
 function applyMeshMaterial(mesh, mode) {
   const set = buildMaterials();
-  const solid = mode === "solid";
-  mesh.material = solid ? (isServoMesh(mesh.userData.meshName) ? set.solidServo : set.solidPrint) : (mode === "leader" ? set.leader : set.ghost);
-  mesh.castShadow = solid;
-  mesh.receiveShadow = solid;
-  mesh.renderOrder = solid ? 0 : 2;
+  const isSolid = mode === "solid" || mode === "leaderSolid";
+  if (mode === "solid") {
+    mesh.material = isServoMesh(mesh.userData.meshName) ? set.solidServo : set.solidPrint;
+  } else if (mode === "leaderSolid") {
+    mesh.material = isServoMesh(mesh.userData.meshName) ? set.solidServo : set.leaderSolidPrint;
+  } else if (mode === "leader") {
+    mesh.material = set.leader;
+  } else {
+    mesh.material = set.ghost;
+  }
+  mesh.castShadow = isSolid;
+  mesh.receiveShadow = isSolid;
+  mesh.renderOrder = isSolid ? 0 : 2;
 }
 
 // ---------------------------------------------------------------- 引擎状态
@@ -389,6 +408,8 @@ const state = {
   ghostVisible: true,
   standbyActive: false,
   sourceMode: "auto",
+  layoutMode: "side_by_side",
+  sideBySideActive: false,
   sourceLabel: "",
   limitsJoints: null,
   baseLiftM: 0,
@@ -402,6 +423,8 @@ let scene = null;
 let camera = null;
 let controls = null;
 let rigs = null;
+let singlePadGroup = null;
+let dualStageGroup = null;
 let previewLine = null;
 let previewRaf = 0;
 let previewRestoreGhost = null;
@@ -417,7 +440,7 @@ function refreshTcpReadout() {
   if (!rigs) return;
   let rig = null;
   if (state.standbyActive) rig = rigs.follower;
-  else if (state.sourceMode === "leader") rig = rigs.leader;
+  else if (state.sourceMode === "leader" && state.leaderRaw) rig = rigs.leader;
   else if (state.liveRaw) rig = rigs.follower;
   else if (state.leaderRaw) rig = rigs.leader;
   if (!rig || rig.armRoot.visible === false) {
@@ -426,8 +449,12 @@ function refreshTcpReadout() {
     return;
   }
   rig.tcpWorld(tcpVector);
-  state.tcpMm = {x: tcpVector.x * 1000, y: tcpVector.y * 1000, z: tcpVector.z * 1000};
-  setText("tcpReadout", "X " + formatMm(tcpVector.x) + " / Y " + formatMm(tcpVector.y) + " / Z " + formatMm(tcpVector.z) + " mm");
+  // 扣除底座水平偏移（保持 Y 相对 y=0 工作台面），确保并排/叠合切换不漂移 TCP 毫米读数。
+  const localX = tcpVector.x - rig.armRoot.position.x;
+  const localY = tcpVector.y;
+  const localZ = tcpVector.z - rig.armRoot.position.z;
+  state.tcpMm = {x: localX * 1000, y: localY * 1000, z: localZ * 1000};
+  setText("tcpReadout", "X " + formatMm(localX) + " / Y " + formatMm(localY) + " / Z " + formatMm(localZ) + " mm");
 }
 
 function applyRawToRig(rig, raw6) {
@@ -438,23 +465,71 @@ function applyRawToRig(rig, raw6) {
 
 function refreshSourceModes() {
   if (!rigs) return;
-  state.standbyActive = !state.liveRaw && !state.leaderRaw;
-  if (state.standbyActive) {
-    applyRawToRig(rigs.follower, STANDBY_RAW);
-    rigs.follower.setMode("solid");
-    rigs.leader.setMode("hidden");
+  const prevSideBySide = state.sideBySideActive;
+  // 显式选择主臂但主臂尚未挂载时回退到自动源，避免视口里什么都没有。
+  const effectiveSource = state.sourceMode === "leader" && !state.leaderRaw ? "auto" : state.sourceMode;
+  const sideBySideActive = state.layoutMode === "side_by_side" && !!state.leaderRaw && effectiveSource === "auto";
+  state.sideBySideActive = sideBySideActive;
+
+  if (sideBySideActive) {
+    state.standbyActive = false;
+    rigs.leader.armRoot.position.z = DUAL_HALF_GAP_M;
+    rigs.follower.armRoot.position.z = -DUAL_HALF_GAP_M;
+    rigs.ghost.armRoot.position.z = -DUAL_HALF_GAP_M;
+    rigs.fk.armRoot.position.z = -DUAL_HALF_GAP_M;
+    rigs.leader.setMode("leaderSolid");
+    if (state.liveRaw) {
+      applyRawToRig(rigs.follower, state.liveRaw);
+      rigs.follower.setMode("solid");
+    } else {
+      rigs.follower.setMode("hidden");
+    }
+    if (dualStageGroup) dualStageGroup.visible = true;
+    if (singlePadGroup) singlePadGroup.visible = false;
   } else {
-    // 显式选择主臂但主臂尚未挂载时回退到自动源，避免视口里什么都没有。
-    const mode = state.sourceMode === "leader" && !state.leaderRaw ? "auto" : state.sourceMode;
-    const followerSolid = mode !== "leader" && !!state.liveRaw;
-    const leaderSolid = mode === "leader" && !!state.leaderRaw;
-    if (state.liveRaw) rigs.follower.setMode(followerSolid ? "solid" : "hidden");
-    else rigs.follower.setMode("hidden");
-    if (state.leaderRaw) rigs.leader.setMode(leaderSolid ? "solid" : (mode === "follower" ? "hidden" : "leader"));
-    else rigs.leader.setMode("hidden");
+    rigs.leader.armRoot.position.z = 0;
+    rigs.follower.armRoot.position.z = 0;
+    rigs.ghost.armRoot.position.z = 0;
+    rigs.fk.armRoot.position.z = 0;
+    if (dualStageGroup) dualStageGroup.visible = false;
+    if (singlePadGroup) singlePadGroup.visible = true;
+
+    state.standbyActive = !state.liveRaw && !state.leaderRaw;
+    if (state.standbyActive) {
+      applyRawToRig(rigs.follower, STANDBY_RAW);
+      rigs.follower.setMode("solid");
+      rigs.leader.setMode("hidden");
+    } else if (effectiveSource === "leader") {
+      rigs.follower.setMode("hidden");
+      rigs.leader.setMode("leaderSolid");
+    } else if (effectiveSource === "follower") {
+      if (state.liveRaw) {
+        applyRawToRig(rigs.follower, state.liveRaw);
+      } else {
+        state.standbyActive = true;
+        applyRawToRig(rigs.follower, STANDBY_RAW);
+      }
+      rigs.follower.setMode("solid");
+      rigs.leader.setMode("hidden");
+    } else if (state.liveRaw && state.leaderRaw) {
+      // 同轴叠合模式：12V 从臂实体 + 7.4V 主臂半透明参考。
+      applyRawToRig(rigs.follower, state.liveRaw);
+      rigs.follower.setMode("solid");
+      rigs.leader.setMode("leader");
+    } else if (state.liveRaw) {
+      applyRawToRig(rigs.follower, state.liveRaw);
+      rigs.follower.setMode("solid");
+      rigs.leader.setMode("hidden");
+    } else {
+      rigs.follower.setMode("hidden");
+      rigs.leader.setMode("leaderSolid");
+    }
   }
+
+  if (previewLine) previewLine.position.z = sideBySideActive ? -DUAL_HALF_GAP_M : 0;
   if (state.ghostRaw && state.ghostVisible) rigs.ghost.setMode("ghost");
   else rigs.ghost.setMode("hidden");
+  if (prevSideBySide !== sideBySideActive) applyView(state.viewName);
   refreshTcpReadout();
 }
 
@@ -503,6 +578,7 @@ function settleBaseOnTable() {
   if (!Number.isFinite(box.min.y)) return;
   state.baseLiftM = -box.min.y;
   rigs.list.forEach((rig) => { rig.armRoot.position.y = state.baseLiftM; });
+  rigs.fk.armRoot.position.y = state.baseLiftM;
   refreshTcpReadout();
 }
 
@@ -531,12 +607,101 @@ function startLoop() {
 }
 
 function applyView(viewName) {
-  const preset = VIEW_PRESETS[viewName] || VIEW_PRESETS.iso;
-  state.viewName = VIEW_PRESETS[viewName] ? viewName : "iso";
+  const presets = state.sideBySideActive ? DUAL_VIEW_PRESETS : SINGLE_VIEW_PRESETS;
+  const preset = presets[viewName] || presets.iso;
+  state.viewName = presets[viewName] ? viewName : "iso";
   if (!camera || !controls) return;
   camera.position.set(preset.position[0], preset.position[1], preset.position[2]);
   controls.target.set(preset.target[0], preset.target[1], preset.target[2]);
   controls.update();
+}
+
+function createGroundLabelPlate(text, accentColor, zOffset) {
+  if (!doc || !doc.createElement) return null;
+  const canvas = doc.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = COLORS.labelBg;
+  ctx.fillRect(4, 4, canvas.width - 8, canvas.height - 8);
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(4, 4, 20, canvas.height - 8);
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+  ctx.fillStyle = COLORS.labelInk;
+  ctx.font = '700 44px system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 266, 66);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  if (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.26, 0.064),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  plate.rotation.order = "YXZ";
+  plate.rotation.x = -Math.PI / 2;
+  plate.rotation.y = Math.PI / 2;
+  plate.position.set(0.215, 0.002, zOffset);
+  plate.renderOrder = 1;
+  return plate;
+}
+
+function buildWorkbenchPads() {
+  const tableMat = new THREE.MeshStandardMaterial({color: COLORS.table, roughness: 0.9, metalness: 0.0});
+  const singleGroup = new THREE.Group();
+  singleGroup.name = "so101-single-pad";
+  const singleCircle = new THREE.Mesh(new THREE.CircleGeometry(0.22, 64), tableMat);
+  singleCircle.rotation.x = -Math.PI / 2;
+  singleCircle.position.y = 0.0006;
+  singleCircle.receiveShadow = true;
+  singleGroup.add(singleCircle);
+  const singleRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.217, 0.222, 64),
+    new THREE.MeshStandardMaterial({color: COLORS.gridMajor, roughness: 0.85, metalness: 0.0}),
+  );
+  singleRing.rotation.x = -Math.PI / 2;
+  singleRing.position.y = 0.0012;
+  singleRing.receiveShadow = true;
+  singleGroup.add(singleRing);
+
+  const dualGroup = new THREE.Group();
+  dualGroup.name = "so101-dual-stage";
+  const addBay = (zOffset, accentColor, labelText) => {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.165, 64), tableMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(0, 0.0006, zOffset);
+    pad.receiveShadow = true;
+    dualGroup.add(pad);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.162, 0.172, 64),
+      new THREE.MeshStandardMaterial({color: accentColor, roughness: 0.72, metalness: 0.08}),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.0012, zOffset);
+    ring.receiveShadow = true;
+    dualGroup.add(ring);
+    const plate = createGroundLabelPlate(labelText, accentColor, zOffset);
+    if (plate) dualGroup.add(plate);
+  };
+  addBay(DUAL_HALF_GAP_M, COLORS.leaderSolid, "7.4V 主臂 · 只读");
+  addBay(-DUAL_HALF_GAP_M, COLORS.print, "12V 从臂");
+  const divider = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.68, 0.004),
+    new THREE.MeshBasicMaterial({color: COLORS.gridMajor}),
+  );
+  divider.rotation.x = -Math.PI / 2;
+  divider.position.set(0.12, 0.0014, 0);
+  dualGroup.add(divider);
+  dualGroup.visible = false;
+  return {singleGroup, dualGroup};
 }
 
 function initScene() {
@@ -571,13 +736,13 @@ function initScene() {
   scene.background = new THREE.Color(COLORS.background);
 
   camera = new THREE.PerspectiveCamera(38, 1, 0.01, 10);
-  camera.position.set(VIEW_PRESETS.iso.position[0], VIEW_PRESETS.iso.position[1], VIEW_PRESETS.iso.position[2]);
+  camera.position.set(SINGLE_VIEW_PRESETS.iso.position[0], SINGLE_VIEW_PRESETS.iso.position[1], SINGLE_VIEW_PRESETS.iso.position[2]);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(VIEW_PRESETS.iso.target[0], VIEW_PRESETS.iso.target[1], VIEW_PRESETS.iso.target[2]);
+  controls.target.set(SINGLE_VIEW_PRESETS.iso.target[0], SINGLE_VIEW_PRESETS.iso.target[1], SINGLE_VIEW_PRESETS.iso.target[2]);
   controls.minDistance = 0.12;
-  controls.maxDistance = 2.2;
+  controls.maxDistance = 2.6;
   controls.maxPolarAngle = Math.PI / 2;
   controls.update();
 
@@ -585,29 +750,26 @@ function initScene() {
   const keyLight = new THREE.DirectionalLight("#fffdf5", 1.55);
   keyLight.position.set(0.55, 0.95, 0.45);
   keyLight.castShadow = !softwareWebgl;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.bias = -0.0004;
   keyLight.shadow.camera.near = 0.01;
   keyLight.shadow.camera.far = 10;
-  keyLight.shadow.camera.left = -0.45;
-  keyLight.shadow.camera.right = 0.45;
-  keyLight.shadow.camera.top = 0.45;
-  keyLight.shadow.camera.bottom = -0.45;
+  keyLight.shadow.camera.left = -0.75;
+  keyLight.shadow.camera.right = 0.75;
+  keyLight.shadow.camera.top = 0.75;
+  keyLight.shadow.camera.bottom = -0.75;
   scene.add(keyLight);
   const fillLight = new THREE.DirectionalLight("#dfe8f0", 0.55);
   fillLight.position.set(-0.6, 0.45, -0.5);
   scene.add(fillLight);
 
-  const grid = new THREE.GridHelper(0.80, 16, COLORS.gridMajor, COLORS.gridMinor);
+  const grid = new THREE.GridHelper(1.20, 24, COLORS.gridMajor, COLORS.gridMinor);
   grid.position.y = 0;
   scene.add(grid);
-  const table = new THREE.Mesh(
-    new THREE.CircleGeometry(0.24, 64),
-    new THREE.MeshStandardMaterial({color: COLORS.table, roughness: 0.9, metalness: 0.0}),
-  );
-  table.rotation.x = -Math.PI / 2;
-  table.position.y = 0.0006;
-  table.receiveShadow = true;
-  scene.add(table);
+  const pads = buildWorkbenchPads();
+  singlePadGroup = pads.singleGroup;
+  dualStageGroup = pads.dualGroup;
+  scene.add(singlePadGroup, dualStageGroup);
 
   rigs = {
     follower: createArmRig(),
@@ -675,17 +837,21 @@ function frameTimeAt(frames, index) {
 function buildTrajectory(frames, limitsJoints) {
   if (!scene || !rigs) return null;
   const points = [];
+  const savedZ = rigs.fk.armRoot.position.z;
+  rigs.fk.armRoot.position.z = 0;
+  rigs.fk.armRoot.position.y = state.baseLiftM;
   frames.forEach((frame) => {
     const raw = clampRawToSoft(frame.raw, limitsJoints);
     applyRawToRig(rigs.fk, raw);
-    rigs.fk.armRoot.position.y = state.baseLiftM;
     rigs.fk.tcpWorld(tcpVector);
     points.push(tcpVector.x, tcpVector.y, tcpVector.z);
   });
+  rigs.fk.armRoot.position.z = savedZ;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(points), 3));
   const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({color: COLORS.trajectory}));
   line.name = "so101-preview-trajectory";
+  line.position.z = state.sideBySideActive ? -DUAL_HALF_GAP_M : 0;
   return line;
 }
 
@@ -744,6 +910,10 @@ const api = {
   },
   setSourceMode(mode) {
     state.sourceMode = mode === "follower" || mode === "leader" ? mode : "auto";
+    refreshSourceModes();
+  },
+  setLayoutMode(mode) {
+    state.layoutMode = mode === "overlay" ? "overlay" : "side_by_side";
     refreshSourceModes();
   },
   setGhostVisible(visible) {
@@ -809,6 +979,7 @@ const api = {
     return true;
   },
   getDebugState() {
+    const offsetOf = (rig) => (rig ? {x: rig.armRoot.position.x, y: rig.armRoot.position.y, z: rig.armRoot.position.z} : null);
     return {
       ready: state.ready,
       webgl: state.webgl,
@@ -822,6 +993,11 @@ const api = {
       ghostVisible: state.ghostVisible,
       standbyActive: state.standbyActive,
       sourceMode: state.sourceMode,
+      layoutMode: state.layoutMode,
+      sideBySideActive: state.sideBySideActive,
+      leaderBaseOffsetM: rigs ? offsetOf(rigs.leader) : null,
+      followerBaseOffsetM: rigs ? offsetOf(rigs.follower) : null,
+      ghostBaseOffsetM: rigs ? offsetOf(rigs.ghost) : null,
       viewName: state.viewName,
       previewActive: state.previewActive,
       meshErrors: state.meshErrors.slice(),

@@ -300,17 +300,8 @@ def launch_chrome(tmp_profile: Path) -> tuple[subprocess.Popen, str]:
     return proc, ws_url
 
 
-def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
-    with Image.open(png_path) as raw_img:
-        img = raw_img.convert("RGB")
-        w, h = img.size
-        left = max(0, min(w - 1, int(round(rect["left"]))))
-        top = max(0, min(h - 1, int(round(rect["top"]))))
-        right = max(left + 1, min(w, int(round(rect["right"]))))
-        bottom = max(top + 1, min(h, int(round(rect["bottom"]))))
-        crop = img.crop((left, top, right, bottom))
-        raw_bytes = crop.tobytes()
-
+def _classify_region_pixels(crop_img: Image.Image) -> dict:
+    raw_bytes = crop_img.tobytes()
     total = len(raw_bytes) // 3
     non_bg = 0
     amber_ochre = 0
@@ -330,7 +321,7 @@ def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
         luma_sum += luma
         luma_sq_sum += luma * luma
 
-        # Background is #e8edf2 (232,237,242), table is #f4f6f8 (244,246,248), grid grays ~154..208.
+        # Background is #e8edf2 (232,237,242), table is #f4f6f8 (244,246,248).
         is_bg_like = (
             (abs(r - 232) <= 10 and abs(g - 237) <= 10 and abs(b - 242) <= 10)
             or (abs(r - 244) <= 10 and abs(g - 246) <= 10 and abs(b - 248) <= 10)
@@ -338,25 +329,22 @@ def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
         if not is_bg_like:
             non_bg += 1
 
-        # Warm ochre/amber 3D-printed links (#c8963e under lighting: warm R > G > B).
+        # Warm ochre/amber 3D-printed follower links (#c8963e under lighting: warm R > G > B).
         if r > g + 8 and g > b + 12 and (r - b) >= 35 and r >= 80:
             amber_ochre += 1
-        # Dark graphite STS3215 servo housings (#252a32 under lighting).
+        # Translucent steel-blue ghost (#1d4ed8 blended over light scene/table).
+        elif b > r + 22 and b > g + 12 and b >= 95:
+            steel_blue_ghost += 1
+        # Slate-teal solid (#44797c) or translucent (#0f766e) 7.4V leader links.
+        elif g > r + 18 and b > r + 18 and abs(g - b) <= 24 and g >= 58:
+            teal_leader += 1
+        # Machined dark graphite STS3215 servo housings (#252a32 under lighting).
         elif r < 95 and g < 100 and b < 110:
             dark_servo += 1
-        # Translucent steel-blue ghost (#1d4ed8 blended over light scene/table).
-        elif b > r + 22 and b > g + 10 and b >= 95:
-            steel_blue_ghost += 1
-        # Translucent teal leader (#0f766e blended over light scene/table).
-        elif g > r + 14 and b > r + 12 and abs(g - b) <= 32 and g >= 85:
-            teal_leader += 1
 
     mean_luma = luma_sum / total if total else 0.0
     var_luma = max(0.0, (luma_sq_sum / total - mean_luma * mean_luma) if total else 0.0)
     return {
-        "crop_box": {"left": left, "top": top, "right": right, "bottom": bottom},
-        "width": right - left,
-        "height": bottom - top,
         "total_pixels": total,
         "unique_rgb_colors": len(unique_colors),
         "luminance_mean": round(mean_luma, 2),
@@ -371,6 +359,41 @@ def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
         "steel_blue_ghost_pct": round(100.0 * steel_blue_ghost / total, 2) if total else 0.0,
         "teal_leader_pixels": teal_leader,
         "teal_leader_pct": round(100.0 * teal_leader / total, 2) if total else 0.0,
+    }
+
+
+def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
+    with Image.open(png_path) as raw_img:
+        img = raw_img.convert("RGB")
+        w, h = img.size
+        left = max(0, min(w - 1, int(round(rect["left"]))))
+        top = max(0, min(h - 1, int(round(rect["top"]))))
+        right = max(left + 1, min(w, int(round(rect["right"]))))
+        bottom = max(top + 1, min(h, int(round(rect["bottom"]))))
+        crop = img.crop((left, top, right, bottom))
+        cw, ch = crop.size
+        mid_x = max(1, cw // 2)
+        full_stats = _classify_region_pixels(crop)
+        left_stats = _classify_region_pixels(crop.crop((0, 0, mid_x, ch)))
+        right_stats = _classify_region_pixels(crop.crop((mid_x, 0, cw, ch)))
+
+    return {
+        "crop_box": {"left": left, "top": top, "right": right, "bottom": bottom},
+        "width": right - left,
+        "height": bottom - top,
+        **full_stats,
+        "left_half": {
+            "amber_ochre_link_pixels": left_stats["amber_ochre_link_pixels"],
+            "dark_servo_pixels": left_stats["dark_servo_pixels"],
+            "steel_blue_ghost_pixels": left_stats["steel_blue_ghost_pixels"],
+            "teal_leader_pixels": left_stats["teal_leader_pixels"],
+        },
+        "right_half": {
+            "amber_ochre_link_pixels": right_stats["amber_ochre_link_pixels"],
+            "dark_servo_pixels": right_stats["dark_servo_pixels"],
+            "steel_blue_ghost_pixels": right_stats["steel_blue_ghost_pixels"],
+            "teal_leader_pixels": right_stats["teal_leader_pixels"],
+        },
     }
 
 
@@ -497,6 +520,10 @@ def main() -> int:
             )
             report["webgl_context"] = webgl_info
             assert dbg1["standbyActive"] is True, f"Expected standbyActive=True, got {dbg1}"
+            assert dbg1["sideBySideActive"] is False, f"Expected sideBySideActive=False at startup, got {dbg1}"
+            assert dbg1["followerBaseOffsetM"]["z"] == 0.0, (
+                f"Expected single-arm follower centered at z=0.0, got {dbg1['followerBaseOffsetM']}"
+            )
             tcp1 = dbg1.get("tcpMm")
             assert (
                 isinstance(tcp1, dict)
@@ -581,6 +608,13 @@ def main() -> int:
             )
             dbg2 = cdp.eval("window.SO101Viewer.getDebugState()")
             assert dbg2["standbyActive"] is False, f"Expected standbyActive=False when connected, got {dbg2}"
+            assert dbg2["layoutMode"] == "side_by_side", f"Expected layoutMode=side_by_side, got {dbg2}"
+            assert dbg2["sideBySideActive"] is True, f"Expected sideBySideActive=True when leader mounted, got {dbg2}"
+            assert dbg2["leaderBaseOffsetM"]["z"] > 0.2, f"Expected leader base z > 0.2, got {dbg2['leaderBaseOffsetM']}"
+            assert dbg2["followerBaseOffsetM"]["z"] < -0.2, f"Expected follower base z < -0.2, got {dbg2['followerBaseOffsetM']}"
+            assert dbg2["ghostBaseOffsetM"]["z"] == dbg2["followerBaseOffsetM"]["z"], (
+                f"Expected ghost anchored on follower bay: ghost={dbg2['ghostBaseOffsetM']}, follower={dbg2['followerBaseOffsetM']}"
+            )
             assert dbg2["liveRaw"] == FOLLOWER_INIT_RAW, f"Unexpected liveRaw: {dbg2['liveRaw']}"
             assert dbg2["leaderRaw"] == LEADER_INIT_RAW, f"Unexpected leaderRaw: {dbg2['leaderRaw']}"
             assert dbg2["ghostRaw"] == [2560, 2320, 1780, 1920, 2048, 2300], f"Unexpected ghostRaw: {dbg2['ghostRaw']}"
@@ -592,6 +626,9 @@ def main() -> int:
                 "screenshot": shot2,
                 "debug_state": dbg2,
                 "viewer_rect": rect2,
+                "dom_state": {
+                    "layoutModeLabel": cdp.eval("document.getElementById('layoutModeLabel').textContent"),
+                },
                 "server_status_summary": {
                     "connected": runtime.status()["connected"],
                     "port": runtime.status()["port"],
@@ -602,6 +639,63 @@ def main() -> int:
                 },
             }
             print(f"[QA] Captured 02_dual_arm_3d_ghost.png ({shot2['width']}x{shot2['height']}, {shot2['bytes']}B)")
+
+            # -------------------------------------------------------- Stage 2b
+            print("[QA] Stage 2b: Switching to overlay layout, verifying coaxial bases & TCP invariance...")
+            tcp_side_by_side = dbg2["tcpMm"]
+            cdp.eval("document.getElementById('layoutOverlayBtn').click()")
+            frames_before_2b = int(cdp.eval("window.SO101Viewer.getDebugState().framesRendered"))
+            wait_until(
+                lambda: (
+                    cdp.drain_events(0.03),
+                    cdp.eval("window.SO101Viewer.getDebugState().sideBySideActive === false")
+                    and int(cdp.eval("window.SO101Viewer.getDebugState().framesRendered")) >= frames_before_2b + 8,
+                )[1],
+                timeout=10.0,
+                interval=0.06,
+                desc="overlay layout settled + >= 8 frames",
+            )
+            dbg2b = cdp.eval("window.SO101Viewer.getDebugState()")
+            assert dbg2b["layoutMode"] == "overlay", f"Expected layoutMode=overlay, got {dbg2b}"
+            assert dbg2b["sideBySideActive"] is False, f"Expected sideBySideActive=False in overlay, got {dbg2b}"
+            assert dbg2b["leaderBaseOffsetM"]["z"] == 0.0, f"Expected overlay leader z=0.0, got {dbg2b['leaderBaseOffsetM']}"
+            assert dbg2b["followerBaseOffsetM"]["z"] == 0.0, f"Expected overlay follower z=0.0, got {dbg2b['followerBaseOffsetM']}"
+            assert dbg2b["ghostBaseOffsetM"]["z"] == 0.0, f"Expected overlay ghost z=0.0, got {dbg2b['ghostBaseOffsetM']}"
+            tcp_overlay = dbg2b["tcpMm"]
+            for axis in ("x", "y", "z"):
+                drift = abs(float(tcp_overlay[axis]) - float(tcp_side_by_side[axis]))
+                assert drift <= 0.5, (
+                    f"TCP {axis} drifted by {drift:.3f}mm between side_by_side ({tcp_side_by_side}) and overlay ({tcp_overlay})"
+                )
+            rect2b = cdp.eval("document.getElementById('viewerHost').getBoundingClientRect().toJSON()")
+            shot2b = cdp.screenshot(SCREENSHOT_DIR / "02b_dual_arm_overlay.png")
+            report["stages"]["02b_dual_arm_overlay"] = {
+                "screenshot": shot2b,
+                "debug_state": dbg2b,
+                "viewer_rect": rect2b,
+                "dom_state": {
+                    "layoutModeLabel": cdp.eval("document.getElementById('layoutModeLabel').textContent"),
+                },
+                "tcp_drift_mm": {
+                    axis: round(abs(float(tcp_overlay[axis]) - float(tcp_side_by_side[axis])), 4)
+                    for axis in ("x", "y", "z")
+                },
+            }
+            print(f"[QA] Captured 02b_dual_arm_overlay.png ({shot2b['width']}x{shot2b['height']}, {shot2b['bytes']}B)")
+
+            # Switch back to default side-by-side layout before Stage 3.
+            cdp.eval("document.getElementById('layoutSideBySideBtn').click()")
+            frames_before_2_restore = int(cdp.eval("window.SO101Viewer.getDebugState().framesRendered"))
+            wait_until(
+                lambda: (
+                    cdp.drain_events(0.03),
+                    cdp.eval("window.SO101Viewer.getDebugState().sideBySideActive === true")
+                    and int(cdp.eval("window.SO101Viewer.getDebugState().framesRendered")) >= frames_before_2_restore + 8,
+                )[1],
+                timeout=10.0,
+                interval=0.06,
+                desc="restored side_by_side layout + >= 8 frames",
+            )
 
             # -------------------------------------------------------- Stage 3
             print("[QA] Stage 3: Arming Follower, enabling teleop follow, and moving Leader smoothly...")
@@ -694,6 +788,9 @@ def main() -> int:
             )
 
             dbg3 = cdp.eval("window.SO101Viewer.getDebugState()")
+            assert dbg3["sideBySideActive"] is True, f"Expected sideBySideActive=True during Stage 3, got {dbg3}"
+            assert dbg3["leaderBaseOffsetM"]["z"] > 0.2, f"Expected Stage 3 leader z > 0.2, got {dbg3['leaderBaseOffsetM']}"
+            assert dbg3["followerBaseOffsetM"]["z"] < -0.2, f"Expected Stage 3 follower z < -0.2, got {dbg3['followerBaseOffsetM']}"
             rect3 = cdp.eval("document.getElementById('viewerHost').getBoundingClientRect().toJSON()")
             shot3 = cdp.screenshot(SCREENSHOT_DIR / "03_armed_following.png")
             report["stages"]["03_armed_following"] = {
@@ -830,11 +927,13 @@ def main() -> int:
 
             pix1 = analyze_viewer_pixels(SCREENSHOT_DIR / "01_initial_desktop.png", rect1)
             pix2 = analyze_viewer_pixels(SCREENSHOT_DIR / "02_dual_arm_3d_ghost.png", rect2)
+            pix2b = analyze_viewer_pixels(SCREENSHOT_DIR / "02b_dual_arm_overlay.png", rect2b)
             pix3 = analyze_viewer_pixels(SCREENSHOT_DIR / "03_armed_following.png", rect3)
             pix5 = analyze_viewer_pixels(SCREENSHOT_DIR / "05_responsive_narrow.png", rect5)
             report["pixel_checks"] = {
                 "01_initial_desktop": pix1,
                 "02_dual_arm_3d_ghost": pix2,
+                "02b_dual_arm_overlay": pix2b,
                 "03_armed_following": pix3,
                 "05_responsive_narrow": pix5,
             }
@@ -883,13 +982,21 @@ def main() -> int:
             report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(f"[QA] Wrote {report_path}")
 
-            # Objective pixel sanity assertions on 01 and 02.
+            # Objective pixel sanity assertions on 01, 02 (left/right side-by-side bays), 02b and 03.
             assert pix1["amber_ochre_link_pixels"] > 500, f"Stage 1 missing amber/ochre robot links: {pix1}"
             assert pix1["dark_servo_pixels"] > 200, f"Stage 1 missing dark servo housings: {pix1}"
             assert pix2["amber_ochre_link_pixels"] > 500, f"Stage 2 missing amber/ochre follower links: {pix2}"
             assert pix2["dark_servo_pixels"] > 200, f"Stage 2 missing dark servo housings: {pix2}"
             assert pix2["steel_blue_ghost_pixels"] > 200, f"Stage 2 missing steel-blue target ghost: {pix2}"
             assert pix2["teal_leader_pixels"] > 200, f"Stage 2 missing teal leader arm: {pix2}"
+            assert pix2["left_half"]["teal_leader_pixels"] > 200, f"Stage 2 left half missing solid teal leader arm: {pix2['left_half']}"
+            assert pix2["left_half"]["dark_servo_pixels"] > 80, f"Stage 2 left half missing leader dark servos: {pix2['left_half']}"
+            assert pix2["right_half"]["amber_ochre_link_pixels"] > 400, f"Stage 2 right half missing ochre follower arm: {pix2['right_half']}"
+            assert pix2["right_half"]["steel_blue_ghost_pixels"] > 150, f"Stage 2 right half missing steel-blue ghost: {pix2['right_half']}"
+            assert pix2b["amber_ochre_link_pixels"] > 500, f"Stage 2b overlay missing ochre follower links: {pix2b}"
+            assert pix2b["teal_leader_pixels"] > 150, f"Stage 2b overlay missing translucent teal leader: {pix2b}"
+            assert pix3["left_half"]["teal_leader_pixels"] > 200, f"Stage 3 left half missing solid teal leader arm: {pix3['left_half']}"
+            assert pix3["right_half"]["amber_ochre_link_pixels"] > 400, f"Stage 3 right half missing ochre follower arm: {pix3['right_half']}"
             assert len(cdp.external_requests) == 0, f"External requests detected: {cdp.external_requests}"
             assert len(cdp.page_exceptions) == 0, f"Page exceptions detected: {cdp.page_exceptions}"
             assert len(cdp.console_errors) == 0, f"Console errors detected: {cdp.console_errors}"
