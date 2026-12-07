@@ -158,6 +158,7 @@ function environment(options = {}) {
       setSourceMode(mode) { viewerCalls.push({name: 'setSourceMode', mode}); },
       setLayoutMode(mode) { viewerCalls.push({name: 'setLayoutMode', mode}); },
       setCameraView(view) { viewerCalls.push({name: 'setCameraView', view}); },
+      setOverheadCameraVisible(visible) { viewerCalls.push({name: 'setOverheadCameraVisible', visible}); },
       setWristCameraVisible(visible) { viewerCalls.push({name: 'setWristCameraVisible', visible}); },
       setWristFrustumVisible(visible) { viewerCalls.push({name: 'setWristFrustumVisible', visible}); },
       setSceneLayout(layout) { viewerCalls.push({name: 'setSceneLayout', layout: plain(layout)}); },
@@ -1104,12 +1105,14 @@ function environment(options = {}) {
   assert.deepEqual(camEnv.el('cameraCardList').children.map(cardHeadingText), ['200W 顶视', '100W 腕部']);
   for (const compatId of [
     'camera-card-top', 'uvcTopSelect', 'uvcTopVideo', 'uvcTopPlaceholder', 'uvcTopStartBtn', 'uvcTopStopBtn',
-    'camera-mirror-top', 'camera-snap-top', 'camera-del-top',
+    'camera-mirror-top', 'camera-snap-top',
     'camera-card-wrist', 'uvcWristSelect', 'uvcWristVideo', 'uvcWristPlaceholder', 'uvcWristStartBtn', 'uvcWristStopBtn',
-    'camera-mirror-wrist', 'camera-snap-wrist', 'camera-del-wrist',
+    'camera-mirror-wrist', 'camera-snap-wrist',
   ]) {
     assert(camEnv.el(compatId), '默认双卡缺少兼容 DOM ID: ' + compatId);
   }
+  assert.equal(camEnv.doc.getElementById('camera-del-top'), null, '200W 顶视主通道不得有删除按钮');
+  assert.equal(camEnv.doc.getElementById('camera-del-wrist'), null, '100W 腕部主通道不得有删除按钮');
   assert.equal(camEnv.el('uvcTopVideo').hidden, true);
   assert(camEnv.el('uvcTopVideo').className.includes('mirrored'));
   assert.equal(camEnv.el('uvcTopStopBtn').disabled, true);
@@ -1307,6 +1310,61 @@ function environment(options = {}) {
   assert.equal(reloadedCamEnv.calls.length, reloadCallsBefore, '展开、拉流与恢复默认全程零网络请求');
   assert(reloadedCamEnv.calls.every(c => !c.url.includes('/api/cameras')), '全程严禁请求 /api/cameras');
   tests.push('camera dock persistence: restores added camera/device/mirror/collapsed state on reload with zero media calls, expands via drawer button, and reset stops streams and restores 2 defaults');
+
+  // ---- 17e. 3D 顶视显隐 + 3D 自定义相机增删 POV + UVC 双开避让与降级 ----
+  const cam3dStorage = makeStorage();
+  const cam3dEnv = environment({storage: cam3dStorage});
+  await flush();
+  await cam3dEnv.click('viewOverheadPovBtn');
+  assert.equal(cam3dEnv.lastViewer('setCameraView').view, 'overhead_pov');
+  cam3dEnv.el('overheadCamToggle').checked = false;
+  await cam3dEnv.el('overheadCamToggle').emit('change');
+  await flush();
+  assert.equal(cam3dEnv.lastViewer('setOverheadCameraVisible').visible, false);
+  assert.equal(cam3dEnv.el('viewOverheadPovBtn').disabled, true);
+  assert.equal(cam3dEnv.lastViewer('setCameraView').view, 'iso', '隐藏 3D 顶视相机应自动退出顶视 POV');
+
+  cam3dEnv.el('custom3dCamNameInput').value = '右侧特写';
+  await cam3dEnv.click('addCustom3dCamBtn');
+  await flush();
+  assert(cam3dEnv.el('custom-3d-cam-row-cam3d_1'));
+  await cam3dEnv.click('custom-3d-cam-pov-cam3d_1');
+  assert.equal(cam3dEnv.lastViewer('setCameraView').view, 'custom_pov:cam3d_1');
+  await cam3dEnv.change('custom3dXInput', '-180');
+  assert.equal(cam3dEnv.lastViewer('setSceneLayout').layout.customCameras[0].xMm, -180);
+  await cam3dEnv.click('custom-3d-cam-del-cam3d_1');
+  assert.equal(cam3dEnv.doc.getElementById('custom-3d-cam-row-cam3d_1'), null);
+  assert.equal(cam3dEnv.lastViewer('setCameraView').view, 'iso', '删除当前 POV 的 3D 相机应退回自由视角');
+
+  const dualStreams = [];
+  const dualEnv = environment({
+    storage: makeStorage(),
+    devices: [
+      {kind: 'videoinput', deviceId: 'dev-a', label: 'C20-C28B-1.0'},
+      {kind: 'videoinput', deviceId: 'dev-b', label: '2M'},
+    ],
+    getUserMedia: async (constraints) => {
+      const vid = constraints && constraints.video;
+      if (vid && vid.deviceId && vid.deviceId.exact === 'dev-b' && vid.width && vid.width.ideal === 1280) {
+        const err = new Error('1280x720 unsupported');
+        err.name = 'OverconstrainedError';
+        throw err;
+      }
+      const chosenId = (vid && vid.deviceId && vid.deviceId.exact) || 'dev-a';
+      const track = {stopped: false, stop() { this.stopped = true; }, getSettings() { return {deviceId: chosenId}; }};
+      const stream = {tracks: [track], getTracks() { return this.tracks; }, getVideoTracks() { return this.tracks; }};
+      dualStreams.push({chosenId, stream});
+      return stream;
+    },
+  });
+  await flush();
+  await dualEnv.click('uvcTopStartBtn');
+  assert(dualEnv.mediaCalls.includes('enumerateDevices'), '首次开启应自动刷新设备列表');
+  await dualEnv.click('uvcWristStartBtn');
+  assert.equal(dualStreams.length, 2, '腕部未指定设备时应自动避开已占用的 dev-a 并降级分辨率成功打开 dev-b');
+  assert.equal(dualStreams[0].chosenId, 'dev-a');
+  assert.equal(dualStreams[1].chosenId, 'dev-b');
+  tests.push('3D camera toggles/custom props and UVC auto-enumerate, occupied-device avoidance & resolution fallback pass offline');
 
   // ---- 18. 静态红线与伪物理反回归审计 ----
   const html = fs.readFileSync(root + '/static/index.html', 'utf8');

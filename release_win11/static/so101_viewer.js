@@ -160,6 +160,7 @@ const PROP_SPECS = {
     heightMm: {min: 300, max: 800, fallback: 550},
     yawDeg: {min: -180, max: 180, fallback: -24},
     pitchDeg: {min: -90, max: 0, fallback: -70},
+    visible: {fallback: true},
     showFrustum: {fallback: false},
   },
   matA: {
@@ -181,6 +182,28 @@ const PROP_SPECS = {
   },
 };
 
+// 自定义 3D 相机支架（可增删、可拖拽摆放、可微调、可切 POV）的参数范围与命名约束。
+const CUSTOM_CAMERA_SPECS = {
+  xMm: {min: -355, max: 355, fallback: -240},
+  yMm: {min: 45, max: 555, fallback: 140},
+  heightMm: {min: 180, max: 800, fallback: 420},
+  yawDeg: {min: -180, max: 180, fallback: 35},
+  pitchDeg: {min: -90, max: 0, fallback: -45},
+};
+const CUSTOM_CAMERA_ID_PATTERN = /^[a-zA-Z0-9_-]{1,32}$/;
+const RESERVED_PROP_IDS = ["overhead", "matA", "matB", "wrist"];
+const CUSTOM_CAMERA_MAX = 8;
+const CUSTOM_CAMERA_NAME_MAX = 20;
+const CUSTOM_CAMERA_FOV_DEG = 48;
+const CUSTOM_POV_PREFIX = "custom_pov:";
+// 自定义 3D 相机视锥绘制参数：垂直视场角 48 度、4:3；远端放宽到 3m，覆盖 800mm 立柱的斜视台面投影。
+const CUSTOM_CAMERA = {
+  vFovDeg: CUSTOM_CAMERA_FOV_DEG,
+  aspect: OVERHEAD_CAMERA.aspect,
+  farM: 3.0,
+  footprintY: OVERHEAD_CAMERA.footprintY,
+};
+
 // TCP 尾迹：相邻采样点位移超过 1.5mm 才追加，环形缓冲最多 600 点。
 const TRAIL_MAX_POINTS = 600;
 const TRAIL_MIN_STEP_M = 0.0015;
@@ -193,6 +216,8 @@ const COLORS = {
   ghost: "#1d4ed8",
   leader: "#0f766e",
   accent: "#145c85",
+  customStand: "#0f766e",
+  customLed: "#38bdf8",
   matB: "#1b6e49",
   gridMajor: "#96a6b4",
   gridMinor: "#cdd7df",
@@ -532,6 +557,7 @@ let controls = null;
 let rigs = null;
 let overheadPovCamera = null;
 let wristPovCamera = null;
+let customPovCamera = null;
 let bench = null;
 let props = null;
 let wristCamera = null;
@@ -556,6 +582,7 @@ const callbacks = {
   onPropSelect: null,
   onJointHover: null,
   onJointSelect: null,
+  onCameraModeChange: null,
 };
 const callbackErrors = new Set();
 
@@ -589,7 +616,56 @@ function defaultSceneLayout() {
     Object.keys(spec).forEach((field) => { entry[field] = spec[field].fallback; });
     layout[key] = entry;
   });
+  layout.customCameras = [];
   return layout;
+}
+
+function normalizeCustomCameraName(value, id) {
+  const text = typeof value === "string" ? value.trim().slice(0, CUSTOM_CAMERA_NAME_MAX) : "";
+  return text || String(id).slice(0, CUSTOM_CAMERA_NAME_MAX);
+}
+
+// 解析外部传入的自定义 3D 相机列表：非法 id、保留字与重复 id 一律丢弃，最多保留 8 台。
+function normalizeCustomCameras(input) {
+  const out = [];
+  if (!Array.isArray(input)) return out;
+  const seen = new Set();
+  for (let i = 0; i < input.length && out.length < CUSTOM_CAMERA_MAX; i += 1) {
+    const item = input[i];
+    if (!item || typeof item !== "object") continue;
+    const id = typeof item.id === "string" ? item.id : "";
+    if (!CUSTOM_CAMERA_ID_PATTERN.test(id)) continue;
+    if (RESERVED_PROP_IDS.indexOf(id) !== -1) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const entry = {id, name: normalizeCustomCameraName(item.name, id)};
+    Object.keys(CUSTOM_CAMERA_SPECS).forEach((field) => {
+      const rule = CUSTOM_CAMERA_SPECS[field];
+      const number = finiteNumber(item[field]);
+      entry[field] = number === null ? rule.fallback : clampNumber(number, rule.min, rule.max);
+    });
+    // 读入时 showFrustum 优先于别名 frustum；输出同时带两个字段。
+    const flag = item.showFrustum !== undefined && item.showFrustum !== null ? item.showFrustum : item.frustum;
+    entry.showFrustum = flag === undefined || flag === null ? false : !!flag;
+    entry.frustum = entry.showFrustum;
+    out.push(entry);
+  }
+  return out;
+}
+
+function copyCustomCamera(entry) {
+  const showFrustum = !!entry.showFrustum;
+  return {
+    id: entry.id,
+    name: normalizeCustomCameraName(entry.name, entry.id),
+    xMm: round1(entry.xMm),
+    yMm: round1(entry.yMm),
+    heightMm: round1(entry.heightMm),
+    yawDeg: round1(entry.yawDeg),
+    pitchDeg: round1(entry.pitchDeg),
+    showFrustum,
+    frustum: showFrustum,
+  };
 }
 
 // 只接收传入的字段，未传入或非法的字段保留当前值；数值一律钳制到对应范围。
@@ -621,6 +697,10 @@ function mergeSceneLayout(current, input) {
     });
     next[key] = entry;
   });
+  // 自定义 3D 相机列表：只有传入数组时才解析更新，否则保留当前列表（从而支持删除）。
+  next.customCameras = hasInput && Array.isArray(input.customCameras)
+    ? normalizeCustomCameras(input.customCameras)
+    : (current && Array.isArray(current.customCameras) ? current.customCameras : []);
   return next;
 }
 
@@ -639,6 +719,7 @@ function copySceneLayout() {
       heightMm: round1(layout.overhead.heightMm),
       yawDeg: round1(layout.overhead.yawDeg),
       pitchDeg: round1(layout.overhead.pitchDeg),
+      visible: !!layout.overhead.visible,
       showFrustum: overheadFrustum,
       frustum: overheadFrustum,
     },
@@ -660,6 +741,7 @@ function copySceneLayout() {
       offsetRadialMm: round1(layout.wrist.offsetRadialMm),
       pitchDeg: round1(layout.wrist.pitchDeg),
     },
+    customCameras: Array.isArray(layout.customCameras) ? layout.customCameras.map(copyCustomCamera) : [],
     locked: !!state.propsLocked,
     trailEnabled: !!state.trailVisible,
     trail: !!state.trailVisible,
@@ -1129,9 +1211,34 @@ function createSelectionOutline(widthX, widthZ, colorHex) {
   return loop;
 }
 
-function buildOverheadProp(pickables) {
+// 台面名牌绘制（自定义 3D 相机专用），改名后原地重绘。
+function drawStandLabel(ctx, w, h, text, accentColor) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = COLORS.labelBg;
+  ctx.fillRect(4, 4, w - 8, h - 8);
+  ctx.fillStyle = accentColor;
+  ctx.fillRect(4, 4, 16, h - 8);
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+  ctx.fillStyle = COLORS.labelInk;
+  ctx.font = "700 44px " + UI_FONT;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(text || ""), w / 2 + 8, h / 2 + 2, w - 44);
+}
+
+// 通用相机支架道具：顶视 200W 相机与自定义 3D 相机共用同一套
+// 底座 / 立柱 / 悬臂 / 云台 / 镜头 / 光心节点 / 视锥与台面投影框。
+function buildCameraStandProp(propId, pickables, options) {
+  const opts = options && typeof options === "object" ? options : {};
+  const isCustom = opts.variant === "custom";
+  const accentColor = opts.accentColor || COLORS.accent;
+  const ledColor = opts.ledColor || "#22c55e";
+  const labelText = typeof opts.label === "string" ? opts.label : "";
+
   const rootGroup = new THREE.Group();
-  rootGroup.name = "so101-prop-overhead";
+  rootGroup.name = "so101-prop-" + propId;
 
   const baseMat = new THREE.MeshStandardMaterial({color: "#36404a", roughness: 0.46, metalness: 0.44});
   const aluMat = new THREE.MeshStandardMaterial({color: "#b4c0ca", roughness: 0.34, metalness: 0.56});
@@ -1139,10 +1246,10 @@ function buildOverheadProp(pickables) {
   const camBodyMat = new THREE.MeshStandardMaterial({color: COLORS.servo, roughness: 0.48, metalness: 0.36});
   const lensBarrelMat = new THREE.MeshStandardMaterial({color: "#181d22", roughness: 0.32, metalness: 0.52});
   const lensGlassMat = new THREE.MeshStandardMaterial({color: "#1b4965", roughness: 0.14, metalness: 0.72});
-  const ledMat = new THREE.MeshBasicMaterial({color: "#22c55e"});
+  const ledMat = new THREE.MeshBasicMaterial({color: ledColor});
 
   const tagPick = (mesh) => {
-    mesh.userData.propId = "overhead";
+    mesh.userData.propId = propId;
     pickables.push(mesh);
     return mesh;
   };
@@ -1174,7 +1281,7 @@ function buildOverheadProp(pickables) {
 
   // 顶部转台与 88mm 悬臂。
   const headGroup = new THREE.Group();
-  headGroup.name = "so101-overhead-head";
+  headGroup.name = "so101-" + propId + "-head";
   rootGroup.add(headGroup);
 
   const topBracket = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.028, 0.030), clampMat));
@@ -1200,7 +1307,7 @@ function buildOverheadProp(pickables) {
   gimbalPivot.add(pitchPivot);
 
   const cameraVisual = new THREE.Group();
-  cameraVisual.name = "so101-overhead-camera-visual";
+  cameraVisual.name = "so101-" + propId + "-camera-visual";
   pitchPivot.add(cameraVisual);
 
   const camHousing = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, 0.044), camBodyMat));
@@ -1223,7 +1330,7 @@ function buildOverheadProp(pickables) {
   cameraVisual.add(led);
 
   const lensNode = new THREE.Group();
-  lensNode.name = "so101-overhead-lens-node";
+  lensNode.name = "so101-" + propId + "-lens-node";
   lensNode.position.set(0, 0, -0.0225);
   pitchPivot.add(lensNode);
 
@@ -1239,13 +1346,13 @@ function buildOverheadProp(pickables) {
 
   // 实时视锥与台面投影高亮区（世界坐标系动态更新）。
   const frustumGroup = new THREE.Group();
-  frustumGroup.name = "so101-overhead-frustum";
+  frustumGroup.name = "so101-" + propId + "-frustum";
 
   const wireGeo = new THREE.BufferGeometry();
   wireGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
   const wireLines = new THREE.LineSegments(
     wireGeo,
-    new THREE.LineBasicMaterial({color: COLORS.accent, transparent: true, opacity: 0.55}),
+    new THREE.LineBasicMaterial({color: accentColor, transparent: true, opacity: 0.55}),
   );
   wireLines.renderOrder = 3;
   frustumGroup.add(wireLines);
@@ -1255,7 +1362,7 @@ function buildOverheadProp(pickables) {
   const sidesMesh = new THREE.Mesh(
     sidesGeo,
     new THREE.MeshBasicMaterial({
-      color: COLORS.accent, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide,
+      color: accentColor, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide,
     }),
   );
   sidesMesh.renderOrder = 2;
@@ -1266,7 +1373,7 @@ function buildOverheadProp(pickables) {
   const footprintFill = new THREE.Mesh(
     footprintFillGeo,
     new THREE.MeshBasicMaterial({
-      color: COLORS.accent, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide,
+      color: accentColor, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide,
     }),
   );
   footprintFill.renderOrder = 2;
@@ -1276,13 +1383,47 @@ function buildOverheadProp(pickables) {
   footprintBorderGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(4 * 3), 3));
   const footprintBorder = new THREE.LineLoop(
     footprintBorderGeo,
-    new THREE.LineBasicMaterial({color: COLORS.accent, transparent: true, opacity: 0.85}),
+    new THREE.LineBasicMaterial({color: accentColor, transparent: true, opacity: 0.85}),
   );
   footprintBorder.renderOrder = 3;
   frustumGroup.add(footprintBorder);
 
+  // 自定义 3D 相机：立柱顶部色环、机身顶部标识条与台面名牌，与主顶视支架一眼可辨。
+  let namePlate = null;
+  let nameTexture = null;
+  if (isCustom) {
+    const collarBand = tagPick(new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.006, 0.026),
+      new THREE.MeshBasicMaterial({color: accentColor}),
+    ));
+    collarBand.position.set(0, -0.026, 0);
+    headGroup.add(collarBand);
+
+    const bodyBadge = tagPick(new THREE.Mesh(
+      new THREE.BoxGeometry(0.014, 0.003, 0.018),
+      new THREE.MeshBasicMaterial({color: accentColor}),
+    ));
+    bodyBadge.position.set(0, 0.0145, 0.012);
+    cameraVisual.add(bodyBadge);
+
+    nameTexture = makeCanvasTexture(384, 96, (ctx, w, h) => drawStandLabel(ctx, w, h, labelText, accentColor));
+    if (nameTexture) {
+      namePlate = tagPick(new THREE.Mesh(
+        new THREE.PlaneGeometry(0.076, 0.019),
+        new THREE.MeshBasicMaterial({map: nameTexture, transparent: true, depthWrite: false}),
+      ));
+      namePlate.rotation.order = "YXZ";
+      namePlate.rotation.x = -Math.PI / 2;
+      namePlate.rotation.y = Math.PI / 2;
+      namePlate.position.set(0.106, 0.0016, 0);
+      namePlate.renderOrder = 2;
+      rootGroup.add(namePlate);
+    }
+  }
+
   scene.add(rootGroup, frustumGroup);
   return {
+    id: propId,
     root: rootGroup,
     column,
     headGroup,
@@ -1295,6 +1436,10 @@ function buildOverheadProp(pickables) {
     sidesGeo,
     footprintFillGeo,
     footprintBorderGeo,
+    accentColor,
+    namePlate,
+    nameTexture,
+    labelText,
   };
 }
 
@@ -1401,32 +1546,32 @@ function buildMatProp(propId, titleText, accentColor, pickables) {
 
 function buildProps() {
   const pickables = [];
-  const overhead = buildOverheadProp(pickables);
+  const overhead = buildCameraStandProp("overhead", pickables, {
+    variant: "overhead",
+    accentColor: COLORS.accent,
+    ledColor: "#22c55e",
+  });
   const matA = buildMatProp("matA", "工位 A", COLORS.accent, pickables);
   const matB = buildMatProp("matB", "工位 B", COLORS.matB, pickables);
-  return {overhead, matA, matB, pickables};
+  return {overhead, matA, matB, pickables, customCameras: new Map()};
 }
 
-const overheadOriginVec = new THREE.Vector3();
-const overheadQuat = new THREE.Quaternion();
-const overheadRayDir = new THREE.Vector3();
-const overheadCorners = [
+const standOriginVec = new THREE.Vector3();
+const standQuat = new THREE.Quaternion();
+const standRayDir = new THREE.Vector3();
+const standCorners = [
   new THREE.Vector3(), new THREE.Vector3(),
   new THREE.Vector3(), new THREE.Vector3(),
 ];
 
-function updateOverheadFrustum() {
-  if (!props || !props.overhead) return;
-  const oh = props.overhead;
-  const visible = !!state.sceneLayout.overhead.showFrustum;
-  oh.frustumGroup.visible = visible;
+// 按光心位姿与相机规格重算视锥线框、半透明侧面与台面投影四边形，返回台面四角 [x, z]（米）。
+function updateStandFrustum(stand, cameraSpec) {
+  stand.root.updateMatrixWorld(true);
+  stand.lensNode.getWorldPosition(standOriginVec);
+  stand.lensNode.getWorldQuaternion(standQuat);
 
-  oh.root.updateMatrixWorld(true);
-  oh.lensNode.getWorldPosition(overheadOriginVec);
-  oh.lensNode.getWorldQuaternion(overheadQuat);
-
-  const tanV = Math.tan((OVERHEAD_CAMERA.vFovDeg / 2) * DEG);
-  const tanH = tanV * OVERHEAD_CAMERA.aspect;
+  const tanV = Math.tan((cameraSpec.vFovDeg / 2) * DEG);
+  const tanH = tanV * cameraSpec.aspect;
   const localDirs = [
     [-tanH, tanV, -1],
     [tanH, tanV, -1],
@@ -1436,74 +1581,85 @@ function updateOverheadFrustum() {
 
   const cornersOut = [];
   for (let i = 0; i < 4; i += 1) {
-    overheadRayDir.set(localDirs[i][0], localDirs[i][1], localDirs[i][2]).normalize().applyQuaternion(overheadQuat);
-    let t = OVERHEAD_CAMERA.farM;
-    if (overheadRayDir.y < -0.05 && overheadOriginVec.y > 0) {
-      const hitT = -overheadOriginVec.y / overheadRayDir.y;
-      if (hitT > 0 && hitT < OVERHEAD_CAMERA.farM) t = hitT;
+    standRayDir.set(localDirs[i][0], localDirs[i][1], localDirs[i][2]).normalize().applyQuaternion(standQuat);
+    let t = cameraSpec.farM;
+    if (standRayDir.y < -0.05 && standOriginVec.y > 0) {
+      const hitT = -standOriginVec.y / standRayDir.y;
+      if (hitT > 0 && hitT < cameraSpec.farM) t = hitT;
     }
-    overheadCorners[i].copy(overheadOriginVec).addScaledVector(overheadRayDir, t);
+    standCorners[i].copy(standOriginVec).addScaledVector(standRayDir, t);
     cornersOut.push([
-      Math.round(overheadCorners[i].x * 10000) / 10000,
-      Math.round(overheadCorners[i].z * 10000) / 10000,
+      Math.round(standCorners[i].x * 10000) / 10000,
+      Math.round(standCorners[i].z * 10000) / 10000,
     ]);
   }
-  state.overheadFootprintCorners = cornersOut;
 
   // 更新视锥 8 条棱线（4 条射线 + 4 条底边）。
-  const wireArr = oh.wireGeo.attributes.position.array;
+  const wireArr = stand.wireGeo.attributes.position.array;
   let wi = 0;
   for (let i = 0; i < 4; i += 1) {
-    wireArr[wi++] = overheadOriginVec.x;
-    wireArr[wi++] = overheadOriginVec.y;
-    wireArr[wi++] = overheadOriginVec.z;
-    wireArr[wi++] = overheadCorners[i].x;
-    wireArr[wi++] = overheadCorners[i].y;
-    wireArr[wi++] = overheadCorners[i].z;
+    wireArr[wi++] = standOriginVec.x;
+    wireArr[wi++] = standOriginVec.y;
+    wireArr[wi++] = standOriginVec.z;
+    wireArr[wi++] = standCorners[i].x;
+    wireArr[wi++] = standCorners[i].y;
+    wireArr[wi++] = standCorners[i].z;
   }
   for (let i = 0; i < 4; i += 1) {
-    const a = overheadCorners[i];
-    const b = overheadCorners[(i + 1) % 4];
+    const a = standCorners[i];
+    const b = standCorners[(i + 1) % 4];
     wireArr[wi++] = a.x; wireArr[wi++] = a.y; wireArr[wi++] = a.z;
     wireArr[wi++] = b.x; wireArr[wi++] = b.y; wireArr[wi++] = b.z;
   }
-  oh.wireGeo.attributes.position.needsUpdate = true;
-  oh.wireGeo.computeBoundingSphere();
+  stand.wireGeo.attributes.position.needsUpdate = true;
+  stand.wireGeo.computeBoundingSphere();
 
   // 更新视锥 4 个半透明侧面。
-  const sideArr = oh.sidesGeo.attributes.position.array;
+  const sideArr = stand.sidesGeo.attributes.position.array;
   let si = 0;
   for (let i = 0; i < 4; i += 1) {
-    const a = overheadCorners[i];
-    const b = overheadCorners[(i + 1) % 4];
-    sideArr[si++] = overheadOriginVec.x; sideArr[si++] = overheadOriginVec.y; sideArr[si++] = overheadOriginVec.z;
+    const a = standCorners[i];
+    const b = standCorners[(i + 1) % 4];
+    sideArr[si++] = standOriginVec.x; sideArr[si++] = standOriginVec.y; sideArr[si++] = standOriginVec.z;
     sideArr[si++] = a.x; sideArr[si++] = a.y; sideArr[si++] = a.z;
     sideArr[si++] = b.x; sideArr[si++] = b.y; sideArr[si++] = b.z;
   }
-  oh.sidesGeo.attributes.position.needsUpdate = true;
-  oh.sidesGeo.computeBoundingSphere();
+  stand.sidesGeo.attributes.position.needsUpdate = true;
+  stand.sidesGeo.computeBoundingSphere();
 
-  // 更新台面投影四边形（y = OVERHEAD_CAMERA.footprintY）。
-  const fy = OVERHEAD_CAMERA.footprintY;
-  const fillArr = oh.footprintFillGeo.attributes.position.array;
+  // 更新台面投影四边形（y = cameraSpec.footprintY）。
+  const fy = cameraSpec.footprintY;
+  const fillArr = stand.footprintFillGeo.attributes.position.array;
   const triOrder = [0, 1, 2, 0, 2, 3];
   for (let k = 0; k < 6; k += 1) {
-    const c = overheadCorners[triOrder[k]];
+    const c = standCorners[triOrder[k]];
     fillArr[k * 3] = c.x;
     fillArr[k * 3 + 1] = fy;
     fillArr[k * 3 + 2] = c.z;
   }
-  oh.footprintFillGeo.attributes.position.needsUpdate = true;
-  oh.footprintFillGeo.computeBoundingSphere();
+  stand.footprintFillGeo.attributes.position.needsUpdate = true;
+  stand.footprintFillGeo.computeBoundingSphere();
 
-  const borderArr = oh.footprintBorderGeo.attributes.position.array;
+  const borderArr = stand.footprintBorderGeo.attributes.position.array;
   for (let i = 0; i < 4; i += 1) {
-    borderArr[i * 3] = overheadCorners[i].x;
+    borderArr[i * 3] = standCorners[i].x;
     borderArr[i * 3 + 1] = fy + 0.0002;
-    borderArr[i * 3 + 2] = overheadCorners[i].z;
+    borderArr[i * 3 + 2] = standCorners[i].z;
   }
-  oh.footprintBorderGeo.attributes.position.needsUpdate = true;
-  oh.footprintBorderGeo.computeBoundingSphere();
+  stand.footprintBorderGeo.attributes.position.needsUpdate = true;
+  stand.footprintBorderGeo.computeBoundingSphere();
+
+  return cornersOut;
+}
+
+function updateOverheadFrustum() {
+  if (!props || !props.overhead) return;
+  const oh = props.overhead;
+  const cfg = state.sceneLayout.overhead;
+  // 只有顶视相机可见且开启视锥时才显示视锥组；隐藏时不再上报台面投影四角。
+  oh.frustumGroup.visible = !!(cfg.visible && cfg.showFrustum);
+  const corners = updateStandFrustum(oh, OVERHEAD_CAMERA);
+  state.overheadFootprintCorners = cfg.visible ? corners : [];
 }
 
 function updatePropHighlights() {
@@ -1523,6 +1679,41 @@ function updatePropHighlights() {
     item.outline.material.color.set(selected ? item.accentColor : COLORS.ringHover);
     item.outline.material.opacity = selected ? 0.92 : 0.65;
   });
+
+  if (props.customCameras) {
+    props.customCameras.forEach((stand, id) => {
+      const selected = state.selectedProp === id;
+      const hovered = !locked && state.hoveredProp === id;
+      stand.hoverRing.visible = !locked;
+      stand.hoverRing.material.color.set(selected ? stand.accentColor : COLORS.ringHover);
+      stand.hoverRing.material.opacity = selected ? 0.88 : hovered ? 0.68 : 0.24;
+    });
+  }
+}
+
+// 按布局参数摆放支架：台面位置、立柱高度、云台偏航与俯仰（视锥几何由调用方按相机规格重算）。
+function applyStandPose(stand, cfg) {
+  const pos = benchToWorld(cfg.xMm, cfg.yMm);
+  const heightM = cfg.heightMm / 1000;
+  const colH = Math.max(0.05, heightM - 0.010);
+  stand.root.position.set(pos.x, 0, pos.z);
+  stand.column.scale.y = colH;
+  stand.column.position.y = 0.010 + colH / 2;
+  stand.headGroup.position.y = heightM;
+  stand.headGroup.rotation.y = cfg.yawDeg * DEG;
+  stand.pitchPivot.rotation.x = cfg.pitchDeg * DEG;
+  updateStandLabel(stand, cfg.name);
+}
+
+// 改名后原地重绘台面名牌纹理，避免重建整个支架。
+function updateStandLabel(stand, text) {
+  if (!stand || !stand.nameTexture || stand.labelText === text) return;
+  const canvas = stand.nameTexture.image;
+  const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+  if (!ctx) return;
+  drawStandLabel(ctx, canvas.width, canvas.height, text, stand.accentColor);
+  stand.nameTexture.needsUpdate = true;
+  stand.labelText = text;
 }
 
 function updateProps() {
@@ -1530,15 +1721,20 @@ function updateProps() {
   const layout = state.sceneLayout;
 
   const ohCfg = layout.overhead;
-  const ohPos = benchToWorld(ohCfg.xMm, ohCfg.yMm);
-  const heightM = ohCfg.heightMm / 1000;
-  const colH = Math.max(0.05, heightM - 0.010);
-  props.overhead.root.position.set(ohPos.x, 0, ohPos.z);
-  props.overhead.column.scale.y = colH;
-  props.overhead.column.position.y = 0.010 + colH / 2;
-  props.overhead.headGroup.position.y = heightM;
-  props.overhead.headGroup.rotation.y = ohCfg.yawDeg * DEG;
-  props.overhead.pitchPivot.rotation.x = ohCfg.pitchDeg * DEG;
+  const ohVisible = !!ohCfg.visible;
+  props.overhead.root.visible = ohVisible;
+  applyStandPose(props.overhead, ohCfg);
+
+  if (!ohVisible) {
+    props.overhead.frustumGroup.visible = false;
+    state.overheadFootprintCorners = [];
+    if (state.selectedProp === "overhead") {
+      state.selectedProp = null;
+      emit("onPropSelect", null);
+    }
+    if (state.hoveredProp === "overhead") state.hoveredProp = null;
+    if (drag && drag.propId === "overhead") cancelActiveDrag(false);
+  }
 
   [["matA", props.matA], ["matB", props.matB]].forEach(([id, item]) => {
     const cfg = layout[id];
@@ -1547,9 +1743,99 @@ function updateProps() {
     item.root.rotation.y = cfg.yawDeg * DEG;
   });
 
+  syncCustomCameraProps();
   updateOverheadFrustum();
   updatePropHighlights();
   if (overheadPovCamera && props.overhead) syncPovCamera(overheadPovCamera, props.overhead.lensNode);
+}
+
+// ---------------------------------------------------------------- 自定义 3D 相机道具同步
+
+function disposeObjectTree(node) {
+  if (!node || typeof node.traverse !== "function") return;
+  node.traverse((obj) => {
+    if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+    const materials = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+    materials.forEach((material) => {
+      if (!material || typeof material.dispose !== "function") return;
+      if (material.map && typeof material.map.dispose === "function") material.map.dispose();
+      material.dispose();
+    });
+  });
+}
+
+// 销毁一台自定义 3D 相机：移除 3D 对象、释放几何/材质、清理拾取与选中/悬停/拖拽/POV 状态。
+function destroyCustomCameraProp(id) {
+  if (!props || !props.customCameras) return;
+  const stand = props.customCameras.get(id);
+  if (!stand) return;
+  if (drag && drag.propId === id) cancelActiveDrag(false);
+  if (scene) {
+    scene.remove(stand.root);
+    scene.remove(stand.frustumGroup);
+  }
+  for (let i = props.pickables.length - 1; i >= 0; i -= 1) {
+    const item = props.pickables[i];
+    if (item && item.userData && item.userData.propId === id) props.pickables.splice(i, 1);
+  }
+  disposeObjectTree(stand.root);
+  disposeObjectTree(stand.frustumGroup);
+  props.customCameras.delete(id);
+  if (state.selectedProp === id) {
+    state.selectedProp = null;
+    emit("onPropSelect", null);
+  }
+  if (state.hoveredProp === id) state.hoveredProp = null;
+  if (state.activeCameraMode === CUSTOM_POV_PREFIX + id) fallbackToIsoView();
+}
+
+// state.sceneLayout.customCameras -> props.customCameras（Map: id -> 支架对象）的增删改同步。
+function syncCustomCameraProps() {
+  if (!props || !scene) return;
+  if (!props.customCameras) props.customCameras = new Map();
+  const stands = props.customCameras;
+  const list = Array.isArray(state.sceneLayout.customCameras) ? state.sceneLayout.customCameras : [];
+
+  Array.from(stands.keys()).forEach((id) => {
+    if (!list.some((item) => item && item.id === id)) destroyCustomCameraProp(id);
+  });
+
+  list.forEach((cfg) => {
+    let stand = stands.get(cfg.id);
+    if (!stand) {
+      stand = buildCameraStandProp(cfg.id, props.pickables, {
+        variant: "custom",
+        accentColor: COLORS.customStand,
+        ledColor: COLORS.customLed,
+        label: cfg.name,
+      });
+      stands.set(cfg.id, stand);
+    }
+    applyStandPose(stand, cfg);
+    stand.frustumGroup.visible = !!cfg.showFrustum;
+    updateStandFrustum(stand, CUSTOM_CAMERA);
+    if (customPovCamera && state.activeCameraMode === CUSTOM_POV_PREFIX + cfg.id) {
+      syncPovCamera(customPovCamera, stand.lensNode);
+    }
+  });
+}
+
+function customCameraConfig(id) {
+  const list = state.sceneLayout && Array.isArray(state.sceneLayout.customCameras) ? state.sceneLayout.customCameras : [];
+  for (let i = 0; i < list.length; i += 1) {
+    if (list[i] && list[i].id === id) return list[i];
+  }
+  return null;
+}
+
+// 道具配置查询：overhead / matA / matB 直接取布局字段，其余按 id 在自定义 3D 相机列表中查找。
+function propConfigFor(propId) {
+  if (propId === "overhead" || propId === "matA" || propId === "matB") return state.sceneLayout[propId] || null;
+  return customCameraConfig(propId);
+}
+
+function propRangeSpec(propId) {
+  return PROP_SPECS[propId] || CUSTOM_CAMERA_SPECS;
 }
 
 // ---------------------------------------------------------------- 100W 腕部随动相机（骨骼绑定 wrist_roll）
@@ -1939,7 +2225,12 @@ function computeFitDistance(preset) {
   else fitRightVec.normalize();
   fitUpVec.crossVectors(fitDirVec, fitRightVec).normalize();
 
-  const maxH = Math.max(0.45, state.sceneLayout.overhead.heightMm / 1000 + 0.06);
+  let maxH = Math.max(0.45, state.sceneLayout.overhead.heightMm / 1000 + 0.06);
+  if (Array.isArray(state.sceneLayout.customCameras)) {
+    state.sceneLayout.customCameras.forEach((item) => {
+      if (item) maxH = Math.max(maxH, item.heightMm / 1000 + 0.06);
+    });
+  }
   const xs = [BENCH.minX - 0.02, BENCH.minX + BENCH.depthMm / 1000 + 0.01];
   const ys = [-BENCH.thicknessM, maxH];
   const zs = [BENCH.minZ - 0.01, BENCH.minZ + BENCH.widthMm / 1000 + 0.01];
@@ -1962,8 +2253,45 @@ function computeFitDistance(preset) {
   return clampNumber(required, controls ? controls.minDistance : 0.12, controls ? controls.maxDistance : 3.6);
 }
 
+function customPovIdFromView(viewName) {
+  return typeof viewName === "string" && viewName.startsWith(CUSTOM_POV_PREFIX)
+    ? viewName.slice(CUSTOM_POV_PREFIX.length)
+    : null;
+}
+
+// POV 不可用（相机被隐藏或道具已删除）时统一退回等轴测视角，并通知前端相机模式已变。
+function fallbackToIsoView() {
+  applyView("iso");
+  emit("onCameraModeChange", "iso");
+}
+
 function applyView(viewName) {
+  const customId = customPovIdFromView(viewName);
+  if (customId !== null) {
+    const stand = props && props.customCameras ? props.customCameras.get(customId) : null;
+    if (!stand || !customPovCamera) {
+      fallbackToIsoView();
+      return;
+    }
+    state.viewName = viewName;
+    state.activeCameraMode = viewName;
+    if (drag) cancelActiveDrag(false);
+    if (controls) controls.enabled = false;
+    if (renderer && renderer.domElement) renderer.domElement.style.cursor = "";
+    stand.root.updateMatrixWorld(true);
+    syncPovCamera(customPovCamera, stand.lensNode);
+    return;
+  }
+
   if (viewName === "overhead_pov" || viewName === "wrist_pov") {
+    if (viewName === "overhead_pov" && !state.sceneLayout.overhead.visible) {
+      fallbackToIsoView();
+      return;
+    }
+    if (viewName === "wrist_pov" && !state.sceneLayout.wrist.visible) {
+      fallbackToIsoView();
+      return;
+    }
     state.viewName = viewName;
     state.activeCameraMode = viewName;
     if (drag) cancelActiveDrag(false);
@@ -2004,6 +2332,7 @@ function syncPovCamera(povCam, lensNode) {
 function activeCamera() {
   if (state.activeCameraMode === "overhead_pov" && overheadPovCamera) return overheadPovCamera;
   if (state.activeCameraMode === "wrist_pov" && wristPovCamera) return wristPovCamera;
+  if (customPovIdFromView(state.activeCameraMode) !== null && customPovCamera) return customPovCamera;
   return camera;
 }
 
@@ -2024,6 +2353,10 @@ function resizeRenderer() {
   if (wristPovCamera) {
     wristPovCamera.aspect = aspect;
     wristPovCamera.updateProjectionMatrix();
+  }
+  if (customPovCamera) {
+    customPovCamera.aspect = aspect;
+    customPovCamera.updateProjectionMatrix();
   }
   if (state.activeCameraMode === "orbit" && state.cameraAtPreset) applyView(state.viewName);
 }
@@ -2048,6 +2381,30 @@ function renderFrame() {
       oh.cameraVisual.visible = prevVis;
       oh.frustumGroup.visible = prevFrustum;
       oh.hoverRing.visible = prevRing;
+    }
+  } else if (customPovIdFromView(state.activeCameraMode) !== null && customPovCamera && props && props.customCameras) {
+    const stand = props.customCameras.get(customPovIdFromView(state.activeCameraMode));
+    if (stand) {
+      stand.root.updateMatrixWorld(true);
+      syncPovCamera(customPovCamera, stand.lensNode);
+      const prevVis = stand.cameraVisual.visible;
+      const prevFrustum = stand.frustumGroup.visible;
+      const prevRing = stand.hoverRing.visible;
+      stand.cameraVisual.visible = false;
+      stand.frustumGroup.visible = false;
+      stand.hoverRing.visible = false;
+      try {
+        renderer.render(scene, customPovCamera);
+      } finally {
+        stand.cameraVisual.visible = prevVis;
+        stand.frustumGroup.visible = prevFrustum;
+        stand.hoverRing.visible = prevRing;
+      }
+    } else {
+      // 道具已不存在（updateProps 通常已先退回），兜底切回等轴测再渲染。
+      fallbackToIsoView();
+      if (controls) controls.update();
+      renderer.render(scene, camera);
     }
   } else if (state.activeCameraMode === "wrist_pov" && wristPovCamera && wristCamera && rigs) {
     rigs.follower.armRoot.updateMatrixWorld(true);
@@ -2089,13 +2446,28 @@ function updatePointerNdc(event) {
   return true;
 }
 
+// 物体自身与全部祖先都可见才算可拾取：隐藏后的顶视相机与已删除道具不会被误点选或误拖拽。
+function isObjectVisible(object) {
+  let node = object;
+  while (node) {
+    if (node.visible === false) return false;
+    node = node.parent;
+  }
+  return true;
+}
+
 function pickProp() {
   if (!props || !camera || state.propsLocked) return null;
   raycaster.setFromCamera(pointerNdc, camera);
   const hits = raycaster.intersectObjects(props.pickables, false);
   for (let i = 0; i < hits.length; i += 1) {
-    const id = hits[i].object && hits[i].object.userData ? hits[i].object.userData.propId : null;
-    if (id) return {propId: id, point: hits[i].point, distance: hits[i].distance};
+    const object = hits[i].object;
+    if (!object || !isObjectVisible(object)) continue;
+    const id = object.userData ? object.userData.propId : null;
+    if (!id) continue;
+    if (id === "overhead" && !state.sceneLayout.overhead.visible) continue;
+    if (!propConfigFor(id)) continue;
+    return {propId: id, point: hits[i].point, distance: hits[i].distance};
   }
   return null;
 }
@@ -2156,9 +2528,9 @@ function setupPointerInteractions() {
     if (propHit && (!jointHit || propHit.distance < jointHit.distance)) {
       dragPlane.set(WORLD_UP, -propHit.point.y);
       raycaster.setFromCamera(pointerNdc, camera);
-      if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
-        const propId = propHit.propId;
-        const cfg = state.sceneLayout[propId];
+      const propId = propHit.propId;
+      const cfg = propConfigFor(propId);
+      if (cfg && raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
         const cur = benchToWorld(cfg.xMm, cfg.yMm);
         drag = {
           propId,
@@ -2192,10 +2564,15 @@ function setupPointerInteractions() {
       if (!updatePointerNdc(event)) return;
       raycaster.setFromCamera(pointerNdc, camera);
       if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
-        const spec = PROP_SPECS[drag.propId];
+        const cfg = propConfigFor(drag.propId);
+        if (!cfg) {
+          cancelActiveDrag(false);
+          return;
+        }
+        const spec = propRangeSpec(drag.propId);
         const benchPos = worldToBench(hitPoint.x + drag.offsetX, hitPoint.z + drag.offsetZ);
-        state.sceneLayout[drag.propId].xMm = clampNumber(benchPos.xMm, spec.xMm.min, spec.xMm.max);
-        state.sceneLayout[drag.propId].yMm = clampNumber(benchPos.yMm, spec.yMm.min, spec.yMm.max);
+        cfg.xMm = clampNumber(benchPos.xMm, spec.xMm.min, spec.xMm.max);
+        cfg.yMm = clampNumber(benchPos.yMm, spec.yMm.min, spec.yMm.max);
         updateProps();
         emit("onLayoutChange", copySceneLayout(), "drag");
       }
@@ -2332,6 +2709,7 @@ function initScene() {
   camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.01, 12);
   camera.position.set(SINGLE_VIEW_PRESETS.iso.position[0], SINGLE_VIEW_PRESETS.iso.position[1], SINGLE_VIEW_PRESETS.iso.position[2]);
   overheadPovCamera = new THREE.PerspectiveCamera(POV_CAMERA_FOV.overhead_pov, OVERHEAD_CAMERA.aspect, 0.01, 6);
+  customPovCamera = new THREE.PerspectiveCamera(CUSTOM_CAMERA_FOV_DEG, OVERHEAD_CAMERA.aspect, 0.01, 6);
   wristPovCamera = new THREE.PerspectiveCamera(POV_CAMERA_FOV.wrist_pov, WRIST_CAMERA.aspect, 0.005, 4);
 
   setupPointerInteractions();
@@ -2527,9 +2905,19 @@ const api = {
   setCameraView(viewName) {
     applyView(viewName);
   },
+  setOverheadCameraVisible(visible) {
+    state.sceneLayout.overhead.visible = !!visible;
+    updateProps();
+    if (!state.sceneLayout.overhead.visible && state.activeCameraMode === "overhead_pov") {
+      fallbackToIsoView();
+    }
+  },
   setWristCameraVisible(visible) {
     state.sceneLayout.wrist.visible = !!visible;
     updateWristCamera();
+    if (!state.sceneLayout.wrist.visible && state.activeCameraMode === "wrist_pov") {
+      fallbackToIsoView();
+    }
   },
   setWristFrustumVisible(visible) {
     state.sceneLayout.wrist.showFrustum = !!visible;
@@ -2541,6 +2929,11 @@ const api = {
     updateProps();
     updateWristCamera();
     syncTrailPlacement();
+    const mode = state.activeCameraMode;
+    if ((!state.sceneLayout.overhead.visible && mode === "overhead_pov")
+      || (!state.sceneLayout.wrist.visible && mode === "wrist_pov")) {
+      fallbackToIsoView();
+    }
     return copySceneLayout();
   },
   getSceneLayout() {
@@ -2557,6 +2950,7 @@ const api = {
     updateProps();
     updateWristCamera();
     syncTrailPlacement();
+    if (customPovIdFromView(state.activeCameraMode) !== null) fallbackToIsoView();
     if (hadSelectedProp) emit("onPropSelect", null);
     return copySceneLayout();
   },
@@ -2569,7 +2963,10 @@ const api = {
     updatePropHighlights();
   },
   selectProp(propId) {
-    state.selectedProp = propId === "overhead" || propId === "matA" || propId === "matB" ? propId : null;
+    // 顶视相机需可见才可选中；自定义 3D 相机按 id 在列表中查找。
+    state.selectedProp = propConfigFor(propId) && (propId !== "overhead" || state.sceneLayout.overhead.visible)
+      ? propId
+      : null;
     updatePropHighlights();
   },
   setTrailVisible(visible) {
@@ -2587,7 +2984,7 @@ const api = {
   },
   setCallbacks(handlers) {
     if (!handlers || typeof handlers !== "object") return;
-    ["onLayoutChange", "onPropSelect", "onJointHover", "onJointSelect"].forEach((key) => {
+    ["onLayoutChange", "onPropSelect", "onJointHover", "onJointSelect", "onCameraModeChange"].forEach((key) => {
       if (key in handlers) callbacks[key] = typeof handlers[key] === "function" ? handlers[key] : null;
     });
   },
@@ -2682,6 +3079,14 @@ const api = {
       previewActive: state.previewActive,
       wristCameraVisible: !!state.sceneLayout.wrist.visible,
       wristFrustumVisible: !!state.sceneLayout.wrist.showFrustum,
+      overheadCameraVisible: !!state.sceneLayout.overhead.visible,
+      overheadFrustumVisible: props && props.overhead && props.overhead.frustumGroup
+        ? props.overhead.frustumGroup.visible !== false
+        : !!(state.sceneLayout.overhead.visible && state.sceneLayout.overhead.showFrustum),
+      customCamerasCount: Array.isArray(state.sceneLayout.customCameras) ? state.sceneLayout.customCameras.length : 0,
+      customCameraIds: Array.isArray(state.sceneLayout.customCameras)
+        ? state.sceneLayout.customCameras.map((item) => item.id)
+        : [],
       benchMm: {width: BENCH.widthMm, depth: BENCH.depthMm, gridStep: BENCH.gridStepMm},
       sceneLayout: copySceneLayout(),
       selectedProp: state.selectedProp,

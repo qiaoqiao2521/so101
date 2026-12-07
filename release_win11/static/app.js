@@ -60,7 +60,7 @@
     previewActive: false, viewerErrorLogged: false, viewerBound: false,
     showLegacyPorts: false, hoveredJoint: null, selectedJoint: null, selectedProp: "",
     scene: null, sceneLocked: false, trailVisible: true, sceneRestored: false,
-    uvc: {}, uvcDevices: [], uvcEnumerated: false, uvcUnsupported: false,
+    uvc: {}, uvcDevices: [], uvcEnumerated: false, uvcUnsupported: false, uvcAutoEnumeratedAfterGrant: false,
     cameras: [], cameraDockOpen: true, cameraMirrorAll: true, cameraNextId: 3,
     productActions: [], productPending: false, renameRecordingPending: false, productSelectSignature: "",
   };
@@ -212,6 +212,7 @@
     }
     callViewer("setSourceMode", state.sourceMode);
     callViewer("setLayoutMode", state.layoutMode);
+    callViewer("setOverheadCameraVisible", state.scene.overhead.visible);
     callViewer("setWristCameraVisible", state.scene.wrist.visible);
     callViewer("setWristFrustumVisible", state.scene.wrist.frustum);
   }
@@ -400,6 +401,11 @@
   // ---------------------------------------------------------------- UVC 实时相机显示区（仅在点击后调用本机浏览器接口）
 
   const CAMERA_STORAGE_KEY = "so101_win11_cameras_v1";
+  // 主双摄（200W 顶视 / 100W 腕部）固定常驻：没有删除入口，旧存档缺失时自动补齐。
+  const FIXED_CAMERA_IDS = new Set(["top", "wrist"]);
+  function isFixedCamera(id) {
+    return FIXED_CAMERA_IDS.has(id);
+  }
   const cameraDomMap = new Map();
   let cameraEmptyNode = null;
 
@@ -412,7 +418,7 @@
   function cameraIds(id) {
     if (id === "top") {
       return {
-        card: "camera-card-top", badge: "camera-badge-top", del: "camera-del-top",
+        card: "camera-card-top", badge: "camera-badge-top",
         select: "uvcTopSelect", video: "uvcTopVideo", placeholder: "uvcTopPlaceholder",
         start: "uvcTopStartBtn", stop: "uvcTopStopBtn",
         mirror: "camera-mirror-top", snap: "camera-snap-top",
@@ -420,7 +426,7 @@
     }
     if (id === "wrist") {
       return {
-        card: "camera-card-wrist", badge: "camera-badge-wrist", del: "camera-del-wrist",
+        card: "camera-card-wrist", badge: "camera-badge-wrist",
         select: "uvcWristSelect", video: "uvcWristVideo", placeholder: "uvcWristPlaceholder",
         start: "uvcWristStartBtn", stop: "uvcWristStopBtn",
         mirror: "camera-mirror-wrist", snap: "camera-snap-wrist",
@@ -437,16 +443,30 @@
     return state.cameras.find((cam) => cam.id === id) || null;
   }
   function uvcSlot(id) {
-    if (!state.uvc[id]) state.uvc[id] = {stream: null, active: false, pending: false, error: "", placeholderText: "", token: 0};
+    if (!state.uvc[id]) {
+      state.uvc[id] = {stream: null, active: false, pending: false, error: "", placeholderText: "", token: 0, activeDeviceId: ""};
+    }
     return state.uvc[id];
   }
   function uvcSupported() {
     return typeof navigator !== "undefined" && !!navigator.mediaDevices &&
       typeof navigator.mediaDevices.getUserMedia === "function";
   }
+  function uvcCanEnumerate() {
+    return uvcSupported() && typeof navigator.mediaDevices.enumerateDevices === "function";
+  }
   function uvcSetStatus(text) {
     const node = $("uvcStatus");
     if (node) node.textContent = text;
+  }
+  function uvcStopStream(stream) {
+    try {
+      if (stream && typeof stream.getTracks === "function") {
+        stream.getTracks().forEach((track) => {
+          if (track && typeof track.stop === "function") track.stop();
+        });
+      }
+    } catch (_) { /* 已停止或已关闭的轨道不得影响页面 */ }
   }
   function sanitizeCameraItem(raw, fallbackMirror, usedIds) {
     if (!raw || typeof raw !== "object") return null;
@@ -472,14 +492,11 @@
     }
     state.cameraDockOpen = typeof stored.dockOpen === "boolean" ? stored.dockOpen : true;
     state.cameraMirrorAll = typeof stored.mirrorAll === "boolean" ? stored.mirrorAll : true;
-    if (Array.isArray(stored.cameras)) {
-      const usedIds = new Set();
-      state.cameras = stored.cameras
-        .map((item) => sanitizeCameraItem(item, state.cameraMirrorAll, usedIds))
-        .filter(Boolean);
-    } else {
-      state.cameras = defaultCameras();
-    }
+    state.cameras = Array.isArray(stored.cameras)
+      ? ensureFixedCameras(stored.cameras
+        .map((item) => sanitizeCameraItem(item, state.cameraMirrorAll, new Set()))
+        .filter(Boolean))
+      : defaultCameras();
     let maxSeq = 2;
     state.cameras.forEach((cam) => {
       const match = /^cam_(\d+)$/.exec(cam.id);
@@ -487,6 +504,12 @@
     });
     const storedNext = Number.isInteger(stored.nextId) && stored.nextId >= 1 ? stored.nextId : 3;
     state.cameraNextId = Math.max(storedNext, maxSeq + 1);
+  }
+  // 旧版本允许删除主双摄：读档时把缺失的那一路按默认位置补回，已记忆的另一路与扩展卡原样保留。
+  function ensureFixedCameras(list) {
+    const stored = Array.isArray(list) ? list : [];
+    const fixed = defaultCameras().map((fallback) => stored.find((cam) => cam && cam.id === fallback.id) || fallback);
+    return fixed.concat(stored.filter((cam) => cam && !isFixedCamera(cam.id)));
   }
   function persistCameras() {
     const payload = {
@@ -518,7 +541,7 @@
     if (!cameraEmptyNode) {
       const box = document.createElement("div");
       box.className = "camera-empty";
-      box.textContent = "当前没有摄像头机位。可点击上方“+ 添加摄像头”新增，或点击“恢复默认”恢复双摄。";
+      box.textContent = "当前没有可用摄像头机位。点击上方“恢复默认”可恢复固定的主双摄。";
       list.append(box);
       cameraEmptyNode = box;
     }
@@ -625,14 +648,19 @@
     badge.textContent = "待机";
     titleWrap.append(heading, badge);
 
-    const delBtn = document.createElement("button");
-    delBtn.id = ids.del;
-    delBtn.type = "button";
-    delBtn.className = "secondary small-button camera-del-btn";
-    delBtn.textContent = "删除";
-    setAttr(delBtn, "aria-label", "删除 " + cam.name);
-    delBtn.addEventListener("click", () => removeCamera(cam.id));
-    head.append(titleWrap, delBtn);
+    // 主双摄固定常驻：不创建也不挂载删除按钮；只有用户自行添加的扩展卡才带「删除」。
+    let delBtn = null;
+    if (!isFixedCamera(cam.id)) {
+      delBtn = document.createElement("button");
+      delBtn.id = ids.del;
+      delBtn.type = "button";
+      delBtn.className = "secondary small-button camera-del-btn";
+      delBtn.textContent = "删除";
+      setAttr(delBtn, "aria-label", "删除 " + cam.name);
+      delBtn.addEventListener("click", () => removeCamera(cam.id));
+    }
+    head.append(titleWrap);
+    if (delBtn) head.append(delBtn);
 
     const select = document.createElement("select");
     select.id = ids.select;
@@ -740,6 +768,7 @@
     if (list && typeof list.scrollHeight === "number") list.scrollTop = list.scrollHeight;
   }
   function removeCamera(id) {
+    if (isFixedCamera(id)) return;
     const index = state.cameras.findIndex((cam) => cam.id === id);
     if (index < 0) return;
     const cam = state.cameras[index];
@@ -805,14 +834,15 @@
       void uvcStartCamera(id);
     }
   }
-  async function uvcRefreshDevices() {
-    const unsupported = !uvcSupported() || typeof navigator.mediaDevices.enumerateDevices !== "function";
-    if (unsupported) {
+  // 枚举视频输入设备并刷新全部卡片下拉框；silent 时不覆盖 #uvcStatus（例如保留“预览中”提示）。
+  async function uvcRefreshDevices(options = {}) {
+    const silent = !!(options && options.silent);
+    if (!uvcCanEnumerate()) {
       state.uvcUnsupported = true;
       state.uvcDevices = [];
       state.cameras.forEach((cam) => populateCameraSelect(cam));
-      uvcSetStatus("浏览器未提供摄像头接口；这不是机械臂故障，也不影响动作使能。");
-      return;
+      if (!silent) uvcSetStatus("浏览器未提供摄像头接口；这不是机械臂故障，也不影响动作使能。");
+      return false;
     }
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
@@ -821,10 +851,210 @@
       state.uvcEnumerated = true;
       state.uvcDevices = cameras;
       state.cameras.forEach((cam) => populateCameraSelect(cam));
-      uvcSetStatus(cameras.length ? "已枚举 " + cameras.length + " 个视频输入设备。" : "浏览器未枚举到视频输入设备。");
+      if (!silent) uvcSetStatus(cameras.length ? "已枚举 " + cameras.length + " 个视频输入设备。" : "浏览器未枚举到视频输入设备。");
+      return true;
     } catch (error) {
       const message = error && error.message ? error.message : String(error);
-      uvcSetStatus("摄像头枚举失败：" + message + "。可检查系统隐私权限；不影响机械臂控制。");
+      if (!silent) uvcSetStatus("摄像头枚举失败：" + message + "。可检查系统隐私权限；不影响机械臂控制。");
+      return false;
+    }
+  }
+  // ---- 多路同时开启：设备占用、空闲避让与分辨率降级（全部只在本机浏览器内完成） ----
+
+  // 分辨率依次尝试 1280x720 -> 640x480 -> 默认分辨率；只有可降级错误才降档重试。
+  const UVC_VIDEO_TIERS = [
+    {label: "1280x720", width: 1280, height: 720, note: "", logNote: ""},
+    {label: "640x480", width: 640, height: 480, note: "分辨率已自动适配，降级为 640x480", logNote: "已自动降级为 640x480"},
+    {label: "默认分辨率", width: 0, height: 0, note: "分辨率已自动适配，降级为默认分辨率", logNote: "已自动降级为默认分辨率"},
+  ];
+  const UVC_RETRYABLE_ERRORS = ["OverconstrainedError", "NotReadableError", "AbortError", "ConstraintNotSatisfiedError"];
+  // 权限类错误对每台设备都一样：立即终止，不逐台、不降档做无意义重试。
+  const UVC_PERMISSION_ERRORS = ["NotAllowedError", "SecurityError", "PermissionDeniedError"];
+  function uvcErrorName(error) {
+    return error && typeof error.name === "string" ? error.name : "";
+  }
+  function isRetryableUvcError(error) {
+    if (!error) return false;
+    if (UVC_RETRYABLE_ERRORS.includes(uvcErrorName(error))) return true;
+    const message = typeof error.message === "string" ? error.message : typeof error === "string" ? error : "";
+    return UVC_RETRYABLE_ERRORS.some((name) => message.includes(name));
+  }
+  async function uvcOpenWithFallback(targetDeviceId) {
+    const deviceId = typeof targetDeviceId === "string" ? targetDeviceId.trim() : "";
+    for (let index = 0; index < UVC_VIDEO_TIERS.length; index += 1) {
+      const tier = UVC_VIDEO_TIERS[index];
+      let video = true;
+      if (deviceId && tier.width) video = {deviceId: {exact: deviceId}, width: {ideal: tier.width}, height: {ideal: tier.height}};
+      else if (deviceId) video = {deviceId: {exact: deviceId}};
+      else if (tier.width) video = {width: {ideal: tier.width}, height: {ideal: tier.height}};
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: false, video});
+        return {stream, label: tier.label, note: tier.note, logNote: tier.logNote, attempts: index + 1, deviceId};
+      } catch (error) {
+        // NotAllowedError / NotFoundError / SecurityError 等不可降级错误立即抛出，不做无意义重试。
+        if (!isRetryableUvcError(error) || index === UVC_VIDEO_TIERS.length - 1) throw error;
+      }
+    }
+    throw new Error("无法打开摄像头");
+  }
+  function uvcStreamDeviceId(stream) {
+    try {
+      const track = stream && typeof stream.getVideoTracks === "function" ? stream.getVideoTracks()[0] : null;
+      const settings = track && typeof track.getSettings === "function" ? track.getSettings() : null;
+      return settings && typeof settings.deviceId === "string" ? settings.deviceId : "";
+    } catch (_) { return ""; }
+  }
+  function uvcKnownDevices() {
+    return (Array.isArray(state.uvcDevices) ? state.uvcDevices : [])
+      .filter((device) => device && typeof device.deviceId === "string" && device.deviceId);
+  }
+  // 其他处于预览中或连接中的通道实际占用的设备：优先取轨道回报的 deviceId，其次取该卡选择的设备。
+  function uvcOccupiedDeviceIds(excludeId) {
+    const occupied = new Set();
+    state.cameras.forEach((cam) => {
+      if (cam.id === excludeId) return;
+      const slot = state.uvc[cam.id];
+      if (!slot || !(slot.active || slot.pending)) return;
+      const held = String(slot.activeDeviceId || cam.deviceId || "");
+      if (held) occupied.add(held);
+    });
+    return occupied;
+  }
+  function uvcDeviceLabel(deviceId) {
+    const index = state.uvcDevices.findIndex((device) => device && device.deviceId === deviceId);
+    if (index < 0) return "已选设备";
+    const device = state.uvcDevices[index];
+    return String(device.label || "摄像头 " + (index + 1));
+  }
+  function uvcNoFreeDeviceError(id) {
+    const occupied = uvcOccupiedDeviceIds(id);
+    const holders = [];
+    state.cameras.forEach((cam) => {
+      const slot = state.uvc[cam.id];
+      if (cam.id !== id && slot && (slot.active || slot.pending) && String(slot.activeDeviceId || cam.deviceId || "")) holders.push(cam.name);
+    });
+    const holderText = holders.length ? holders.map((name) => "「" + name + "」").join("、") : "其他通道";
+    const deviceText = occupied.size ? [...occupied].map((deviceId) => "「" + uvcDeviceLabel(deviceId) + "」").join("、") : "";
+    const head = deviceText ? "摄像头 " + deviceText + " 已被 " + holderText + " 占用" : "摄像头已被 " + holderText + " 占用";
+    return new Error(head + "，本机暂无空闲摄像头。请先停止 " + holderText + " 中的一路，或接入第二台摄像头后再开启。");
+  }
+  // 这条流是否与其他通道重复：轨道回报了 deviceId 时直接比对；流未报告 deviceId（简化环境）时，
+  // 若枚举到的摄像头已全部被其他通道占用，则这一路必然是重复占用同一台设备。
+  function uvcStreamConflicts(id, stream) {
+    const occupied = uvcOccupiedDeviceIds(id);
+    if (!occupied.size) return false;
+    const actual = uvcStreamDeviceId(stream);
+    if (actual) return occupied.has(actual);
+    const known = uvcKnownDevices();
+    return known.length > 0 && known.every((device) => occupied.has(device.deviceId));
+  }
+  // 依次尝试空闲设备；单台失败（已拔出、带宽不足等）换下一台，权限类错误立即终止。
+  async function uvcTryFreeDevices(free) {
+    let lastError = null;
+    for (let index = 0; index < free.length; index += 1) {
+      try {
+        return await uvcOpenWithFallback(free[index].deviceId);
+      } catch (error) {
+        lastError = error;
+        if (UVC_PERMISSION_ERRORS.includes(uvcErrorName(error))) throw error;
+      }
+    }
+    throw lastError || uvcNoFreeDeviceError("");
+  }
+  // 正在进行中的开启请求：按开始先后登记，后开始的默认设备通道先等更早的其他通道确定设备再避让。
+  const uvcStartWaiters = new Map();
+  let uvcStartCounter = 0;
+  function uvcTrackStart(id) {
+    const seq = uvcStartCounter + 1;
+    uvcStartCounter = seq;
+    let release = () => {};
+    const promise = new Promise((resolve) => { release = resolve; });
+    uvcStartWaiters.set(id, {seq, promise});
+    return {
+      seq,
+      done() {
+        release();
+        const current = uvcStartWaiters.get(id);
+        if (current && current.seq === seq) uvcStartWaiters.delete(id);
+      },
+    };
+  }
+  async function uvcWaitEarlierStarts(id, seq) {
+    for (let guard = 0; guard < 20; guard += 1) {
+      const earlier = [];
+      uvcStartWaiters.forEach((entry, key) => {
+        if (key !== id && entry.seq < seq) earlier.push(entry.promise);
+      });
+      if (!earlier.length) return;
+      await Promise.all(earlier);
+    }
+  }
+  // 卡片未指定设备时的选取策略：没有其他通道占用就沿用浏览器默认摄像头；有占用则只在空闲设备中按序选取，
+  // 绝不再去抢已被其他通道占用的默认相机。两路同时开启拿到同一台时停掉重复流并重新选取。
+  async function uvcAcquireDefaultStream(id, alive, seq) {
+    let lastError = null;
+    let looseTried = false;
+    for (let round = 0; round < 3; round += 1) {
+      if (!alive()) return null;
+      const occupied = uvcOccupiedDeviceIds(id);
+      let outcome = null;
+      const occupiedAtOpen = occupied.size > 0;
+      if (!occupiedAtOpen) {
+        // 另一路可能正在同时开启、尚未确定设备：先等它结束，再按实际占用决定是否需要避让。
+        await uvcWaitEarlierStarts(id, seq);
+        if (!alive()) return null;
+        if (uvcOccupiedDeviceIds(id).size) continue;
+        looseTried = true;
+        outcome = await uvcOpenWithFallback("");
+      } else {
+        if (!uvcKnownDevices().length && uvcCanEnumerate()) await uvcRefreshDevices({silent: true});
+        if (!alive()) return null;
+        const free = uvcKnownDevices().filter((device) => !uvcOccupiedDeviceIds(id).has(device.deviceId));
+        if (free.length) {
+          outcome = await uvcTryFreeDevices(free);
+        } else if (looseTried) {
+          break;
+        } else {
+          // 枚举后仍拿不到空闲 deviceId（例如尚未授权）：先用宽松约束唤醒授权，再按轨道回报复核。
+          looseTried = true;
+          outcome = await uvcOpenWithFallback("");
+        }
+      }
+      if (!outcome) break;
+      if (!alive()) {
+        uvcStopStream(outcome.stream);
+        return null;
+      }
+      if (!uvcStreamConflicts(id, outcome.stream)) return Object.assign(outcome, {occupiedAtOpen});
+      // 打开的是其他通道已占用的摄像头：立刻停止这条重复流，重新枚举后只找空闲设备。
+      uvcStopStream(outcome.stream);
+      lastError = uvcNoFreeDeviceError(id);
+      if (uvcCanEnumerate()) await uvcRefreshDevices({silent: true});
+    }
+    throw lastError || uvcNoFreeDeviceError(id);
+  }
+  // 授权成功后的收尾：静默枚举真实设备名刷新全部卡片下拉框，并把默认空值回写为真实占用的设备。
+  async function uvcAfterGrant(id, cam, dom, slot, context) {
+    const {alive, explicit, activeDeviceId, outcome} = context;
+    const missingLabel = state.uvcDevices.some((device) => !device || !device.label);
+    const activeUnknown = !!activeDeviceId && !state.uvcDevices.some((device) => device && device.deviceId === activeDeviceId);
+    if ((!state.uvcAutoEnumeratedAfterGrant || !state.uvcEnumerated || missingLabel || activeUnknown) && uvcCanEnumerate()) {
+      await uvcRefreshDevices({silent: true});
+      state.uvcAutoEnumeratedAfterGrant = true;
+    }
+    if (!alive()) return;
+    const pinned = activeDeviceId || outcome.deviceId || "";
+    if (explicit) return;
+    if (pinned) {
+      // 默认空值打开：把真实占用的设备回写到卡片并记忆，下拉框不再停留在“浏览器默认摄像头”。
+      cam.deviceId = pinned;
+      if (dom.select) populateCameraSelect(cam, dom);
+      persistCameras();
+    } else if (!outcome.occupiedAtOpen) {
+      // 简化环境兜底（流未报告 deviceId）：默认空值打开的第一路把枚举到的第一台空闲设备记为本路占用，
+      // 仅供后续空闲避让计算，不改动卡片选择。
+      const first = state.uvcDevices[0];
+      if (first && first.deviceId && !uvcOccupiedDeviceIds(id).has(first.deviceId)) slot.activeDeviceId = first.deviceId;
     }
   }
   async function uvcStartCamera(id) {
@@ -851,27 +1081,23 @@
     syncCameraCard(cam, dom);
     const deviceId = dom.select ? String(dom.select.value || "") : String(cam.deviceId || "");
     cam.deviceId = deviceId;
-    const constraints = {
-      audio: false,
-      video: deviceId
-        ? {deviceId: {exact: deviceId}, width: {ideal: 1280}, height: {ideal: 720}}
-        : {width: {ideal: 1280}, height: {ideal: 720}},
-    };
+    const alive = () => state.uvc[id] === slot && cameraDomMap.get(id) === dom && slot.token === token && !!cameraById(id);
+    const start = uvcTrackStart(id);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      if (state.uvc[id] !== slot || cameraDomMap.get(id) !== dom || slot.token !== token || !cameraById(id)) {
-        try {
-          if (stream && typeof stream.getTracks === "function") {
-            stream.getTracks().forEach((track) => { if (track && typeof track.stop === "function") track.stop(); });
-          }
-        } catch (_) { /* 已停止或已关闭的轨道不得影响页面 */ }
+      // 明确选择了设备就只开这一台；停在“浏览器默认摄像头”时由空闲避让决定实际设备。
+      const outcome = deviceId ? await uvcOpenWithFallback(deviceId) : await uvcAcquireDefaultStream(id, alive, start.seq);
+      if (!outcome) return;
+      if (!alive()) {
+        uvcStopStream(outcome.stream);
         return;
       }
+      const activeDeviceId = uvcStreamDeviceId(outcome.stream);
       slot.pending = false;
-      slot.stream = stream;
+      slot.stream = outcome.stream;
       slot.active = true;
       slot.error = "";
-      dom.video.srcObject = stream;
+      slot.activeDeviceId = activeDeviceId || outcome.deviceId || "";
+      dom.video.srcObject = outcome.stream;
       dom.video.hidden = false;
       if (typeof dom.video.play === "function") {
         const promise = dom.video.play();
@@ -879,19 +1105,24 @@
       }
       dom.placeholder.hidden = true;
       syncCameraCard(cam, dom);
-      uvcSetStatus(cam.name + " 预览中：本机浏览器原生采集，画面不会离开本机。");
-      log("已开启 " + cam.name + " UVC 画面预览（仅本机浏览器采集）。");
+      const degraded = outcome.attempts > 1;
+      uvcSetStatus(cam.name + " 预览中：本机浏览器原生采集，画面不会离开本机。" + (degraded ? "（" + outcome.note + "）" : ""));
+      log("已开启 " + cam.name + " UVC 画面预览（仅本机浏览器采集）" + (degraded ? "（" + outcome.logNote + "）" : "") + "。");
+      await uvcAfterGrant(id, cam, dom, slot, {alive, explicit: deviceId, activeDeviceId, outcome});
     } catch (error) {
-      if (state.uvc[id] !== slot || cameraDomMap.get(id) !== dom || slot.token !== token || !cameraById(id)) return;
+      if (!alive()) return;
       const message = error && error.message ? error.message : String(error);
       slot.pending = false;
       slot.stream = null;
       slot.active = false;
+      slot.activeDeviceId = "";
       slot.error = message;
       slot.placeholderText = "无法打开 " + cam.name + " 摄像头：" + message + "。请检查设备占用与浏览器权限；不影响机械臂控制。";
       syncCameraCard(cam, dom);
       uvcSetStatus(cam.name + " 未开启：" + message);
       log(cam.name + " 摄像头未开启：" + message, true);
+    } finally {
+      start.done();
     }
     render();
   }
@@ -900,19 +1131,12 @@
     const dom = cameraDomMap.get(id);
     const slot = uvcSlot(id);
     slot.token = (slot.token || 0) + 1;
-    if (slot.stream) {
-      try {
-        if (typeof slot.stream.getTracks === "function") {
-          slot.stream.getTracks().forEach((track) => {
-            if (track && typeof track.stop === "function") track.stop();
-          });
-        }
-      } catch (_) { /* 已停止或已关闭的轨道不得影响页面 */ }
-    }
+    uvcStopStream(slot.stream);
     slot.stream = null;
     slot.active = false;
     slot.pending = false;
     slot.error = "";
+    slot.activeDeviceId = "";
     const label = cam ? cam.name : id;
     slot.placeholderText = label + " 画面已停止。可重新选择设备并开启预览；无相机时不影响机械臂安全控制。";
     if (dom && dom.video) {
@@ -1018,24 +1242,72 @@
     ["wristPitchInput", "wrist", "pitchDeg", 0, -45, 45],
   ];
   const SCENE_TOGGLES = [
+    ["overheadCamToggle", "overhead", "visible", true],
     ["overheadFrustumToggle", "overhead", "frustum", false],
     ["wristCamToggle", "wrist", "visible", true],
     ["wristFrustumToggle", "wrist", "frustum", false],
   ];
   // 与并行 viewer 的字段别名：读回时 showFrustum 优先于 frustum，下发时两个名字同值。
   const SCENE_TOGGLE_ALIASES = {frustum: "showFrustum"};
+  // 3D 自定义相机道具：字段、范围、上限与 so101_viewer.js 的 sceneLayout.customCameras 严格一致。
+  // 行定义：[输入框 id, 字段名, 下限, 上限, 新增默认值, 每台错位步进]。
+  const CUSTOM_POV_PREFIX = "custom_pov:";
+  const CUSTOM3D_MAX = 8;
+  const CUSTOM3D_ID_PREFIX = "cam3d_";
+  const CUSTOM3D_NAME_MAX = 20;
+  const CUSTOM3D_FIELDS = [
+    ["custom3dXInput", "xMm", -355, 355, -240, 70],
+    ["custom3dYInput", "yMm", 45, 555, 140, 45],
+    ["custom3dHeightInput", "heightMm", 180, 800, 420, 0],
+    ["custom3dYawInput", "yawDeg", -180, 180, 35, 0],
+    ["custom3dPitchInput", "pitchDeg", -90, 0, -45, 0],
+  ];
+  const customCamDomMap = new Map();
+  let customCamListSignature = null;
 
   function defaultSceneLayout() {
     const layout = {};
     SCENE_GROUPS.forEach((group) => { layout[group] = {}; });
     SCENE_FIELDS.forEach(([, group, key, fallback]) => { layout[group][key] = fallback; });
     SCENE_TOGGLES.forEach(([, group, key, fallback]) => { layout[group][key] = fallback; });
+    layout.customCameras = [];
     return layout;
   }
   function clampSceneValue(value, low, high, fallback) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return fallback;
     return Math.min(high, Math.max(low, numeric));
+  }
+  function customSceneNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value === "string" && value.trim() !== "") {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : null;
+    }
+    return null;
+  }
+  // 与 viewer 的 normalizeCustomCameras 同规则：非法 id、保留字与重复 id 丢弃，最多 8 台，数值一律钳制。
+  function sanitizeCustomCameras(raw) {
+    const out = [];
+    if (!Array.isArray(raw)) return out;
+    const used = new Set();
+    for (let index = 0; index < raw.length && out.length < CUSTOM3D_MAX; index += 1) {
+      const item = raw[index];
+      const id = item && typeof item.id === "string" ? item.id : "";
+      if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id) || SCENE_GROUPS.includes(id) || used.has(id)) continue;
+      used.add(id);
+      const rawName = typeof item.name === "string" ? item.name.trim().slice(0, CUSTOM3D_NAME_MAX) : "";
+      const cam = {id, name: rawName || id.slice(0, CUSTOM3D_NAME_MAX)};
+      CUSTOM3D_FIELDS.forEach(([, key, low, high, fallback]) => {
+        const numeric = customSceneNumber(item[key]);
+        cam[key] = numeric === null ? fallback : Math.min(high, Math.max(low, numeric));
+      });
+      // 读回时 showFrustum 优先于别名 frustum。
+      const flag = item.showFrustum !== undefined && item.showFrustum !== null ? item.showFrustum : item.frustum;
+      cam.frustum = !!flag;
+      out.push(cam);
+    }
+    return out;
   }
   function sanitizeSceneLayout(raw, base) {
     const layout = defaultSceneLayout();
@@ -1062,6 +1334,9 @@
       const value = alias && bucket[alias] !== undefined ? bucket[alias] : bucket[key];
       if (typeof value === "boolean") layout[group][key] = value;
     });
+    // 自定义相机列表：只在传入数组时更新（从而支持删除），局部布局回调不得抹掉未传入的相机。
+    const baseCameras = fallbackBase && Array.isArray(fallbackBase.customCameras) ? fallbackBase.customCameras : [];
+    layout.customCameras = sanitizeCustomCameras(raw && Array.isArray(raw.customCameras) ? raw.customCameras : baseCameras);
     return layout;
   }
   function scenePayload() {
@@ -1070,6 +1345,8 @@
     SCENE_GROUPS.forEach((group) => {
       if (typeof payload[group].frustum === "boolean") payload[group].showFrustum = payload[group].frustum;
     });
+    payload.customCameras = state.scene.customCameras.map((cam) =>
+      Object.assign({}, cam, {frustum: !!cam.frustum, showFrustum: !!cam.frustum}));
     payload.locked = state.sceneLocked;
     payload.trail = state.trailVisible;
     payload.trailEnabled = state.trailVisible;
@@ -1120,8 +1397,32 @@
     callViewer("setSceneLayout", scenePayload());
     callViewer("setPropsLocked", state.sceneLocked);
     callViewer("setTrailVisible", state.trailVisible);
+    callViewer("setOverheadCameraVisible", state.scene.overhead.visible);
     callViewer("setWristCameraVisible", state.scene.wrist.visible);
     callViewer("setWristFrustumVisible", state.scene.wrist.frustum);
+  }
+  // 当前视角所依赖的相机被隐藏时退回等轴测，不让视口停留在已经隐藏的镜头上。
+  function leaveHiddenCameraView() {
+    const group = state.viewName === "overhead_pov" ? "overhead" : state.viewName === "wrist_pov" ? "wrist" : null;
+    if (!group || state.scene[group].visible) return;
+    if (group === "overhead" && state.selectedProp === "overhead") {
+      state.selectedProp = "";
+      callViewer("selectProp", "");
+    }
+    state.viewName = "iso";
+    callViewer("setCameraView", "iso");
+  }
+  // POV 入口可用性：相机隐藏后对应的 POV 按钮置灰，点击守卫统一退回等轴测。
+  function viewAvailable(view) {
+    if (view === "overhead_pov") return !!state.scene.overhead.visible;
+    if (view === "wrist_pov") return !!state.scene.wrist.visible;
+    return true;
+  }
+  function setView(view) {
+    const next = viewAvailable(view) ? view : "iso";
+    state.viewName = next;
+    callViewer("setCameraView", next);
+    render();
   }
   function onSceneField(id) {
     const field = SCENE_FIELDS.find((row) => row[0] === id);
@@ -1151,6 +1452,8 @@
     const [, group, key] = row;
     const node = $(id);
     state.scene[group][key] = !!(node && node.checked);
+    // 取消显示相机时，它的 POV 与选中态立即失效并退回等轴测。
+    if (key === "visible") leaveHiddenCameraView();
     persistScene();
     pushSceneLayout();
     render();
@@ -1176,6 +1479,10 @@
     state.sceneLocked = false;
     state.trailVisible = true;
     state.selectedProp = "";
+    if (isCustomPovView(state.viewName)) {
+      state.viewName = "iso";
+      callViewer("setCameraView", "iso");
+    }
     callViewer("resetSceneLayout");
     pushSceneLayout();
     persistScene();
@@ -1188,9 +1495,206 @@
     log("已清空 3D TCP 尾迹（仅视口显示，未发送任何指令）。");
   }
   function selectProp(propId) {
-    state.selectedProp = propId || "";
-    callViewer("selectProp", propId);
+    const next = typeof propId === "string" ? propId : "";
+    // 顶视相机隐藏后不可选中；自定义相机只在列表中仍存在时才可选中。
+    if (next === "overhead" && !state.scene.overhead.visible) return;
+    if (next && !SCENE_GROUPS.includes(next) && !state.scene.customCameras.some((cam) => cam.id === next)) return;
+    state.selectedProp = next;
+    callViewer("selectProp", next);
     render();
+  }
+
+  // ---------------------------------------------------------------- 3D 自定义相机道具（增删、选中微调与 POV）
+
+  function isCustomPovView(viewName) {
+    return typeof viewName === "string" && viewName.startsWith(CUSTOM_POV_PREFIX);
+  }
+  function customCameraLabel(cam) {
+    return cam ? String(cam.name || cam.id) : "";
+  }
+  function customCameraFromView(viewName) {
+    if (!isCustomPovView(viewName)) return null;
+    const id = viewName.slice(CUSTOM_POV_PREFIX.length);
+    return state.scene.customCameras.find((cam) => cam.id === id) || null;
+  }
+  function selectedCustomCamera() {
+    return state.scene.customCameras.find((cam) => cam.id === state.selectedProp) || null;
+  }
+  // 新增机位在 800×600 台面安全范围内按序错位：首台 (X -240, Y 140)，后续每台 X/Y 递增并钳制。
+  function addCustom3dCamera() {
+    if (state.scene.customCameras.length >= CUSTOM3D_MAX) {
+      log("3D 自定义相机道具最多 " + CUSTOM3D_MAX + " 台。", true);
+      return;
+    }
+    const input = $("custom3dCamNameInput");
+    const rawName = input ? String(input.value || "").trim().slice(0, CUSTOM3D_NAME_MAX) : "";
+    let seq = 1;
+    while (state.scene.customCameras.some((cam) => cam.id === CUSTOM3D_ID_PREFIX + seq)) seq += 1;
+    const id = CUSTOM3D_ID_PREFIX + seq;
+    const slot = (seq - 1) % CUSTOM3D_MAX;
+    const cam = {id, name: rawName || "3D 相机 " + seq};
+    CUSTOM3D_FIELDS.forEach(([, key, low, high, fallback, step]) => {
+      cam[key] = Math.min(high, Math.max(low, fallback + step * slot));
+    });
+    cam.frustum = false;
+    state.scene.customCameras.push(cam);
+    if (input) input.value = "";
+    state.selectedProp = id;
+    persistScene();
+    pushSceneLayout();
+    callViewer("selectProp", id);
+    render();
+    log("已添加 3D 自定义相机道具：" + cam.name + "（已选中，可拖拽或微调；未发送任何指令）。");
+  }
+  function dropCustomCamRow(id) {
+    const dom = customCamDomMap.get(id);
+    if (dom && dom.row) {
+      clearSubtreeIds(dom.row);
+      dom.row.remove();
+    }
+    customCamDomMap.delete(id);
+  }
+  function removeCustom3dCamera(id) {
+    const index = state.scene.customCameras.findIndex((cam) => cam.id === id);
+    if (index < 0) return;
+    const label = customCameraLabel(state.scene.customCameras[index]);
+    // 先退出该相机的 POV，再下发不含它的布局，视口不会停在已删除的镜头上。
+    if (state.viewName === CUSTOM_POV_PREFIX + id) {
+      state.viewName = "iso";
+      callViewer("setCameraView", "iso");
+    }
+    state.scene.customCameras.splice(index, 1);
+    if (state.selectedProp === id) state.selectedProp = "";
+    persistScene();
+    pushSceneLayout();
+    dropCustomCamRow(id);
+    render();
+    log("已删除 3D 自定义相机道具：" + label + "（仅 3D 视口，未发送任何指令）。");
+  }
+  function onCustom3dPov(id) {
+    if (!state.scene.customCameras.some((cam) => cam.id === id)) return;
+    state.viewName = CUSTOM_POV_PREFIX + id;
+    callViewer("setCameraView", state.viewName);
+    render();
+  }
+  // 输入过程中（input）只接收合法数值并实时钳制；离开输入框（change）时才把非法输入恢复为当前值。
+  function onCustom3dField(id, commit) {
+    const field = CUSTOM3D_FIELDS.find((row) => row[0] === id);
+    const cam = selectedCustomCamera();
+    if (!field || !cam) return;
+    const [, key, low, high] = field;
+    const node = $(id);
+    const raw = node ? String(node.value || "").trim() : "";
+    const numeric = Number(raw);
+    if (raw === "" || !Number.isFinite(numeric)) {
+      if (commit && node) node.value = String(cam[key]);
+      return;
+    }
+    const clamped = Math.min(high, Math.max(low, numeric));
+    cam[key] = clamped;
+    if (node && String(clamped) !== raw) node.value = String(clamped);
+    persistScene();
+    pushSceneLayout();
+    render();
+  }
+  function onCustom3dFrustumToggle() {
+    const cam = selectedCustomCamera();
+    const node = $("custom3dFrustumToggle");
+    if (!cam || !node) return;
+    cam.frustum = !!node.checked;
+    persistScene();
+    pushSceneLayout();
+    render();
+  }
+  function buildCustomCamRow(cam) {
+    const label = customCameraLabel(cam);
+    const row = document.createElement("div");
+    row.id = "custom-3d-cam-row-" + cam.id;
+    row.className = "custom-cam-row";
+
+    const selectBtn = document.createElement("button");
+    selectBtn.id = "custom-3d-cam-select-" + cam.id;
+    selectBtn.type = "button";
+    selectBtn.className = "secondary small-button custom-cam-select";
+    selectBtn.textContent = label;
+    selectBtn.title = label;
+    setAttr(selectBtn, "aria-pressed", "false");
+    selectBtn.addEventListener("click", () => selectProp(cam.id));
+
+    const povBtn = document.createElement("button");
+    povBtn.id = "custom-3d-cam-pov-" + cam.id;
+    povBtn.type = "button";
+    povBtn.className = "secondary small-button custom-cam-pov";
+    povBtn.textContent = "POV";
+    setAttr(povBtn, "aria-label", label + " 第一视角");
+    setAttr(povBtn, "aria-pressed", "false");
+    povBtn.addEventListener("click", () => onCustom3dPov(cam.id));
+
+    const delBtn = document.createElement("button");
+    delBtn.id = "custom-3d-cam-del-" + cam.id;
+    delBtn.type = "button";
+    delBtn.className = "secondary small-button custom-cam-del-btn";
+    delBtn.textContent = "删除";
+    setAttr(delBtn, "aria-label", "删除 3D 相机 " + label);
+    delBtn.addEventListener("click", () => removeCustom3dCamera(cam.id));
+
+    row.append(selectBtn, povBtn, delBtn);
+    customCamDomMap.set(cam.id, {row, select: selectBtn, pov: povBtn, del: delBtn});
+    return row;
+  }
+  function syncCustomCamRow(cam) {
+    const dom = customCamDomMap.get(cam.id);
+    if (!dom) return;
+    const label = customCameraLabel(cam);
+    if (dom.select.textContent !== label) dom.select.textContent = label;
+    const selected = state.selectedProp === cam.id;
+    const inPov = state.viewName === CUSTOM_POV_PREFIX + cam.id;
+    toggleClass(dom.select, "active-view", selected);
+    setAttr(dom.select, "aria-pressed", selected ? "true" : "false");
+    toggleClass(dom.pov, "active-view", inPov);
+    setAttr(dom.pov, "aria-pressed", inPov ? "true" : "false");
+  }
+  // 列表只在相机增删时重建，其余刷新只就地同步选中态与 POV 高亮（拖拽过程中不重建 DOM）。
+  function renderCustom3dCameras() {
+    const list = $("custom3dCamList");
+    const cameras = state.scene.customCameras;
+    if (list) {
+      const signature = cameras.map((cam) => cam.id).join("|");
+      if (signature !== customCamListSignature) {
+        customCamDomMap.forEach((dom) => {
+          if (dom && dom.row) {
+            clearSubtreeIds(dom.row);
+            dom.row.remove();
+          }
+        });
+        customCamDomMap.clear();
+        list.replaceChildren();
+        if (!cameras.length) {
+          const empty = document.createElement("p");
+          empty.className = "small muted custom-cam-empty";
+          empty.textContent = "尚未添加 3D 自定义相机。点击「+ 添加 3D 相机」新增机位，可在 3D 视口内拖拽摆放并切换 POV。";
+          list.append(empty);
+        } else {
+          cameras.forEach((cam) => list.append(buildCustomCamRow(cam)));
+        }
+        customCamListSignature = signature;
+      }
+    }
+    cameras.forEach((cam) => syncCustomCamRow(cam));
+
+    // 选中某台自定义相机时展开微调区；正在输入的数值框不被回写打断。
+    const cam = selectedCustomCamera();
+    const editor = $("custom3dCamEditor");
+    if (editor) editor.hidden = !cam;
+    const title = $("custom3dEditorTitle");
+    if (title) title.textContent = cam ? "已选中：" + customCameraLabel(cam) + "（可在 3D 视口内拖拽，或修改数值微调）" : "";
+    if (!cam) return;
+    CUSTOM3D_FIELDS.forEach(([id, key]) => {
+      const node = $(id);
+      if (node && document.activeElement !== node) node.value = String(cam[key]);
+    });
+    const frustum = $("custom3dFrustumToggle");
+    if (frustum) frustum.checked = !!cam.frustum;
   }
   // 射线拾取联动：3D 悬停/点击 -> 底部六轴卡片高亮；卡片悬停 -> 反向高亮 3D 关节。
   function setJointCardFlag(index, name, on) {
@@ -1219,12 +1723,22 @@
     if (typeof layout.locked === "boolean") state.sceneLocked = layout.locked;
     const incomingTrail = layout.trailEnabled !== undefined ? layout.trailEnabled : layout.trail;
     if (typeof incomingTrail === "boolean") state.trailVisible = incomingTrail;
+    leaveHiddenCameraView();
     persistScene();
     syncSceneInputs();
     render();
   }
   function onViewerPropSelect(propId) {
     state.selectedProp = typeof propId === "string" ? propId : "";
+    // 在 3D 视口点选自定义相机时同步展开微调区。
+    render();
+  }
+  // viewer 内部退回等轴测（相机被隐藏、自定义相机被删除等）时同步视角名与按钮高亮；不回推 setCameraView。
+  function onViewerCameraModeChange(mode) {
+    const next = typeof mode === "string" ? mode : "";
+    const known = VIEW_BUTTONS.some(([, view]) => view === next) || isCustomPovView(next);
+    if (!known) return;
+    state.viewName = next;
     render();
   }
   function registerViewerCallbacks() {
@@ -1233,6 +1747,7 @@
       onJointSelect: onViewerJointSelect,
       onLayoutChange: onViewerLayoutChange,
       onPropSelect: onViewerPropSelect,
+      onCameraModeChange: onViewerCameraModeChange,
     });
   }
   let viewerBindTimer = null;
@@ -1491,8 +2006,11 @@
     // 工位布局、双摄道具与多动作工单
     PROP_BUTTONS.forEach(([id, propId]) => {
       const button = $(id);
-      if (button) button.className = "secondary small-button" + (state.selectedProp === propId ? " active-view" : "");
+      if (!button) return;
+      button.className = "secondary small-button" + (state.selectedProp === propId ? " active-view" : "");
+      if (propId === "overhead") button.disabled = !state.scene.overhead.visible;
     });
+    renderCustom3dCameras();
     const trailToggle = $("trailToggle");
     if (trailToggle) trailToggle.checked = state.trailVisible;
     const propsLockToggle = $("propsLockToggle");
@@ -1561,10 +2079,18 @@
 
     // 3D 视口控件
     VIEW_BUTTONS.forEach(([id, view]) => {
-      $(id).className = "secondary small-button" + (state.viewName === view ? " active-view" : "");
+      const button = $(id);
+      button.className = "secondary small-button" + (state.viewName === view ? " active-view" : "");
+      // 相机隐藏后其 POV 入口置灰（点击守卫见 setView）。
+      button.disabled = !viewAvailable(view);
     });
     const cameraMode = $("cameraModeLabel");
-    if (cameraMode) cameraMode.textContent = CAMERA_MODE_LABELS[state.viewName] || "自由视角";
+    if (cameraMode) {
+      const customCam = customCameraFromView(state.viewName);
+      cameraMode.textContent = customCam
+        ? customCameraLabel(customCam) + " POV"
+        : CAMERA_MODE_LABELS[state.viewName] || "自由视角";
+    }
     LAYOUT_BUTTONS.forEach(([id, mode]) => {
       $(id).className = "secondary small-button" + (state.layoutMode === mode ? " active-view" : "");
     });
@@ -1763,6 +2289,7 @@
   buildJoints();
   initCameras();
   syncSceneInputs();
+  renderCustom3dCameras();
   bindViewer(0);
   $("portsBtn").addEventListener("click", ports);
   $("connectBtn").addEventListener("click", () => action("/api/connect", {port:$("portSelect").value}, "已请求只读连接"));
@@ -1889,6 +2416,25 @@
   $("resetLayoutBtn").addEventListener("click", resetSceneLayout);
   $("clearTrailBtn").addEventListener("click", clearTcpTrail);
   PROP_BUTTONS.forEach(([id, propId]) => $(id).addEventListener("click", () => selectProp(propId)));
+  const addCustom3dCamBtn = $("addCustom3dCamBtn");
+  if (addCustom3dCamBtn) addCustom3dCamBtn.addEventListener("click", addCustom3dCamera);
+  const custom3dCamNameInput = $("custom3dCamNameInput");
+  if (custom3dCamNameInput) {
+    custom3dCamNameInput.addEventListener("keydown", (event) => {
+      if (event && event.key === "Enter") {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        addCustom3dCamera();
+      }
+    });
+  }
+  CUSTOM3D_FIELDS.forEach(([id]) => {
+    const node = $(id);
+    if (!node) return;
+    node.addEventListener("input", () => onCustom3dField(id, false));
+    node.addEventListener("change", () => onCustom3dField(id, true));
+  });
+  const custom3dFrustumToggle = $("custom3dFrustumToggle");
+  if (custom3dFrustumToggle) custom3dFrustumToggle.addEventListener("change", onCustom3dFrustumToggle);
   $("showLegacyPortsToggle").addEventListener("change", () => {
     state.showLegacyPorts = !!$("showLegacyPortsToggle").checked;
     renderPortSelects();
@@ -1908,7 +2454,7 @@
   $("deleteRecordingBtn").addEventListener("click", () => void deleteSelectedRecording());
 
   VIEW_BUTTONS.forEach(([id, view]) => {
-    $(id).addEventListener("click", () => { state.viewName = view; callViewer("setCameraView", view); render(); });
+    $(id).addEventListener("click", () => setView(view));
   });
   LAYOUT_BUTTONS.forEach(([id, mode]) => {
     $(id).addEventListener("click", () => { state.layoutMode = mode; callViewer("setLayoutMode", mode); render(); });

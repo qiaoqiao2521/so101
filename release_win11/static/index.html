@@ -280,6 +280,7 @@
 
             <div class="scene-block">
               <h3>200W 顶视相机支架</h3>
+              <label class="toolbar-check"><input id="overheadCamToggle" type="checkbox" checked>显示 3D 顶视相机</label>
               <div class="scene-grid">
                 <label for="overheadXInput">X mm<input id="overheadXInput" type="number" min="-355" max="355" step="1" value="340" autocomplete="off"></label>
                 <label for="overheadYInput">Y mm<input id="overheadYInput" type="number" min="45" max="555" step="1" value="70" autocomplete="off"></label>
@@ -313,9 +314,30 @@
               </div>
             </div>
 
+            <div class="scene-block" id="customCamerasBlock">
+              <h3>3D 自定义相机道具</h3>
+              <p class="small muted">最多 8 台，仅存在于本机 3D 视口：可在视口内拖拽摆放，或选中后微调数值并切换 POV。</p>
+              <div class="custom-cam-add-row">
+                <input id="custom3dCamNameInput" type="text" maxlength="20" placeholder="3D 相机名称（可选）" autocomplete="off" aria-label="新增 3D 相机名称">
+                <button id="addCustom3dCamBtn" type="button" class="secondary small-button">+ 添加 3D 相机</button>
+              </div>
+              <div id="custom3dCamList" class="custom-cam-list"></div>
+              <div id="custom3dCamEditor" class="custom-cam-editor" hidden>
+                <p id="custom3dEditorTitle" class="small muted"></p>
+                <div class="scene-grid">
+                  <label for="custom3dXInput">X mm<input id="custom3dXInput" type="number" min="-355" max="355" step="1" value="-240" autocomplete="off"></label>
+                  <label for="custom3dYInput">Y mm<input id="custom3dYInput" type="number" min="45" max="555" step="1" value="140" autocomplete="off"></label>
+                  <label for="custom3dHeightInput">高度 mm<input id="custom3dHeightInput" type="number" min="180" max="800" step="1" value="420" autocomplete="off"></label>
+                  <label for="custom3dYawInput">Yaw °<input id="custom3dYawInput" type="number" min="-180" max="180" step="1" value="35" autocomplete="off"></label>
+                  <label for="custom3dPitchInput">Pitch °<input id="custom3dPitchInput" type="number" min="-90" max="0" step="1" value="-45" autocomplete="off"></label>
+                </div>
+                <label class="toolbar-check"><input id="custom3dFrustumToggle" type="checkbox">显示视锥与台面投影框</label>
+              </div>
+            </div>
+
             <details id="uvcDrawer" class="fold-block">
-              <summary>UVC 实时相机（已常驻左侧视口区 · 浏览器原生采集）</summary>
-              <p class="small muted">实时相机区已常驻在左侧 3D 视口旁，支持自由添加、删除机位、镜像翻转与抓拍 PNG。仅在点击开启或刷新设备时调用本机浏览器接口，绝不写入串口，也不影响机械臂安全控制。</p>
+              <summary>UVC 实时相机（主双摄固定常驻 · 可扩展机位）</summary>
+              <p class="small muted">实时相机区常驻在左侧 3D 视口旁。「200W 顶视」与「100W 腕部」主双摄固定常驻、不可删除，可随时开启或停止预览；可通过上方「+ 添加摄像头」增加扩展 UVC 机位，只有扩展卡带「删除」按钮，「恢复默认」会清空扩展卡并重置主双摄。未指定设备时，后开启的一路会自动避开其他通道已占用的摄像头。仅在点击开启或刷新设备时调用本机浏览器接口，绝不写入串口，也不影响机械臂安全控制。</p>
               <div class="button-row">
                 <button id="uvcDrawerOpenDockBtn" type="button" class="secondary small-button">展开左侧相机区</button>
               </div>

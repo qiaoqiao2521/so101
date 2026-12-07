@@ -7,7 +7,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
         "width": 1440,
         "height": 900,
-        "bytes": 338563
+        "bytes": 337021
       },
       "layout": {
         "innerWidth": 1440,
@@ -33,7 +33,7 @@
           "width": 264,
           "height": 530.58,
           "cardCount": 2,
-          "listScrollHeight": 450,
+          "listScrollHeight": 448,
           "listClientHeight": 401,
           "listScrollTop": 0,
           "toggleBtnText": "收起相机",
@@ -285,7 +285,7 @@
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 23,
+        "framesRendered": 17,
         "liveRaw": null,
         "ghostRaw": null,
         "tcpMm": {
@@ -321,6 +321,10 @@
         "previewActive": false,
         "wristCameraVisible": true,
         "wristFrustumVisible": false,
+        "overheadCameraVisible": true,
+        "overheadFrustumVisible": false,
+        "customCamerasCount": 0,
+        "customCameraIds": [],
         "benchMm": {
           "width": 800,
           "depth": 600,
@@ -333,6 +337,7 @@
             "heightMm": 550,
             "yawDeg": -24,
             "pitchDeg": -70,
+            "visible": true,
             "showFrustum": false,
             "frustum": false
           },
@@ -354,6 +359,7 @@
             "offsetRadialMm": 0,
             "pitchDeg": 0
           },
+          "customCameras": [],
           "locked": false,
           "trailEnabled": true,
           "trail": true
@@ -418,7 +424,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
         "width": 1440,
         "height": 900,
-        "bytes": 300079
+        "bytes": 316908
       },
       "uvc_default_open": false,
       "stored_after_lock": {
@@ -428,6 +434,7 @@
           "heightMm": 620,
           "yawDeg": -18,
           "pitchDeg": -70,
+          "visible": true,
           "frustum": false,
           "showFrustum": false
         },
@@ -449,6 +456,7 @@
           "frustum": false,
           "showFrustum": false
         },
+        "customCameras": [],
         "locked": true,
         "trail": true,
         "trailEnabled": true
@@ -460,6 +468,7 @@
           "heightMm": 620,
           "yawDeg": -18,
           "pitchDeg": -70,
+          "visible": true,
           "showFrustum": false,
           "frustum": false
         },
@@ -481,6 +490,7 @@
           "offsetRadialMm": 0,
           "pitchDeg": 0
         },
+        "customCameras": [],
         "locked": true,
         "trailEnabled": true,
         "trail": true
@@ -492,6 +502,7 @@
           "heightMm": 550,
           "yawDeg": -24,
           "pitchDeg": -70,
+          "visible": true,
           "showFrustum": false,
           "frustum": false
         },
@@ -513,6 +524,7 @@
           "offsetRadialMm": 0,
           "pitchDeg": 0
         },
+        "customCameras": [],
         "locked": false,
         "trailEnabled": true,
         "trail": true
@@ -525,7 +537,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 352428
+        "bytes": 370180
       },
       "cameraModeLabel": "顶视 200W POV",
       "activeCameraMode": "overhead_pov",
@@ -558,7 +570,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 264661
+        "bytes": 282061
       },
       "cameraModeLabel": "腕部 100W POV",
       "activeCameraMode": "wrist_pov",
@@ -601,7 +613,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
         "width": 1440,
         "height": 900,
-        "bytes": 364951
+        "bytes": 362665
       },
       "hit_point": {
         "x": 366.1,
@@ -623,7 +635,7 @@
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 427,
+        "framesRendered": 420,
         "liveRaw": [
           1860,
           1940,
@@ -673,6 +685,10 @@
         "previewActive": false,
         "wristCameraVisible": true,
         "wristFrustumVisible": false,
+        "overheadCameraVisible": true,
+        "overheadFrustumVisible": false,
+        "customCamerasCount": 0,
+        "customCameraIds": [],
         "benchMm": {
           "width": 800,
           "depth": 600,
@@ -685,6 +701,7 @@
             "heightMm": 550,
             "yawDeg": -24,
             "pitchDeg": -70,
+            "visible": true,
             "showFrustum": false,
             "frustum": false
           },
@@ -706,6 +723,7 @@
             "offsetRadialMm": 0,
             "pitchDeg": 0
           },
+          "customCameras": [],
           "locked": false,
           "trailEnabled": true,
           "trail": true
@@ -855,7 +873,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
         "width": 1024,
         "height": 768,
-        "bytes": 256388
+        "bytes": 257671
       },
       "layout": {
         "innerWidth": 1024,
@@ -881,8 +899,8 @@
           "width": 250,
           "height": 249.33,
           "cardCount": 2,
-          "listScrollHeight": 434,
-          "listClientHeight": 134,
+          "listScrollHeight": 339,
+          "listClientHeight": 137,
           "listScrollTop": 0,
           "toggleBtnText": "收起相机",
           "countBadgeText": "2 路",
@@ -890,16 +908,16 @@
             {
               "cardId": "camera-card-top",
               "cameraId": "top",
-              "width": 214,
-              "height": 120.38,
-              "aspectRatio": 1.778
+              "width": 216,
+              "height": 84,
+              "aspectRatio": 2.571
             },
             {
               "cardId": "camera-card-wrist",
               "cameraId": "wrist",
-              "width": 214,
-              "height": 120.38,
-              "aspectRatio": 1.778
+              "width": 216,
+              "height": 84,
+              "aspectRatio": 2.571
             }
           ]
         },
@@ -1101,7 +1119,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
         "width": 1440,
         "height": 900,
-        "bytes": 362056
+        "bytes": 361966
       },
       "layout": {
         "innerWidth": 1440,
@@ -1127,9 +1145,9 @@
           "width": 264,
           "height": 505.08,
           "cardCount": 4,
-          "listScrollHeight": 894,
+          "listScrollHeight": 893,
           "listClientHeight": 375,
-          "listScrollTop": 445,
+          "listScrollTop": 443,
           "toggleBtnText": "收起相机",
           "countBadgeText": "4 路",
           "stages": [
@@ -1397,7 +1415,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
         "width": 1440,
         "height": 900,
-        "bytes": 316954
+        "bytes": 316996
       },
       "layout_after_delete": {
         "innerWidth": 1440,
@@ -1423,9 +1441,9 @@
           "width": 264,
           "height": 505.08,
           "cardCount": 3,
-          "listScrollHeight": 672,
+          "listScrollHeight": 670,
           "listClientHeight": 390,
-          "listScrollTop": 282,
+          "listScrollTop": 280,
           "toggleBtnText": "收起相机",
           "countBadgeText": "3 路",
           "stages": [
@@ -1913,9 +1931,9 @@
           "width": 264,
           "height": 505.08,
           "cardCount": 2,
-          "listScrollHeight": 450,
+          "listScrollHeight": 448,
           "listClientHeight": 375,
-          "listScrollTop": 75,
+          "listScrollTop": 73,
           "toggleBtnText": "收起相机",
           "countBadgeText": "2 路",
           "stages": [
@@ -2343,9 +2361,9 @@
       "countBadgeText": "4 路",
       "docScrollHeight": 900,
       "bodyScrollHeight": 900,
-      "listScrollHeight": 894,
+      "listScrollHeight": 893,
       "listClientHeight": 375,
-      "listScrollTop": 445,
+      "listScrollTop": 443,
       "persistedCameraNames": [
         "200W 顶视",
         "100W 腕部",
@@ -2384,49 +2402,49 @@
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
       "width": 1440,
       "height": 900,
-      "bytes": 338563
+      "bytes": 337021
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
       "width": 1440,
       "height": 900,
-      "bytes": 300079
+      "bytes": 316908
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 352428
+      "bytes": 370180
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 264661
+      "bytes": 282061
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
       "width": 1440,
       "height": 900,
-      "bytes": 364951
+      "bytes": 362665
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
       "width": 1024,
       "height": 768,
-      "bytes": 256388
+      "bytes": 257671
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
       "width": 1440,
       "height": 900,
-      "bytes": 362056
+      "bytes": 361966
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
       "width": 1440,
       "height": 900,
-      "bytes": 316954
+      "bytes": 316996
     }
   ],
   "diagnostics": {
@@ -2442,5 +2460,5 @@
     "total_requests": 49,
     "network_failed": []
   },
-  "server_url": "http://127.0.0.1:48723/"
+  "server_url": "http://127.0.0.1:52035/"
 }

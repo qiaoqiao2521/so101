@@ -594,6 +594,58 @@ select { min-width: 190px; }
 .camera-card-actions button.active-view:hover:not(:disabled) {
   background: var(--blue-dark);
 }
+.custom-cam-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.custom-cam-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.custom-cam-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.custom-cam-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 5px;
+  align-items: center;
+}
+.custom-cam-row button.custom-cam-select {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.custom-cam-row button.active-view {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue-dark);
+}
+.custom-cam-row button.custom-cam-del-btn {
+  color: #9e1c2c;
+  border-color: #e4b5bc;
+  background: #fff;
+}
+.custom-cam-row button.custom-cam-del-btn:hover:not(:disabled) {
+  background: #fff0f1;
+  border-color: #d68d98;
+  color: var(--red-dark);
+}
+.custom-cam-editor {
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-alt);
+}
+.custom-cam-empty {
+  margin: 2px 0;
+}
 .viewer-panel .camera-dock-status.small.muted {
   flex: none;
   margin: 0;
@@ -947,6 +999,20 @@ select { min-width: 190px; }
   .torque { margin-bottom: 2px; line-height: 1.25; }
   .jog-row { margin-top: 3px; padding-top: 3px; }
   .jog-row button { min-height: 22px; padding: 1px 4px; }
+}
+
+/* ---------- 紧凑高桌面（1024px+ 且视口高度 <=820px，如 1280x800）：双摄同时露全 ---------- */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .camera-dock-head { padding: 4px 7px; }
+  .camera-dock-toolbar { padding: 4px 6px; gap: 3px; }
+  .camera-dock-toolbar input[type=text],
+  .camera-dock-toolbar button.small-button { min-height: 22px; padding: 1px 6px; font-size: 11px; }
+  .camera-card-list { padding: 4px 5px; gap: 4px; }
+  .camera-card { padding: 4px 5px; gap: 3px; }
+  .camera-stage, .uvc-stage { aspect-ratio: auto; height: 84px; }
+  .camera-card select.camera-device-select { height: 20px; min-height: 20px; font-size: 11px; }
+  .camera-card-actions button.small-button { min-height: 20px; font-size: 10px; }
+  .viewer-panel .camera-dock-status.small.muted { padding: 3px 6px; font-size: 10.5px; }
 }
 
 /* ---------- 宽桌面（>=1280px）：六轴卡片回到单排，读数与点动按钮保持不折行 ---------- */
