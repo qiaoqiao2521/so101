@@ -225,7 +225,8 @@ function environment() {
   assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
   assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
   assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
-  assert.equal(e.el('layoutModeLabel').textContent, '单臂居中');
+  // 默认并排待机即应展示两台 SO-101（左 7.4V 主臂 / 右 12V 从臂），无需先连接串口。
+  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
   assert(!e.viewerCalls.some(c => c.name === 'playPreviewFrames'));
   tests.push('startup: only status/ports/recordings GET, zero POST, optional viewer calls, follow gate closed');
 
@@ -379,7 +380,8 @@ function environment() {
   assert.equal(e.el('joint-leader-0').hidden, true);
   assert.equal(e.lastViewer('setLeaderPose').raw, null);
   assert.equal(e.lastViewer('setLeaderPose').visible, false);
-  assert.equal(e.el('layoutModeLabel').textContent, '单臂居中');
+  // 主臂断开后回到并排待机，仍然显示两台参考臂，而不是只剩一台。
+  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
   tests.push('leader mounts read-only, drives the 3D reference arm, toggles side-by-side/overlay with zero network calls and unmounts without any leader write');
 
   // ---- 7. 安全跟随门禁 ----
@@ -490,6 +492,21 @@ function environment() {
   assert(viewerSource.includes('./vendor/three.module.js'));
   assert(viewerSource.includes('./vendor/OrbitControls.js'));
   assert(/^\s*"use strict"/.test(app));
+
+  // 桌面单屏零滚动：>=1024px 固定 100vh，右侧四个标签面板齐全。
+  const desktopBlock = css.slice(css.indexOf('@media (min-width: 1024px)'));
+  assert(desktopBlock.length > 0, 'style.css missing desktop >=1024 fixed layout block');
+  assert(/overflow:\s*hidden/.test(desktopBlock), 'desktop layout must hide page overflow');
+  assert(/height:\s*calc\(100vh - 48px\)/.test(desktopBlock), 'shell must fit inside 100vh minus topbar');
+  for (const id of ['panelSerial', 'panelControl', 'panelRecord', 'panelLog']) {
+    assert(html.includes('id="' + id + '"'), 'missing tab panel ' + id);
+  }
+  // 并排默认双臂：待机也要有主臂，只有叠合或显示源=12V 从臂才回单臂。
+  assert(viewerSource.includes('STANDBY_LEADER_RAW'), 'viewer must keep a distinct leader standby pose');
+  assert(
+    /sideBySideActive = state\.layoutMode === "side_by_side" && effectiveSource === "auto"/.test(viewerSource),
+    'side-by-side must remain dual before any serial connection'
+  );
   tests.push('static audit: no external URL, no gradient, no emoji, no inline script or style, local vendor imports only');
 
   assert(e.calls.filter(x => x.init.method === 'POST').every(x => x.init.headers['X-SO101-Token'] === 'test-csrf-token' && x.body.client_id === 'fixture-client'));

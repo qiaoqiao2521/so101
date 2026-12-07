@@ -263,7 +263,7 @@ def launch_chrome(tmp_profile: Path) -> tuple[subprocess.Popen, str]:
         "--ignore-gpu-blocklist",
         "--remote-debugging-port=0",
         f"--user-data-dir={tmp_profile}",
-        "--window-size=1440,960",
+        "--window-size=1440,980",
         "about:blank",
     ]
     proc = subprocess.Popen(
@@ -397,6 +397,31 @@ def analyze_viewer_pixels(png_path: Path, rect: dict) -> dict:
     }
 
 
+def measure_desktop_layout(cdp) -> dict:
+    """Read the real 1440x900 first-screen geometry: zero page scroll, canvas inside viewport."""
+    return cdp.eval(
+        "(() => {"
+        " const de = document.documentElement;"
+        " const body = document.body;"
+        " const rect = document.getElementById('viewerHost').getBoundingClientRect();"
+        " const axes = document.querySelector('.axes-panel');"
+        " const right = document.querySelector('.bench-right');"
+        " const panels = ['panelSerial','panelControl','panelRecord','panelLog'];"
+        " return {"
+        "   innerWidth: window.innerWidth, innerHeight: window.innerHeight,"
+        "   docScrollHeight: de.scrollHeight, bodyScrollHeight: body.scrollHeight,"
+        "   docScrollWidth: de.scrollWidth, bodyScrollWidth: body.scrollWidth,"
+        "   bodyOverflowY: getComputedStyle(body).overflowY,"
+        "   viewerTop: rect.top, viewerBottom: rect.bottom, viewerHeight: rect.height,"
+        "   axesBottom: axes ? axes.getBoundingClientRect().bottom : null,"
+        "   rightBottom: right ? right.getBoundingClientRect().bottom : null,"
+        "   visiblePanels: panels.filter(id => { const el = document.getElementById(id);"
+        "     return el && !el.hidden && el.getBoundingClientRect().height > 0; }),"
+        " };"
+        "})()"
+    )
+
+
 def main() -> int:
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     tmp_data_dir = tempfile.TemporaryDirectory(prefix="so101-qa-data-")
@@ -464,7 +489,7 @@ def main() -> int:
             cdp.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
             cdp.send(
                 "Emulation.setDeviceMetricsOverride",
-                {"width": 1440, "height": 960, "deviceScaleFactor": 1, "mobile": False},
+                {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False},
             )
 
             report: dict = {
@@ -519,10 +544,44 @@ def main() -> int:
                 })()"""
             )
             report["webgl_context"] = webgl_info
+            # 1440x900 桌面单屏：页面零纵向滚动，3D 画布完整落在首屏内。
+            layout1 = measure_desktop_layout(cdp)
+            report["desktop_layout"] = layout1
+            assert layout1["innerWidth"] == 1440 and layout1["innerHeight"] == 900, (
+                f"Unexpected desktop viewport: {layout1}"
+            )
+            assert layout1["docScrollHeight"] <= layout1["innerHeight"], (
+                f"Desktop page must not scroll vertically (scrollHeight <= innerHeight): {layout1}"
+            )
+            assert layout1["bodyScrollHeight"] <= layout1["innerHeight"], (
+                f"Desktop body must not scroll vertically: {layout1}"
+            )
+            assert layout1["viewerBottom"] <= layout1["innerHeight"], (
+                f"3D canvas must fit inside the first screen: {layout1}"
+            )
+            assert layout1["viewerHeight"] > 200, f"3D canvas too short on desktop: {layout1}"
+            assert layout1["axesBottom"] is not None and layout1["axesBottom"] <= layout1["innerHeight"], (
+                f"Six-axis strip must fit inside first screen: {layout1}"
+            )
+            assert layout1["rightBottom"] is not None and layout1["rightBottom"] <= layout1["innerHeight"], (
+                f"Right tab panel must fit inside first screen: {layout1}"
+            )
+            assert layout1["visiblePanels"] == ["panelSerial"], (
+                f"Exactly one tab panel should be visible by default: {layout1}"
+            )
+            # 默认并排待机即显示两台 SO-101：左 7.4V 主臂 + 右 12V 从臂，无需先连接串口。
             assert dbg1["standbyActive"] is True, f"Expected standbyActive=True, got {dbg1}"
-            assert dbg1["sideBySideActive"] is False, f"Expected sideBySideActive=False at startup, got {dbg1}"
-            assert dbg1["followerBaseOffsetM"]["z"] == 0.0, (
-                f"Expected single-arm follower centered at z=0.0, got {dbg1['followerBaseOffsetM']}"
+            assert dbg1["sideBySideActive"] is True, (
+                f"Expected default side-by-side dual standby, got {dbg1}"
+            )
+            assert dbg1["leaderVisible"] is True and dbg1["followerVisible"] is True, (
+                f"Both standby arms must be visible on first screen: {dbg1}"
+            )
+            assert dbg1["leaderBaseOffsetM"]["z"] > 0.2, (
+                f"Expected leader at left bay z>0.2, got {dbg1['leaderBaseOffsetM']}"
+            )
+            assert dbg1["followerBaseOffsetM"]["z"] < -0.2, (
+                f"Expected follower at right bay z<-0.2, got {dbg1['followerBaseOffsetM']}"
             )
             tcp1 = dbg1.get("tcpMm")
             assert (
@@ -620,6 +679,13 @@ def main() -> int:
             assert dbg2["ghostRaw"] == [2560, 2320, 1780, 1920, 2048, 2300], f"Unexpected ghostRaw: {dbg2['ghostRaw']}"
             assert dbg2["ghostVisible"] is True
 
+            layout2 = measure_desktop_layout(cdp)
+            assert layout2["docScrollHeight"] <= layout2["innerHeight"], (
+                f"Desktop page must stay zero-scroll after connecting both arms: {layout2}"
+            )
+            assert layout2["viewerBottom"] <= layout2["innerHeight"], (
+                f"3D canvas must remain inside first screen after connecting: {layout2}"
+            )
             rect2 = cdp.eval("document.getElementById('viewerHost').getBoundingClientRect().toJSON()")
             shot2 = cdp.screenshot(SCREENSHOT_DIR / "02_dual_arm_3d_ghost.png")
             report["stages"]["02_dual_arm_3d_ghost"] = {
@@ -985,6 +1051,10 @@ def main() -> int:
             # Objective pixel sanity assertions on 01, 02 (left/right side-by-side bays), 02b and 03.
             assert pix1["amber_ochre_link_pixels"] > 500, f"Stage 1 missing amber/ochre robot links: {pix1}"
             assert pix1["dark_servo_pixels"] > 200, f"Stage 1 missing dark servo housings: {pix1}"
+            # 首屏可见双臂：左半区 teal 主臂，右半区 ochre 从臂。
+            assert pix1["teal_leader_pixels"] > 200, f"Stage 1 missing teal leader arm: {pix1}"
+            assert pix1["left_half"]["teal_leader_pixels"] > 200, f"Stage 1 left half missing leader arm: {pix1['left_half']}"
+            assert pix1["right_half"]["amber_ochre_link_pixels"] > 300, f"Stage 1 right half missing follower arm: {pix1['right_half']}"
             assert pix2["amber_ochre_link_pixels"] > 500, f"Stage 2 missing amber/ochre follower links: {pix2}"
             assert pix2["dark_servo_pixels"] > 200, f"Stage 2 missing dark servo housings: {pix2}"
             assert pix2["steel_blue_ghost_pixels"] > 200, f"Stage 2 missing steel-blue target ghost: {pix2}"

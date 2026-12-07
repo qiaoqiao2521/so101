@@ -20,7 +20,9 @@ const TWO_PI = Math.PI * 2;
 // 按 so101.xml 运动学核验的关节方向符号与零位偏移（raw=2048 对应 SO-101 标准 L 姿）。
 const JOINT_SIGN = {shoulder_pan: -1, shoulder_lift: 1, elbow_flex: 1, wrist_flex: 1, wrist_roll: 1, gripper: 1};
 const JOINT_OFFSET_RAD = {shoulder_pan: 0, shoulder_lift: 0, elbow_flex: 0, wrist_flex: 0, wrist_roll: 0, gripper: 0.55};
+// 待机参考姿态：从臂保持标准中位，主臂用轻微不同姿态，让并排待机时两台一眼可辨。
 const STANDBY_RAW = [2048, 2048, 2048, 2048, 2048, 2048];
+const STANDBY_LEADER_RAW = [2048, 1880, 2620, 2160, 2010, 2300];
 // so101.xml 中各 hinge 的 range，仅用于防止网格自穿插的显示钳制。
 const JOINT_RANGE_RAD = {
   shoulder_pan: [-1.9198621771937616, 1.9198621771937634],
@@ -468,22 +470,21 @@ function refreshSourceModes() {
   const prevSideBySide = state.sideBySideActive;
   // 显式选择主臂但主臂尚未挂载时回退到自动源，避免视口里什么都没有。
   const effectiveSource = state.sourceMode === "leader" && !state.leaderRaw ? "auto" : state.sourceMode;
-  const sideBySideActive = state.layoutMode === "side_by_side" && !!state.leaderRaw && effectiveSource === "auto";
+  // 并排模式下即使尚未连接任何真实串口（待机），也默认左右并排展示两台 SO-101：
+  // 左 7.4V 主臂（只读参考）+ 右 12V 从臂（待机/实时）。仅叠合或显示源=12V 从臂时回单臂。
+  const sideBySideActive = state.layoutMode === "side_by_side" && effectiveSource === "auto";
   state.sideBySideActive = sideBySideActive;
 
   if (sideBySideActive) {
-    state.standbyActive = false;
+    state.standbyActive = !state.liveRaw && !state.leaderRaw;
     rigs.leader.armRoot.position.z = DUAL_HALF_GAP_M;
     rigs.follower.armRoot.position.z = -DUAL_HALF_GAP_M;
     rigs.ghost.armRoot.position.z = -DUAL_HALF_GAP_M;
     rigs.fk.armRoot.position.z = -DUAL_HALF_GAP_M;
+    applyRawToRig(rigs.leader, state.leaderRaw || STANDBY_LEADER_RAW);
     rigs.leader.setMode("leaderSolid");
-    if (state.liveRaw) {
-      applyRawToRig(rigs.follower, state.liveRaw);
-      rigs.follower.setMode("solid");
-    } else {
-      rigs.follower.setMode("hidden");
-    }
+    applyRawToRig(rigs.follower, state.liveRaw || STANDBY_RAW);
+    rigs.follower.setMode("solid");
     if (dualStageGroup) dualStageGroup.visible = true;
     if (singlePadGroup) singlePadGroup.visible = false;
   } else {
@@ -998,6 +999,8 @@ const api = {
       leaderBaseOffsetM: rigs ? offsetOf(rigs.leader) : null,
       followerBaseOffsetM: rigs ? offsetOf(rigs.follower) : null,
       ghostBaseOffsetM: rigs ? offsetOf(rigs.ghost) : null,
+      leaderVisible: rigs ? rigs.leader.armRoot.visible !== false : false,
+      followerVisible: rigs ? rigs.follower.armRoot.visible !== false : false,
       viewName: state.viewName,
       previewActive: state.previewActive,
       meshErrors: state.meshErrors.slice(),

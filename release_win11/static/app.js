@@ -483,8 +483,10 @@
       $(id).className = "secondary small-button" + (state.layoutMode === mode ? " active-view" : "");
     });
     const effectiveSource = state.sourceMode === "leader" && !leader.connected ? "auto" : state.sourceMode;
-    const sideBySideActive = state.layoutMode === "side_by_side" && !!leader.connected && effectiveSource === "auto";
-    const overlayDualActive = state.layoutMode === "overlay" && connected && !!leader.connected && effectiveSource === "auto";
+    // 默认并排模式在待机（未连接串口）时也同时展示主臂与从臂两台 SO-101；
+    // 仅当用户主动选择叠合或 3D 显示源=12V 从臂时才回到单臂。
+    const sideBySideActive = state.layoutMode === "side_by_side" && effectiveSource === "auto";
+    const overlayDualActive = state.layoutMode === "overlay" && effectiveSource === "auto";
     $("layoutModeLabel").textContent = sideBySideActive
       ? "并排（左 7.4V 主臂 / 右 12V 从臂）"
       : overlayDualActive
@@ -771,6 +773,30 @@
     $("previewStatus").textContent = "已停止离线预览（未驱动机械臂）";
     render();
   });
+  // ---------------------------------------------------------------- 顶部标签页
+  // 桌面单屏下四个面板共用一个区域，只切换可见性，不改变任何控制语义或网络行为。
+  const TAB_PANELS = {serial:"panelSerial", control:"panelControl", record:"panelRecord", log:"panelLog"};
+  const TAB_BUTTONS = {serial:"tabSerialBtn", control:"tabControlBtn", record:"tabRecordBtn", log:"tabLogBtn"};
+  function showTab(name) {
+    const target = TAB_PANELS[name] ? name : "serial";
+    Object.entries(TAB_PANELS).forEach(([key, id]) => {
+      const panel = $(id);
+      if (panel) panel.hidden = key !== target;
+    });
+    Object.entries(TAB_BUTTONS).forEach(([key, id]) => {
+      const button = $(id);
+      if (!button) return;
+      const on = key === target;
+      button.className = "tab-btn" + (on ? " active" : "");
+      if (typeof button.setAttribute === "function") button.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+  Object.entries(TAB_BUTTONS).forEach(([key, id]) => {
+    const button = $(id);
+    if (button) button.addEventListener("click", () => showTab(key));
+  });
+  showTab("serial");
+
   $("clearEventsBtn").addEventListener("click", () => $("eventLog").replaceChildren());
   window.addEventListener("blur", () => loseForeground("控制页离开前台"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) loseForeground("控制页已隐藏"); });
