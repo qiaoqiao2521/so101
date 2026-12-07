@@ -46,6 +46,12 @@ PRESET_SCHEMA = "so101.presets.v1"
 MAX_CUSTOM_PRESETS = 50
 MAX_PRESET_NAME = 40
 MAX_STATIC_BYTES = 32 * 1024 * 1024
+MAX_TRAJECTORY_POINTS = 60
+MAX_PRODUCT_ACTIONS = 12
+MAX_PRODUCT_LOOPS = 20
+MAX_PRODUCT_SEGMENTS = 4000
+CAMERA_INDEX_MAX = 15
+CAMERA_SCHEMA = "so101.camera.v1"
 STATIC_ROOT = (ROOT / "static").resolve()
 STATIC_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -190,6 +196,179 @@ def hardware_fingerprint(snapshot):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _optional_cv2():
+    """Import OpenCV only when a camera route is actually used.
+
+    cv2 is deliberately absent from requirements_win11.txt: the console must
+    start and pass all safety checks on a host without OpenCV.  A browser
+    camera remains the primary path.
+    """
+    try:
+        import cv2  # type: ignore
+    except Exception:
+        return None
+    return cv2
+
+
+class CameraService:
+    """Optional local USB camera bridge.  It never touches the servo bus."""
+
+    def __init__(self):
+        self.lock = threading.RLock()
+        self._cv2_loaded = False
+        self._cv2 = None
+        self.devices = []
+        self.index = None
+        self.mirror = True
+        self.width = 640
+        self.height = 480
+        self.error = ""
+
+    def _load(self):
+        with self.lock:
+            if not self._cv2_loaded:
+                self._cv2 = _optional_cv2()
+                self._cv2_loaded = True
+            return self._cv2
+
+    def mode(self):
+        return "opencv" if self._load() is not None else "browser_webrtc_ready"
+
+    def status(self):
+        with self.lock:
+            return {
+                "mode": "opencv" if self._cv2 is not None else ("browser_webrtc_ready" if self._cv2_loaded else "browser_webrtc_ready"),
+                "opencv": self._cv2 is not None,
+                "devices": copy.deepcopy(self.devices),
+                "active_index": self.index,
+                "mirror": self.mirror,
+                "width": self.width,
+                "height": self.height,
+                "error": self.error,
+                "browser_fallback": self._cv2 is None,
+                "note": "浏览器原生 getUserMedia 优先；未安装 OpenCV 时明确回退到本机浏览器采集。",
+            }
+
+    @staticmethod
+    def _release(capture):
+        try:
+            capture.release()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _backends(cv2):
+        result = []
+        if os.name == "nt":
+            for name in ("CAP_DSHOW", "CAP_MSMF"):
+                value = getattr(cv2, name, None)
+                if value is not None:
+                    result.append((value, name))
+        result.append((getattr(cv2, "CAP_ANY", 0), "CAP_ANY"))
+        return result
+
+    def _open(self, cv2, index):
+        for backend, name in self._backends(cv2):
+            capture = None
+            try:
+                capture = cv2.VideoCapture(index, backend)
+                if capture is not None and capture.isOpened():
+                    return capture, name
+            except Exception:
+                capture = None
+            if capture is not None:
+                self._release(capture)
+        return None, ""
+
+    def enumerate(self):
+        with self.lock:
+            cv2 = self._load()
+            if cv2 is None:
+                self.devices = []
+                self.error = ""
+                return self.status()
+            devices = []
+            for index in range(6):
+                capture = None
+                try:
+                    capture, backend_name = self._open(cv2, index)
+                    if capture is None:
+                        continue
+                    width = int(capture.get(getattr(cv2, "CAP_PROP_FRAME_WIDTH", 3)) or 0)
+                    height = int(capture.get(getattr(cv2, "CAP_PROP_FRAME_HEIGHT", 4)) or 0)
+                    devices.append({
+                        "index": index,
+                        "name": f"USB 摄像头 {index}",
+                        "backend": backend_name,
+                        "width": width,
+                        "height": height,
+                    })
+                except Exception:
+                    continue
+                finally:
+                    if capture is not None:
+                        self._release(capture)
+            self.devices = devices
+            self.error = "" if devices else "未发现可用的本地摄像头；可继续使用浏览器原生采集。"
+            return self.status()
+
+    def configure(self, index=None, mirror=None, width=None, height=None):
+        with self.lock:
+            if index is not None:
+                if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index <= CAMERA_INDEX_MAX:
+                    raise ValueError(f"摄像头序号应为 0..{CAMERA_INDEX_MAX}")
+                self.index = index
+            if mirror is not None:
+                if type(mirror) is not bool:
+                    raise ValueError("镜像开关必须为 true 或 false")
+                self.mirror = mirror
+            if width is not None:
+                self.width = int(finite_number(width, "画面宽度", 160, 1920))
+            if height is not None:
+                self.height = int(finite_number(height, "画面高度", 120, 1080))
+            self.error = ""
+            return self.status()
+
+    def read_frame(self):
+        """Return (jpeg_bytes, None) or (None, json_status).  Stateless and safe."""
+        with self.lock:
+            cv2 = self._load()
+            if cv2 is None:
+                return None, {
+                    "mode": "browser_webrtc_ready", "frame_ready": False,
+                    "error": "", "note": "未安装 OpenCV；请使用浏览器原生摄像头画面。",
+                }
+            if self.index is None:
+                return None, {
+                    "mode": "opencv", "frame_ready": False,
+                    "error": "尚未选择摄像头；请先调用 /api/camera/config。",
+                }
+            capture = None
+            try:
+                capture, _name = self._open(cv2, self.index)
+                if capture is None:
+                    return None, {"mode": "opencv", "frame_ready": False, "error": "摄像头无法打开"}
+                capture.set(getattr(cv2, "CAP_PROP_FRAME_WIDTH", 3), self.width)
+                capture.set(getattr(cv2, "CAP_PROP_FRAME_HEIGHT", 4), self.height)
+                ok, frame = capture.read()
+            except Exception as exc:
+                return None, {"mode": "opencv", "frame_ready": False, "error": f"读取摄像头失败：{exc}"}
+            finally:
+                if capture is not None:
+                    self._release(capture)
+            if not ok or frame is None:
+                return None, {"mode": "opencv", "frame_ready": False, "error": "摄像头没有返回画面"}
+            try:
+                if self.mirror:
+                    frame = cv2.flip(frame, 1)
+                encoded, buffer = cv2.imencode(".jpg", frame, [int(getattr(cv2, "IMWRITE_JPEG_QUALITY", 1)), 82])
+            except Exception as exc:
+                return None, {"mode": "opencv", "frame_ready": False, "error": f"画面编码失败：{exc}"}
+            if not encoded:
+                return None, {"mode": "opencv", "frame_ready": False, "error": "画面编码失败"}
+            return bytes(buffer.tobytes()), None
+
+
 class Runtime:
     def __init__(self, config_path=None, *, config=None, bus_factory=None,
                  clock=time.monotonic, start_worker=True):
@@ -237,6 +416,10 @@ class Runtime:
         self._teleop_last = 0.0
         self._teleop_clamped = []
         self._teleop_clamped_names = []
+        self._teleop_recording = False
+        self._product = None
+        self.last_product_summary = None
+        self.camera = CameraService()
         self._presets = self._load_presets()
         self.last_unload_verified = None
         self.last_unload_error = ""
@@ -267,6 +450,8 @@ class Runtime:
             "feedback_timeout_s": finite_number(motion.get("feedback_timeout_s", 0.6), "读数超时", 0.2, 1),
             "max_tracking_error_deg": finite_number(motion.get("max_tracking_error_deg", 8), "跟踪误差", 1, 10),
             "max_control_gap_s": finite_number(motion.get("max_control_gap_s", 0.25), "控制循环间隔", 0.15, 0.5),
+            "follow_deadband_raw": int(finite_number(motion.get("follow_deadband_raw", 0), "跟随死区", 0, 100)),
+            "follow_smoothing": finite_number(motion.get("follow_smoothing", 0.0), "跟随平滑", 0.0, 0.95),
             "record_interval_s": 0.2,
         }
         self._read_calibration()
@@ -384,7 +569,8 @@ class Runtime:
                 "motion_block_reason": self.limits["reason"] if not self.estop_latched else "紧急卸力已锁存；检查后先解除锁存，再明确启用动作",
                 "settings": dict(self.settings),
                 "recording": {"active": record is not None, "name": record["name"] if record else "",
-                              "samples": len(record["frames"]) if record else 0},
+                              "samples": len(record["frames"]) if record else 0,
+                              "follow": bool(self._teleop_recording)},
                 "playback": dict(self._playback),
                 "last_unload_verified": self.last_unload_verified,
                 "last_unload_error": self.last_unload_error,
@@ -393,6 +579,8 @@ class Runtime:
                 "feedback_age_s": None if not self.snapshot else max(0.0, self.clock() - self._last_feedback),
                 "leader": self._leader_status(),
                 "teleop": self._teleop_status(),
+                "camera": self.camera.status(),
+                "product": self._product_status(),
                 "presets": self.list_presets(),
             }
 
@@ -432,6 +620,27 @@ class Runtime:
             "clamped_joint_names": list(self._teleop_clamped_names),
         }
 
+    def _product_status(self):
+        product = self._product
+        return {
+            "active": bool(product and product.get("active")),
+            "summary": copy.deepcopy(self.last_product_summary),
+            "actions": copy.deepcopy(product.get("actions", [])) if product else [],
+            "loops": product.get("loops", 1) if product else 1,
+            "segments": product.get("segments", 0) if product else 0,
+            "remaining": product.get("remaining", 0) if product else 0,
+            "max_tracking_error_deg": round(product.get("max_error_deg", 0.0), 2) if product else 0.0,
+        }
+
+    def list_cameras(self):
+        return self.camera.enumerate()
+
+    def configure_camera(self, index=None, mirror=None, width=None, height=None):
+        return self.camera.configure(index=index, mirror=mirror, width=width, height=height)
+
+    def camera_frame(self):
+        return self.camera.read_frame()
+
     def connect(self, port=None):
         with self.lock:
             if self.connected:
@@ -460,6 +669,16 @@ class Runtime:
             self.error = "" if not self.estop_latched else self.error
             return self.status()
 
+    def _save_pending_follow(self, note):
+        """Persist a completed follow recording.  Never called before release
+        on an E-stop path, so disk IO cannot delay torque-off."""
+        if not (self._recording and self._teleop_recording):
+            return
+        try:
+            self._save_recording(note)
+        except Exception as exc:
+            self.error = f"跟随录制保存失败：{exc}"
+
     def _clear_teleop(self):
         was_following = self.teleop_follow
         self.teleop_follow = False
@@ -477,6 +696,8 @@ class Runtime:
     def _clear_motion(self, keep_paused=False):
         # Stopping motion, releasing torque or latching an E-stop always ends
         # leader following; the leader bus itself is never written.
+        if self._product and self._product.get("active"):
+            self._finish_product(aborted=True)
         self._clear_teleop()
         self._active_segment = None
         self._queue.clear()
@@ -617,6 +838,7 @@ class Runtime:
             if not enabled:
                 # Stop following only: no follower torque change, no leader write.
                 self._clear_teleop()
+                self._save_pending_follow("主从跟随结束")
                 return self.status()
             self._require_owner(client_id)
             if not self.leader_connected or self.leader_bus is None:
@@ -673,8 +895,17 @@ class Runtime:
         desired = []
         clamped = []
         clamped_names = []
-        for name, value, offset, limit in zip(JOINT_NAMES, leader_raw, self._teleop_offset, limits):
+        deadband = self.settings["follow_deadband_raw"]
+        smoothing = self.settings["follow_smoothing"]
+        for index, (name, value, offset, limit) in enumerate(zip(JOINT_NAMES, leader_raw, self._teleop_offset, limits)):
             target = value + offset
+            held = self._teleop_cmd[index]
+            # Deadband and smoothing act on the follower command only.  The
+            # 7.4V leader remains a read-only sensor; its raw value is untouched.
+            if deadband and abs(target - held) <= deadband:
+                target = held
+            elif smoothing > 0.0:
+                target = held + (1.0 - smoothing) * (target - held)
             limited = min(limit["max"], max(limit["min"], target))
             desired.append(limited)
             clamped.append(int(limited))
@@ -733,6 +964,22 @@ class Runtime:
         self._teleop_cmd = tuple(command)
         self._teleop_vel = tuple(velocity)
         self._teleop_leader = tuple(leader_raw)
+
+    def set_teleop_config(self, deadband_raw=None, smoothing=None):
+        with self.lock:
+            if deadband_raw is not None:
+                value = finite_number(deadband_raw, "跟随死区", 0, 100)
+                self.settings["follow_deadband_raw"] = int(round(value))
+            if smoothing is not None:
+                self.settings["follow_smoothing"] = finite_number(smoothing, "跟随平滑", 0.0, 0.95)
+            return {"deadband_raw": self.settings["follow_deadband_raw"],
+                    "smoothing": self.settings["follow_smoothing"]}
+
+    def start_follow_recording(self, name):
+        with self.lock:
+            if not self.teleop_follow:
+                raise SafetyError("请先开启主从跟随，再开始边跟边录")
+            return self.start_recording(name, follow=True)
 
     @property
     def presets_path(self) -> Path:
@@ -922,6 +1169,8 @@ class Runtime:
         self.error = reason
         self._clear_motion()
         self._release()
+        # Torque is already off before any recording file IO.
+        self._save_pending_follow("紧急停止前保存跟随录制")
         self.mode = "fault"
 
     def estop(self, reason="操作员紧急卸力"):
@@ -952,6 +1201,7 @@ class Runtime:
         with self.lock:
             self._clear_motion()
             self._release()
+            self._save_pending_follow("退出动作前保存跟随录制")
             self.mode = "fault" if self.estop_latched else ("observing" if self.connected else "disconnected")
             return self.status()
 
@@ -1032,28 +1282,39 @@ class Runtime:
         if len(record["frames"]) >= MAX_RECORDING_FRAMES or elapsed >= MAX_RECORDING_SECONDS:
             self._save_recording("达到单次录制上限")
 
-    def start_recording(self, name):
+    @staticmethod
+    def _recording_name(value):
+        if not isinstance(value, str):
+            raise ValueError("动作名称必须是字符串")
+        name = value.strip()
+        if not 1 <= len(name) <= 80:
+            raise ValueError("动作名称需为 1..80 个字符")
+        if any(ord(char) < 32 or ord(char) == 127 for char in name):
+            raise ValueError("动作名称不能包含控制字符")
+        return name
+
+    def start_recording(self, name, follow=False):
         with self.lock:
             if self._recording:
                 raise SafetyError("已经在录制")
-            if self.teleop_follow:
-                raise SafetyError("正在主从跟随；请先停止跟随再录制")
+            if self.teleop_follow and not follow:
+                raise SafetyError("正在主从跟随；请使用边跟边录或先停止跟随")
+            if follow and not self.teleop_follow:
+                raise SafetyError("边跟边录需要先开启主从跟随")
             if self._playback["active"] or self._playback["paused"]:
                 raise SafetyError("请先结束回放再录制")
-            if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
-                raise ValueError("动作名称需为 1..80 个字符")
-            if any(ord(char) < 32 for char in name):
-                raise ValueError("动作名称不能包含控制字符")
+            recording_name = self._recording_name(name)
             snapshot = self._observe()
             now = self.clock()
             self._recording = {
                 "schema": RECORDING_SCHEMA, "id": uuid.uuid4().hex,
-                "name": name.strip(), "created_at": datetime.now(timezone.utc).isoformat(),
+                "name": recording_name, "created_at": datetime.now(timezone.utc).isoformat(),
                 "joint_names": list(JOINT_NAMES), "ids": list(self.ids), "units": "encoder_raw",
                 "hardware_fingerprint": hardware_fingerprint(snapshot),
                 "hardware": {"port": self.port, "motors": [{k: m[k] for k in ("name", "id", "model", "homing_offset", "homing_offset_raw", "min_angle_limit", "max_angle_limit", "operating_mode")} for m in snapshot["motors"]]},
                 "frames": [], "_started": now,
             }
+            self._teleop_recording = bool(follow)
             self._append_recording(now)
             return self.status()
 
@@ -1070,6 +1331,7 @@ class Runtime:
             json.dump(payload, handle, ensure_ascii=False, allow_nan=False, indent=2)
             handle.write("\n")
         self._recording = None
+        self._teleop_recording = False
         return {"recording_id": payload["id"], "name": payload["name"], "path": str(path), "samples": len(payload["frames"])}
 
     def stop_recording(self):
@@ -1092,6 +1354,8 @@ class Runtime:
 
     def get_recording(self, recording_id):
         path = self._record_path(recording_id)
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("没有这个动作文件")
         if path.stat().st_size > 4 * 1024 * 1024:
             raise ValueError("动作文件超过 4 MiB")
         with path.open("r", encoding="utf-8-sig") as handle:
@@ -1113,6 +1377,45 @@ class Runtime:
                 except (ValueError, OSError, TypeError):
                     continue
         return rows
+
+    def rename_recording(self, recording_id, name):
+        with self.lock:
+            path = self._record_path(recording_id)
+            if path.is_symlink():
+                raise ValueError("无效动作文件位置")
+            payload = self.get_recording(recording_id)
+            payload["name"] = self._recording_name(name)
+            payload["renamed_at"] = datetime.now(timezone.utc).isoformat()
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+            temporary = path.with_name(path.name + ".tmp")
+            try:
+                with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+                    handle.write(encoded)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temporary, path)
+            finally:
+                if temporary.exists():
+                    try:
+                        temporary.unlink()
+                    except OSError:
+                        pass
+            return {"recording_id": recording_id, "name": payload["name"],
+                    "recordings": self.list_recordings()}
+
+    def delete_recording(self, recording_id):
+        with self.lock:
+            path = self._record_path(recording_id)
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("没有这个动作文件")
+            if path.resolve().parent != self.recordings_dir.resolve():
+                raise ValueError("无效动作文件位置")
+            if self._playback.get("active") and self._playback.get("recording_id") == recording_id:
+                raise SafetyError("该动作正在回放；请先停止")
+            if self._recording and self._recording.get("id") == recording_id:
+                raise SafetyError("该动作正在录制")
+            path.unlink()
+            return {"deleted": recording_id, "recordings": self.list_recordings()}
 
     def _replay_targets(self, payload):
         if payload.get("joint_names") != list(JOINT_NAMES) or payload.get("ids") != list(self.ids) or payload.get("units") != "encoder_raw":
@@ -1148,15 +1451,166 @@ class Runtime:
                 raise SafetyError("动作与当前端口／舵机零偏／限位／模式不匹配；请重新确认并录制")
             # Revalidate after fresh hardware limits before scheduling even the first point.
             targets = self._replay_targets(payload)
-            self._playback = {"active": True, "paused": False, "index": 0, "total": len(targets), "recording_id": recording_id}
+            self._playback = {"active": True, "paused": False, "index": 0, "total": len(targets),
+                              "recording_id": recording_id, "kind": "recording"}
             self._queue = deque(targets[1:])
             self._begin_segment(*targets[0])
             return self.status()
+
+    def _preset_raw(self, preset_id):
+        for builtin_id, _name, raw in BUILTIN_PRESETS:
+            if builtin_id == preset_id:
+                return list(raw)
+        for row in self._presets:
+            if row["id"] == preset_id:
+                return list(row["raw"])
+        raise ValueError("没有这个预设")
+
+    def run_trajectory(self, waypoints, client_id="", segment_seconds=None):
+        """Schedule a short validated waypoint sequence through the safe queue.
+
+        Every point is checked against the same soft limits and discrete-step
+        budget as single targets; the first segment keeps the >=3s soft start.
+        """
+        with self.lock:
+            self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再下发轨迹")
+            if self._active_segment or self._playback["active"] or self._playback["paused"] or self._recording:
+                raise SafetyError("已有动作、回放或录制；请先结束")
+            if not isinstance(waypoints, list) or not 2 <= len(waypoints) <= MAX_TRAJECTORY_POINTS:
+                raise ValueError(f"轨迹需要 2..{MAX_TRAJECTORY_POINTS} 个关键点")
+            seconds = None
+            if segment_seconds is not None:
+                if not isinstance(segment_seconds, list) or len(segment_seconds) != len(waypoints) - 1:
+                    raise ValueError("分段时长数量必须等于关键点数量减一")
+                seconds = [finite_number(value, "分段时长", 0.0, 60.0) for value in segment_seconds]
+            targets = [self._validate_target(point) for point in waypoints]
+            self._observe()
+            targets = [self._validate_target(point) for point in waypoints]
+            queue = []
+            for index, target in enumerate(targets[1:], start=1):
+                requested = seconds[index - 1] if seconds else 0.0
+                minimum = max(self.settings["min_segment_s"], requested)
+                queue.append((target, minimum))
+            self._playback = {"active": True, "paused": False, "index": 0,
+                              "total": len(targets), "recording_id": "", "kind": "trajectory"}
+            self._queue = deque(queue)
+            self._begin_segment(targets[0], self.settings["soft_start_s"])
+            return self.status()
+
+    def _product_payloads(self, actions):
+        payloads = {}
+        for action in actions:
+            if action["type"] != "recording":
+                continue
+            ident = action["id"]
+            if ident not in payloads:
+                payloads[ident] = self.get_recording(ident)
+        return payloads
+
+    def run_product(self, actions, loops=1, client_id=""):
+        """Run saved recordings and/or presets as one looped work order."""
+        with self.lock:
+            self._require_owner(client_id)
+            if self.teleop_follow:
+                raise SafetyError("正在主从跟随；请先停止跟随再执行工单")
+            if self._active_segment or self._playback["active"] or self._playback["paused"] or self._recording:
+                raise SafetyError("已有动作、回放或录制；请先结束")
+            if not isinstance(actions, list) or not 1 <= len(actions) <= MAX_PRODUCT_ACTIONS:
+                raise ValueError(f"工单需要 1..{MAX_PRODUCT_ACTIONS} 个动作段")
+            normalized = []
+            for action in actions:
+                if not isinstance(action, dict):
+                    raise ValueError("工单动作段必须为对象")
+                kind = action.get("type")
+                ident = action.get("id")
+                if kind not in ("recording", "preset"):
+                    raise ValueError("动作段类型只能是 recording 或 preset")
+                if not isinstance(ident, str) or not ident:
+                    raise ValueError("动作段缺少有效 ID")
+                normalized.append({"type": kind, "id": ident})
+            if isinstance(loops, bool) or not isinstance(loops, int) or not 1 <= loops <= MAX_PRODUCT_LOOPS:
+                raise ValueError(f"循环次数应为 1..{MAX_PRODUCT_LOOPS}")
+            payloads = self._product_payloads(normalized)
+            # Validate all saved frames before any serial IO.
+            for payload in payloads.values():
+                self._replay_targets(payload)
+            for action in normalized:
+                if action["type"] == "preset":
+                    self._validate_target(self._preset_raw(action["id"]))
+            self._observe()
+            for payload in payloads.values():
+                if payload.get("hardware_fingerprint") != hardware_fingerprint(self.snapshot):
+                    raise SafetyError("工单中的动作与当前端口／舵机零偏／限位／模式不匹配")
+            segments = []
+            soft_limit_hit = False
+            for loop in range(loops):
+                for action_index, action in enumerate(normalized):
+                    if action["type"] == "recording":
+                        targets = self._replay_targets(payloads[action["id"]])
+                        for frame_index, (raw, minimum) in enumerate(targets):
+                            if not segments:
+                                minimum = self.settings["soft_start_s"]
+                            segments.append((raw, minimum))
+                    else:
+                        raw = self._validate_target(self._preset_raw(action["id"]))
+                        minimum = self.settings["soft_start_s"] if not segments else self.settings["min_segment_s"]
+                        segments.append((raw, minimum))
+                    if len(segments) > MAX_PRODUCT_SEGMENTS:
+                        raise ValueError("工单动作段超过安全上限，请减少动作或循环次数")
+            soft_limit_hit = any(
+                value <= limit["min"] or value >= limit["max"]
+                for raw, _minimum in segments
+                for value, limit in zip(raw, self.limits["joints"])
+            )
+            self._playback = {"active": True, "paused": False, "index": 0,
+                              "total": len(segments), "recording_id": "", "kind": "product"}
+            self._queue = deque(segments[1:])
+            self._begin_segment(segments[0][0], segments[0][1])
+            self._product = {
+                "active": True, "actions": copy.deepcopy(normalized), "loops": loops,
+                "segments": len(segments), "remaining": len(segments) - 1,
+                "started": self.clock(), "max_error_deg": 0.0,
+                "soft_limit_hit": soft_limit_hit,
+            }
+            self.last_product_summary = None
+            return self.status()
+
+    def _track_product_error(self):
+        product = self._product
+        if not product or not product.get("active") or self._last_sent is None or not self.snapshot:
+            return
+        errors = [abs(motor["raw"] - target) for motor, target in zip(self.snapshot["motors"], self._last_sent)]
+        if errors:
+            product["max_error_deg"] = max(product["max_error_deg"], max(errors) / TICKS_PER_DEG)
+        product["remaining"] = len(self._queue) + (1 if self._active_segment is not None else 0)
+
+    def _finish_product(self, aborted=False):
+        product = self._product
+        if not product or not product.get("active"):
+            return None
+        elapsed = max(0.0, self.clock() - product["started"])
+        summary = {
+            "duration_s": round(elapsed, 2),
+            "segments": int(product["segments"]),
+            "max_tracking_error_deg": round(float(product["max_error_deg"]), 2),
+            "soft_limit_hit": bool(product["soft_limit_hit"]),
+            "loops": int(product["loops"]),
+            "action_count": len(product["actions"]),
+            "aborted": bool(aborted),
+            "finished_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self.last_product_summary = summary
+        product["active"] = False
+        return summary
 
     def pause(self):
         with self.lock:
             if not self._playback["active"] or self._active_segment is None:
                 raise SafetyError("没有正在回放的动作")
+            if self._playback.get("kind") not in (None, "recording"):
+                raise SafetyError("工单或工位轨迹只能停止，不支持暂停")
             pending = [(tuple(round(v) for v in self._active_segment.target), self.settings["soft_start_s"])] + list(self._queue)
             self._active_segment = None
             self._queue.clear()
@@ -1174,6 +1628,8 @@ class Runtime:
                 raise SafetyError("正在主从跟随；请先停止跟随再继续回放")
             if not self._playback["paused"] or not self._paused_targets:
                 raise SafetyError("没有暂停的回放")
+            if self._playback.get("kind") not in (None, "recording"):
+                raise SafetyError("工单或工位轨迹不能继续，只能重新执行")
             payload = self.get_recording(self._playback["recording_id"])
             snapshot = self._observe()
             if payload.get("hardware_fingerprint") != hardware_fingerprint(snapshot):
@@ -1224,6 +1680,7 @@ class Runtime:
                 if now - self._last_feedback >= self.settings["record_interval_s"]:
                     self._observe(now)
                     self._append_recording(now)
+                    self._track_product_error()
                 if not self.armed:
                     return
                 # Re-check time after serial IO; stale feedback never authorizes motion.
@@ -1263,6 +1720,7 @@ class Runtime:
                     else:
                         self._playback["active"] = False
                         self.mode = "armed"
+                        self._finish_product()
             except Exception as exc:
                 if self.armed or self.owns_torque:
                     self._fault(str(exc))
@@ -1333,6 +1791,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _send_bytes(self, raw, content_type):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(raw)
+
     def _same_origin(self, write=False):
         port = self.server.server_address[1]
         allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -1360,6 +1827,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send({"ok": True, "ports": discover_ports()})
             elif path == "/api/recordings":
                 self._send({"ok": True, "recordings": runtime.list_recordings()})
+            elif path == "/api/cameras":
+                self._send({"ok": True, **runtime.list_cameras()})
+            elif path == "/api/camera/frame":
+                frame, info = runtime.camera_frame()
+                if frame is None:
+                    self._send({"ok": True, "frame_ready": False, **(info or {})})
+                else:
+                    self._send_bytes(frame, "image/jpeg")
             elif re.fullmatch(r"/api/recordings/[0-9a-f]{32}", path):
                 self._send({"ok": True, "recording": runtime.get_recording(path.rsplit("/", 1)[-1])})
             elif path == "/favicon.ico":
@@ -1429,6 +1904,18 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/teleop/follow": lambda: runtime.set_teleop_follow(body.get("enabled"), body.get("client_id", "")),
                 "/api/presets/save": lambda: runtime.save_preset(body.get("name", ""), body.get("positions")),
                 "/api/presets/delete": lambda: runtime.delete_preset(body.get("preset_id", "")),
+                "/api/camera/config": lambda: runtime.configure_camera(
+                    body.get("index"), body.get("mirror"), body.get("width"), body.get("height")),
+                "/api/trajectory": lambda: runtime.run_trajectory(
+                    body.get("waypoints"), body.get("client_id", ""), body.get("segment_seconds")),
+                "/api/recordings/rename": lambda: runtime.rename_recording(
+                    body.get("recording_id", ""), body.get("name", "")),
+                "/api/recordings/delete": lambda: runtime.delete_recording(body.get("recording_id", "")),
+                "/api/product/run": lambda: runtime.run_product(
+                    body.get("actions"), body.get("loops", 1), body.get("client_id", "")),
+                "/api/teleop/config": lambda: runtime.set_teleop_config(
+                    body.get("deadband_raw"), body.get("smoothing")),
+                "/api/teleop/record": lambda: runtime.start_follow_recording(body.get("name", "")),
             }
             action = routes.get(path)
             if action is None:

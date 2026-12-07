@@ -306,6 +306,7 @@ function createArmRig() {
   // MuJoCo Z-up -> Three.js Y-up。
   armRoot.rotation.x = -Math.PI / 2;
   const pivots = {};
+  const frames = {};
   const slots = [];
   const baseMeshes = [];
   let parent = armRoot;
@@ -313,6 +314,7 @@ function createArmRig() {
   LINKS.forEach((link) => {
     const bodyFrame = new THREE.Group();
     bodyFrame.name = link.name;
+    frames[link.name] = bodyFrame;
     bodyFrame.position.set(link.pos[0], link.pos[1], link.pos[2]);
     // MuJoCo 四元数顺序为 (w, x, y, z)；Three.js Quaternion.set 为 (x, y, z, w)。
     bodyFrame.quaternion.set(link.quat[1], link.quat[2], link.quat[3], link.quat[0]);
@@ -340,7 +342,7 @@ function createArmRig() {
   });
 
   const rig = {
-    armRoot, pivots, slots, baseMeshes, tcpNode, meshes: [], mode: "solid",
+    armRoot, pivots, frames, slots, baseMeshes, tcpNode, meshes: [], mode: "solid",
     setPose(rad6) {
       JOINT_ORDER.forEach((name, index) => {
         const pivot = pivots[name];
@@ -358,6 +360,288 @@ function createArmRig() {
     },
   };
   return rig;
+}
+
+// ---------------------------------------------------------------- 腕部相机与工位
+
+function buildWristCamera(rig) {
+  const parent = rig.frames.gripper || rig.frames.wrist;
+  if (!parent) return null;
+  const group = new THREE.Group();
+  group.name = "so101-wrist-camera";
+  const bodyMat = new THREE.MeshStandardMaterial({color: "#34404d", roughness: 0.48, metalness: 0.36});
+  const lensMat = new THREE.MeshStandardMaterial({color: "#151a20", roughness: 0.28, metalness: 0.55});
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.024, 0.022), bodyMat);
+  body.position.set(0, -0.018, -0.036);
+  group.add(body);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.012, 16), lensMat);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.set(0, -0.018, -0.050);
+  group.add(lens);
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.018, 0.010), bodyMat);
+  mount.position.set(0, -0.004, -0.030);
+  group.add(mount);
+
+  const frustumGeometry = new THREE.BufferGeometry();
+  const near = 0.012;
+  const far = 0.085;
+  const spread = 0.032;
+  const corners = [
+    [-spread, -spread, far], [spread, -spread, far],
+    [spread, spread, far], [-spread, spread, far],
+  ];
+  const vertices = [];
+  corners.forEach((corner) => {
+    vertices.push(0, 0, near, corner[0], corner[1], corner[2]);
+  });
+  for (let index = 0; index < 4; index += 1) {
+    const a = corners[index];
+    const b = corners[(index + 1) % 4];
+    vertices.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+  }
+  frustumGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(vertices), 3));
+  const frustum = new THREE.LineSegments(
+    frustumGeometry,
+    new THREE.LineBasicMaterial({color: COLORS.ghost, transparent: true, opacity: 0.75}),
+  );
+  frustum.position.set(0, -0.018, -0.050);
+  frustum.name = "so101-wrist-camera-frustum";
+  group.add(frustum);
+  group.visible = true;
+  frustum.visible = true;
+  parent.add(group);
+  return {group, frustum};
+}
+
+function makeWorkcellLabel(text, color) {
+  if (!doc || !doc.createElement) return null;
+  const canvas = doc.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 64;
+  const ctx = canvas.getContext && canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 122, 58);
+  ctx.fillStyle = "#172b38";
+  ctx.font = '700 34px system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 64, 34);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: texture, transparent: true, depthWrite: false}));
+  sprite.scale.set(0.055, 0.0275, 1);
+  return sprite;
+}
+
+function buildWorkcell() {
+  const group = new THREE.Group();
+  group.name = "so101-workcell";
+  const trayMat = new THREE.MeshStandardMaterial({color: "#dfe6ec", roughness: 0.86, metalness: 0.0});
+  const rimMat = new THREE.MeshStandardMaterial({color: "#8fa0ad", roughness: 0.7, metalness: 0.1});
+  const blockMat = new THREE.MeshStandardMaterial({color: "#b8792b", roughness: 0.72, metalness: 0.05});
+  const obstacleMat = new THREE.MeshStandardMaterial({color: "#9aa8b3", roughness: 0.8, metalness: 0.05});
+  const makeTray = (labelText, color) => {
+    const tray = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.11), trayMat);
+    base.position.y = 0.003;
+    base.receiveShadow = true;
+    tray.add(base);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.010, 0.116), rimMat);
+    rim.position.y = 0.006;
+    tray.add(rim);
+    const cut = new THREE.Mesh(new THREE.BoxGeometry(0.100, 0.012, 0.100), trayMat);
+    cut.position.y = 0.009;
+    tray.add(cut);
+    const label = makeWorkcellLabel(labelText, color);
+    if (label) {
+      label.position.set(0, 0.052, -0.042);
+      tray.add(label);
+    }
+    return tray;
+  };
+  const trayA = makeTray("A", "#145c85");
+  const trayB = makeTray("B", "#1b6e49");
+  const block = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), blockMat);
+  block.castShadow = true;
+  const obstacle = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.060, 0.085), obstacleMat);
+  obstacle.castShadow = true;
+  obstacle.receiveShadow = true;
+  group.add(trayA, trayB, block, obstacle);
+  scene.add(group);
+  return {group, trayA, trayB, block, obstacle};
+}
+
+function positionWorkcell() {
+  if (!workcell || !rigs) return;
+  const cfg = state.workcell;
+  const base = rigs.follower.armRoot.position;
+  const tableY = state.baseLiftM;
+  workcell.trayA.position.set(base.x + cfg.ax, tableY, base.z + cfg.az);
+  workcell.trayB.position.set(base.x + cfg.bx, tableY, base.z + cfg.bz);
+  workcell.block.position.set(
+    base.x + cfg.ax + cfg.blockX,
+    tableY + 0.006 + 0.011,
+    base.z + cfg.az + cfg.blockZ,
+  );
+  workcell.obstacle.position.set(
+    base.x + (cfg.ax + cfg.bx) / 2,
+    tableY + Math.max(0.01, cfg.obstacleHeight) / 2,
+    base.z + (cfg.az + cfg.bz) / 2,
+  );
+  workcell.obstacle.scale.y = Math.max(0.01, cfg.obstacleHeight) / 0.060;
+}
+
+function workcellNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function applyWorkcellConfig(cfg) {
+  if (!cfg || typeof cfg !== "object") return;
+  state.workcell = {
+    ax: clampNumber(workcellNumber(cfg.ax, 0.22), 0.10, 0.34),
+    az: clampNumber(workcellNumber(cfg.az, -0.11), -0.18, 0.18),
+    bx: clampNumber(workcellNumber(cfg.bx, 0.22), 0.10, 0.34),
+    bz: clampNumber(workcellNumber(cfg.bz, 0.11), -0.18, 0.18),
+    blockX: clampNumber(workcellNumber(cfg.blockX, 0), -0.03, 0.03),
+    blockZ: clampNumber(workcellNumber(cfg.blockZ, 0), -0.03, 0.03),
+    obstacleHeight: clampNumber(workcellNumber(cfg.obstacleHeight, 0.06), 0.01, 0.18),
+  };
+  positionWorkcell();
+}
+
+function invert3(m) {
+  const a = m[0][0], b = m[0][1], c = m[0][2];
+  const d = m[1][0], e = m[1][1], f = m[1][2];
+  const g = m[2][0], h = m[2][1], i = m[2][2];
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-14) return null;
+  const inv = 1 / det;
+  return [
+    [(e * i - f * h) * inv, (c * h - b * i) * inv, (b * f - c * e) * inv],
+    [(f * g - d * i) * inv, (a * i - c * g) * inv, (c * d - a * f) * inv],
+    [(d * h - e * g) * inv, (b * g - a * h) * inv, (a * e - b * d) * inv],
+  ];
+}
+
+function solveWorkcellIK(worldPoint, seedRaw, limitsJoints) {
+  if (!rigs || !rigs.fk) return {raw: seedRaw.slice(), error: Infinity};
+  const rig = rigs.fk;
+  rig.armRoot.position.copy(rigs.follower.armRoot.position);
+  rig.armRoot.visible = false;
+  const root = rig.armRoot.position;
+  // Three.js world (x, y, z) -> MuJoCo local (x, y, z) with armRoot rotated -90deg about X.
+  const target = new THREE.Vector3(
+    worldPoint.x - root.x,
+    -(worldPoint.z - root.z),
+    worldPoint.y - root.y,
+  );
+  let raw = seedRaw.map((value) => clampNumber(Number(value), 0, 4095));
+  const clampAll = () => raw.map((value, index) => {
+    const limit = softLimitFor(limitsJoints, index);
+    return limit ? clampNumber(value, limit.low, limit.high) : clampNumber(value, 0, 4095);
+  });
+  raw = clampAll();
+  const point = new THREE.Vector3();
+  const probe = new THREE.Vector3();
+  const gain = 0.55;
+  const damping = 1e-4;
+  for (let iteration = 0; iteration < 90; iteration += 1) {
+    rig.setPose(raw.map((value, index) => rawToJointRad(index, value)));
+    rig.tcpWorld(point);
+    const error = new THREE.Vector3().subVectors(target, point);
+    if (error.length() < 0.0008) break;
+    const jacobian = [[], [], []];
+    for (let joint = 0; joint < 4; joint += 1) {
+      const original = raw[joint];
+      const nudged = raw.slice();
+      nudged[joint] = clampNumber(original + 8, 0, 4095);
+      rig.setPose(nudged.map((value, index) => rawToJointRad(index, value)));
+      rig.tcpWorld(probe);
+      const delta = nudged[joint] - original;
+      jacobian[0].push((probe.x - point.x) / delta);
+      jacobian[1].push((probe.y - point.y) / delta);
+      jacobian[2].push((probe.z - point.z) / delta);
+    }
+    const jjt = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let row = 0; row < 3; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        let sum = row === col ? damping * damping : 0;
+        for (let k = 0; k < 4; k += 1) sum += jacobian[row][k] * jacobian[col][k];
+        jjt[row][col] = sum;
+      }
+    }
+    const inverse = invert3(jjt);
+    if (!inverse) break;
+    const e = [error.x, error.y, error.z];
+    const w = [0, 0, 0];
+    for (let row = 0; row < 3; row += 1) {
+      w[row] = inverse[row][0] * e[0] + inverse[row][1] * e[1] + inverse[row][2] * e[2];
+    }
+    for (let joint = 0; joint < 4; joint += 1) {
+      const dq = jacobian[0][joint] * w[0] + jacobian[1][joint] * w[1] + jacobian[2][joint] * w[2];
+      raw[joint] += clampNumber(dq * gain, -90, 90);
+    }
+    raw = clampAll();
+  }
+  rig.setPose(raw.map((value, index) => rawToJointRad(index, value)));
+  rig.tcpWorld(point);
+  return {raw: raw.map((value) => Math.round(value)), error: point.distanceTo(target)};
+}
+
+function buildWorkcellWaypoints(cfg, limitsJoints) {
+  if (!rigs) return {waypoints: [], reached: [], maxErrorMm: null};
+  applyWorkcellConfig(cfg);
+  const base = rigs.follower.armRoot.position;
+  const tableY = state.baseLiftM;
+  const settings = state.workcell;
+  const stationA = {x: base.x + settings.ax, z: base.z + settings.az};
+  const stationB = {x: base.x + settings.bx, z: base.z + settings.bz};
+  const blockY = tableY + 0.006 + 0.011;
+  const above = Math.max(0.10, 0.07 + settings.obstacleHeight);
+  const transfer = {
+    x: (stationA.x + stationB.x) / 2,
+    y: tableY + above,
+    z: (stationA.z + stationB.z) / 2,
+  };
+  const gripOpen = 2500;
+  const gripClose = 1850;
+  const moveRaw = [
+    {x: stationA.x, y: tableY + 0.085, z: stationA.z, grip: gripOpen, phase: "pick"},
+    {x: stationA.x, y: blockY, z: stationA.z, grip: gripOpen, phase: "pick"},
+    {x: stationA.x, y: blockY, z: stationA.z, grip: gripClose, phase: "pick"},
+    {x: stationA.x, y: tableY + 0.120, z: stationA.z, grip: gripClose, phase: "transfer"},
+    {x: transfer.x, y: transfer.y, z: transfer.z, grip: gripClose, phase: "transfer"},
+    {x: stationB.x, y: tableY + 0.100, z: stationB.z, grip: gripClose, phase: "place"},
+    {x: stationB.x, y: blockY, z: stationB.z, grip: gripClose, phase: "place"},
+    {x: stationB.x, y: blockY, z: stationB.z, grip: gripOpen, phase: "place"},
+    {x: stationB.x, y: tableY + 0.085, z: stationB.z, grip: gripOpen, phase: "place"},
+  ];
+  const move = [];
+  moveRaw.forEach((point) => {
+    const last = move[move.length - 1];
+    if (last && last.grip === point.grip &&
+        Math.hypot(point.x - last.x, point.y - last.y, point.z - last.z) < 0.004) return;
+    move.push(point);
+  });
+  let seed = (state.liveRaw || STANDBY_RAW).slice();
+  const waypoints = [];
+  const reached = [];
+  let maxError = 0;
+  move.forEach((point) => {
+    const result = solveWorkcellIK(point, seed, limitsJoints);
+    const raw = result.raw.slice();
+    raw[5] = point.grip;
+    waypoints.push(raw);
+    reached.push(result.error < 0.035);
+    maxError = Math.max(maxError, result.error);
+    seed = raw;
+  });
+  return {waypoints, reached, maxErrorMm: Number.isFinite(maxError) ? Math.round(maxError * 1000) : null};
 }
 
 let materials = null;
@@ -418,6 +702,9 @@ const state = {
   tcpMm: null,
   previewActive: false,
   viewName: "iso",
+  wristCameraVisible: true,
+  wristFrustumVisible: true,
+  workcell: {ax: 0.22, az: -0.11, bx: 0.22, bz: 0.11, blockX: 0, blockZ: 0, obstacleHeight: 0.06},
 };
 
 let renderer = null;
@@ -428,6 +715,8 @@ let rigs = null;
 let singlePadGroup = null;
 let dualStageGroup = null;
 let previewLine = null;
+let wristCamera = null;
+let workcell = null;
 let previewRaf = 0;
 let previewRestoreGhost = null;
 let rafId = 0;
@@ -531,6 +820,7 @@ function refreshSourceModes() {
   if (state.ghostRaw && state.ghostVisible) rigs.ghost.setMode("ghost");
   else rigs.ghost.setMode("hidden");
   if (prevSideBySide !== sideBySideActive) applyView(state.viewName);
+  positionWorkcell();
   refreshTcpReadout();
 }
 
@@ -580,6 +870,7 @@ function settleBaseOnTable() {
   state.baseLiftM = -box.min.y;
   rigs.list.forEach((rig) => { rig.armRoot.position.y = state.baseLiftM; });
   rigs.fk.armRoot.position.y = state.baseLiftM;
+  positionWorkcell();
   refreshTcpReadout();
 }
 
@@ -785,6 +1076,9 @@ function initScene() {
   rigs.follower.setMode("hidden");
   rigs.leader.setMode("hidden");
   rigs.ghost.setMode("hidden");
+  wristCamera = buildWristCamera(rigs.follower);
+  workcell = buildWorkcell();
+  positionWorkcell();
 
   attachGeometries();
   resizeRenderer();
@@ -924,6 +1218,26 @@ const api = {
   setCameraView(viewName) {
     applyView(viewName);
   },
+  setWristCameraVisible(visible) {
+    state.wristCameraVisible = !!visible;
+    if (wristCamera) wristCamera.group.visible = state.wristCameraVisible;
+  },
+  setWristFrustumVisible(visible) {
+    state.wristFrustumVisible = !!visible;
+    if (wristCamera) wristCamera.frustum.visible = state.wristFrustumVisible;
+  },
+  setWorkcellConfig(config) {
+    applyWorkcellConfig(config);
+    return {ok: true, workcell: Object.assign({}, state.workcell)};
+  },
+  buildWorkcellWaypoints(config, limitsJoints) {
+    if (Array.isArray(limitsJoints)) state.limitsJoints = limitsJoints;
+    return buildWorkcellWaypoints(config, state.limitsJoints);
+  },
+  getWorkcellState() {
+    return {ok: !!workcell, workcell: Object.assign({}, state.workcell),
+            wristCameraVisible: state.wristCameraVisible, wristFrustumVisible: state.wristFrustumVisible};
+  },
   playPreviewFrames(frames, limitsJoints, onProgress, onDone) {
     const normalized = normalizeFrames(frames);
     if (!normalized.length) {
@@ -1003,6 +1317,10 @@ const api = {
       followerVisible: rigs ? rigs.follower.armRoot.visible !== false : false,
       viewName: state.viewName,
       previewActive: state.previewActive,
+      wristCameraVisible: state.wristCameraVisible,
+      wristFrustumVisible: state.wristFrustumVisible,
+      workcell: Object.assign({}, state.workcell),
+      workcellBuilt: !!workcell,
       meshErrors: state.meshErrors.slice(),
       baseLiftMm: state.baseLiftM * 1000,
     };

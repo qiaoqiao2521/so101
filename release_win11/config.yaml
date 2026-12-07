@@ -35,6 +35,10 @@ motion:
   heartbeat_timeout_s: 1.0
   feedback_timeout_s: 0.6
   max_tracking_error_deg: 8
+  # 仅作用于 12V 从臂跟随：死区 raw 与一阶平滑（0 表示不启用）。
+  # 7.4V 主臂始终只读，不会被写入，也不经过这两个滤波。
+  follow_deadband_raw: 0
+  follow_smoothing: 0.0
   # 运动前提供已确认的软件限位（按编码器 raw，不是角度）；不要猜测。
   # 无校准文件时可填写六关节映射，例如 shoulder_pan: [已确认下限, 已确认上限]。
   # 只读快照中的 0..4095 EEPROM 全量范围不自动视为机械结构安全范围。

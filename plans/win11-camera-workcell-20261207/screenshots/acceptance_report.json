@@ -1,0 +1,143 @@
+{
+  "environment": "Headless Chromium + SwiftShader WebGL + in-process emulated STS bus",
+  "stages": {},
+  "checks": [
+    "desktop 1440x900 single screen, zero page scroll, six right tabs",
+    "camera tab stays on a readable browser fallback without OpenCV or exceptions",
+    "workcell A/B meshes, wrist camera and offline ghost preview render",
+    "explicit arm + soft limits gate a validated workcell trajectory through the safe queue",
+    "Esc/one-click emergency release still latches and zeroes all six torques",
+    "no page exception, no external request and no console error"
+  ],
+  "screenshots": [
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-camera-workcell-20261207/screenshots/01_camera_tab.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 285116
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-camera-workcell-20261207/screenshots/02_workcell_preview.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 305179
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-camera-workcell-20261207/screenshots/03_armed_workcell_trajectory.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 311628
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-camera-workcell-20261207/screenshots/04_estop_latched.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 311068
+    }
+  ],
+  "layout": {
+    "innerWidth": 1440,
+    "innerHeight": 900,
+    "docScrollHeight": 900,
+    "bodyScrollHeight": 900,
+    "viewerBottom": 677.921875,
+    "viewerHeight": 496.484375,
+    "rightBottom": 890,
+    "tabButtons": 6
+  },
+  "viewer_initial": {
+    "ready": true,
+    "webgl": true,
+    "meshesLoaded": 13,
+    "meshesTotal": 13,
+    "framesRendered": 55,
+    "liveRaw": null,
+    "ghostRaw": null,
+    "tcpMm": {
+      "x": 391.36209014486764,
+      "y": 228.86866967953125,
+      "z": 0.011349308754293741
+    },
+    "leaderRaw": null,
+    "ghostVisible": false,
+    "standbyActive": true,
+    "sourceMode": "auto",
+    "layoutMode": "side_by_side",
+    "sideBySideActive": true,
+    "leaderBaseOffsetM": {
+      "x": 0,
+      "y": 0.00239999999999972,
+      "z": 0.24
+    },
+    "followerBaseOffsetM": {
+      "x": 0,
+      "y": 0.00239999999999972,
+      "z": -0.24
+    },
+    "ghostBaseOffsetM": {
+      "x": 0,
+      "y": 0.00239999999999972,
+      "z": -0.24
+    },
+    "leaderVisible": true,
+    "followerVisible": true,
+    "viewName": "iso",
+    "previewActive": false,
+    "wristCameraVisible": true,
+    "wristFrustumVisible": true,
+    "workcell": {
+      "ax": 0.22,
+      "az": -0.11,
+      "bx": 0.22,
+      "bz": 0.11,
+      "blockX": 0,
+      "blockZ": 0,
+      "obstacleHeight": 0.06
+    },
+    "workcellBuilt": true,
+    "meshErrors": [],
+    "baseLiftMm": 2.39999999999972
+  },
+  "camera_tab": {
+    "cameraHidden": false,
+    "placeholder": "未接入真实腕部相机。请选择 USB 设备并点击“开启预览”；无相机时不影响机械臂安全控制。",
+    "status": "尚未开启摄像头。浏览器采集不会写入串口，也不会影响动作使能。",
+    "mode": "浏览器采集"
+  },
+  "camera_fallback": {
+    "status": "摄像头未开启：Permission denied",
+    "placeholder": "无法打开摄像头：Permission denied。请检查设备占用与浏览器权限；不影响机械臂控制。",
+    "shotDisabled": true
+  },
+  "workcell": {
+    "status": "工位轨迹预览 · 3 / 9 段（不写串口）",
+    "debug": {
+      "ax": 0.23,
+      "az": -0.1,
+      "bx": 0.23,
+      "bz": 0.1,
+      "blockX": 0,
+      "blockZ": 0,
+      "obstacleHeight": 0.07
+    },
+    "workcellBuilt": true,
+    "wristCameraVisible": true,
+    "tabVisible": true
+  },
+  "trajectory_goal_writes": {
+    "before": 1,
+    "after": 44
+  },
+  "torques_after_estop": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "external_requests": [],
+  "ok": true
+}

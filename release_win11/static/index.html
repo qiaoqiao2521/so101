@@ -86,6 +86,8 @@
           <button id="tabSerialBtn" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panelSerial">串口与双臂</button>
           <button id="tabControlBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelControl">滑块与预设</button>
           <button id="tabRecordBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelRecord">录制与回放</button>
+          <button id="tabCameraBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelCamera">腕部相机</button>
+          <button id="tabWorkcellBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelWorkcell">工位工单</button>
           <button id="tabLogBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelLog">操作日志</button>
         </div>
 
@@ -116,6 +118,16 @@
             </div>
             <label class="confirm-label"><input id="teleopFollowToggle" type="checkbox" disabled>同步驱动 12V 从臂安全跟随</label>
             <p id="teleopStatusNotice" class="small muted" aria-live="polite">请先挂载 7.4V 只读主臂，并明确使能 12V 从臂。</p>
+            <div class="follow-config">
+              <label for="followDeadbandInput">跟随死区 raw<input id="followDeadbandInput" type="number" min="0" max="100" step="1" value="0" autocomplete="off"></label>
+              <label for="followSmoothingInput">平滑滤波 0-0.95<input id="followSmoothingInput" type="number" min="0" max="0.95" step="0.05" value="0" autocomplete="off"></label>
+              <button id="followConfigBtn" type="button" class="secondary">应用跟随参数</button>
+            </div>
+            <div class="follow-config">
+              <label class="confirm-label"><input id="followRecordToggle" type="checkbox" disabled>主从边跟边录</label>
+              <label for="followRecordName">跟随动作名称<input id="followRecordName" type="text" maxlength="80" placeholder="例如：跟随取放" autocomplete="off" disabled></label>
+            </div>
+            <p id="followRecordStatus" class="small muted" aria-live="polite">开启安全跟随后可一键边跟边录；停止跟随时自动保存为可回放动作。</p>
             <p class="small muted safety-line">顶部按钮与 Esc 只发送软件卸力请求；USB 或供电故障时可能无法送达，现场仍须能直接断电。无力矩时请支撑机械臂。</p>
             <footer class="safety-footer">
               <strong>硬件安全与物理断电</strong>
@@ -188,12 +200,78 @@
               <button id="resumeBtn" type="button" disabled>继续回放</button>
               <button id="stopBtn" type="button" class="secondary" disabled>停止并卸力</button>
             </div>
+            <div class="record-row">
+              <label for="recordingNameInput">重命名已选动作<input id="recordingNameInput" type="text" maxlength="80" placeholder="输入新名称" autocomplete="off"></label>
+              <button id="renameRecordingBtn" type="button" class="secondary" disabled>重命名</button>
+              <button id="deleteRecordingBtn" type="button" class="secondary" disabled>删除动作</button>
+            </div>
             <p id="playbackStatus" class="small muted" aria-live="polite">没有待执行动作。不会自动加载或播放历史轨迹。</p>
             <div class="section-divider"></div>
             <div class="record-row">
               <button id="previewRecordingBtn" type="button" class="secondary" disabled>3D 轨迹预览</button>
               <button id="stopPreviewBtn" type="button" class="secondary" disabled>停止预览</button>
               <span id="previewStatus" class="small muted" aria-live="polite">离线预览只在网页 3D 视口里回放，不写串口、不驱动机械臂。</span>
+            </div>
+          </section>
+
+          <section id="panelCamera" class="panel tab-panel" aria-labelledby="cameraTitle" role="tabpanel" hidden>
+            <div class="panel-title"><div><p class="eyebrow">腕部视觉</p><h2 id="cameraTitle">真实 USB 腕部相机</h2></div><span id="cameraModeBadge" class="badge">浏览器采集</span></div>
+            <p class="muted">优先使用 Chrome/Edge 原生摄像头采集，127.0.0.1 本机免密环境无需 Python 摄像头库。未接入真实相机时仅显示占位提示，不会报错或阻塞机械臂控制。</p>
+            <div class="camera-layout">
+              <div class="camera-stage">
+                <video id="cameraVideo" class="camera-video" playsinline muted autoplay></video>
+                <img id="cameraShot" class="camera-video" alt="单帧抓拍" hidden>
+                <div id="cameraPlaceholder" class="camera-placeholder">未接入真实腕部相机。请选择 USB 设备并点击“开启预览”；无相机时不影响机械臂安全控制。</div>
+              </div>
+              <div class="camera-controls">
+                <label for="cameraDeviceSelect">USB 摄像头<select id="cameraDeviceSelect"><option value="">浏览器默认</option></select></label>
+                <div class="button-row">
+                  <button id="cameraRefreshBtn" type="button" class="secondary small-button">刷新设备</button>
+                  <button id="cameraStartBtn" type="button" class="small-button">开启预览</button>
+                  <button id="cameraStopBtn" type="button" class="secondary small-button" disabled>停止预览</button>
+                </div>
+                <label class="toolbar-check"><input id="cameraMirrorToggle" type="checkbox" checked>画面镜像</label>
+                <button id="cameraShotBtn" type="button" class="secondary small-button" disabled>单帧抓拍</button>
+                <div class="section-divider"></div>
+                <label class="toolbar-check"><input id="wristCamToggle" type="checkbox" checked>显示 3D 腕部相机</label>
+                <label class="toolbar-check"><input id="wristFrustumToggle" type="checkbox" checked>显示相机视锥</label>
+              </div>
+            </div>
+            <p id="cameraStatus" class="small muted" aria-live="polite">尚未开启摄像头。浏览器采集不会写入串口，也不会影响动作使能。</p>
+          </section>
+
+          <section id="panelWorkcell" class="panel tab-panel" aria-labelledby="workcellTitle" role="tabpanel" hidden>
+            <div class="panel-title"><div><p class="eyebrow">工位抓放</p><h2 id="workcellTitle">工位 A/B 与多动作工单</h2></div><span class="badge">纯 Three.js 离线规划</span></div>
+            <p class="muted">托盘、物块与障碍物只存在于本地 3D 预览。抓放轨迹为轻量逆解近似，执行必须已使能且软限位就绪，并复用现有安全轨迹队列。</p>
+            <div class="workcell-grid">
+              <label for="stationAX">工位 A X (m)<input id="stationAX" type="number" min="0.10" max="0.34" step="0.01" value="0.22"></label>
+              <label for="stationAZ">工位 A Z (m)<input id="stationAZ" type="number" min="-0.18" max="0.18" step="0.01" value="-0.11"></label>
+              <label for="stationBX">工位 B X (m)<input id="stationBX" type="number" min="0.10" max="0.34" step="0.01" value="0.22"></label>
+              <label for="stationBZ">工位 B Z (m)<input id="stationBZ" type="number" min="-0.18" max="0.18" step="0.01" value="0.11"></label>
+              <label for="blockOffsetX">物块偏移 X (m)<input id="blockOffsetX" type="number" min="-0.03" max="0.03" step="0.005" value="0"></label>
+              <label for="blockOffsetZ">物块偏移 Z (m)<input id="blockOffsetZ" type="number" min="-0.03" max="0.03" step="0.005" value="0"></label>
+              <label for="obstacleHeight">障碍物高度 (m)<input id="obstacleHeight" type="number" min="0.01" max="0.18" step="0.01" value="0.06"></label>
+            </div>
+            <div class="button-row">
+              <button id="workcellPreviewBtn" type="button" class="secondary">生成并预览抓放</button>
+              <button id="workcellRunBtn" type="button" disabled>执行抓放轨迹</button>
+              <label class="confirm-label"><input id="workcellConfirm" type="checkbox">已确认工位坐标、障碍物与现场活动空间</label>
+            </div>
+            <p id="workcellStatus" class="small muted" aria-live="polite">尚未生成轨迹。预览只更新 3D 虚影，不写串口。</p>
+            <div class="control-block">
+              <h3>多动作串联工单</h3>
+              <div class="product-builder">
+                <label for="productActionType">动作类型<select id="productActionType"><option value="recording">已保存动作</option><option value="preset">预设点位</option></select></label>
+                <label for="productActionSelect">动作<select id="productActionSelect"><option value="">尚无动作</option></select></label>
+                <button id="productAddBtn" type="button" class="secondary small-button">加入工单</button>
+                <label for="productLoops">循环次数<input id="productLoops" type="number" min="1" max="20" step="1" value="1"></label>
+              </div>
+              <ol id="productActionList" class="product-list"><li class="muted">工单为空。可串联已保存动作和预设点位。</li></ol>
+              <div class="button-row">
+                <button id="productRunBtn" type="button" disabled>执行工单</button>
+                <button id="productStopBtn" type="button" class="secondary" disabled>停止工单并卸力</button>
+              </div>
+              <p id="productStatus" class="small muted" aria-live="polite">尚未执行工单。完成后在此显示本回合耗时、动作段数、最大追踪误差与软限位接触。</p>
             </div>
           </section>
 

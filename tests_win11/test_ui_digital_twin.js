@@ -68,6 +68,17 @@ function environment() {
       setLayoutMode(mode) { viewerCalls.push({name: 'setLayoutMode', mode}); },
       setGhostVisible(visible) { viewerCalls.push({name: 'setGhostVisible', visible}); },
       setCameraView(view) { viewerCalls.push({name: 'setCameraView', view}); },
+      setWristCameraVisible(visible) { viewerCalls.push({name: 'setWristCameraVisible', visible}); },
+      setWristFrustumVisible(visible) { viewerCalls.push({name: 'setWristFrustumVisible', visible}); },
+      setWorkcellConfig(config) { viewerCalls.push({name: 'setWorkcellConfig', config}); return {ok: true}; },
+      buildWorkcellWaypoints(config, limits) {
+        viewerCalls.push({name: 'buildWorkcellWaypoints', config, limits});
+        return {waypoints: [
+          [2048, 2048, 2048, 2048, 2048, 2500],
+          [2100, 2200, 1900, 2048, 2048, 1850],
+          [2048, 2300, 1800, 2100, 2048, 2500],
+        ], reached: [true, true, true], maxErrorMm: 6};
+      },
       playPreviewFrames(frames, limits, onProgress, onDone) {
         viewerCalls.push({name: 'playPreviewFrames', frames, limits});
         previewHandle = {onProgress, onDone};
@@ -89,8 +100,11 @@ function environment() {
   const data = {
     connected:false, armed:false, estop_latched:false, mode:'disconnected', busy:false, error:'', port:'', motors:[],
     limits:{ready:false, reason:'没有已确认的软件限位', joints:[]}, motion_ready:false, motion_block_reason:'没有已确认的软件限位',
-    recording:{active:false, samples:0}, playback:{active:false, paused:false, index:0, total:0},
-    settings:{max_velocity_deg_s:15, max_acceleration_deg_s2:30, soft_start_s:3},
+    recording:{active:false, samples:0, follow:false}, playback:{active:false, paused:false, index:0, total:0},
+    settings:{max_velocity_deg_s:15, max_acceleration_deg_s2:30, soft_start_s:3,
+      follow_deadband_raw:0, follow_smoothing:0},
+    camera:{mode:'browser_webrtc_ready', opencv:false, devices:[], active_index:null, mirror:true},
+    product:{active:false, summary:null, actions:[], loops:1, segments:0, remaining:0, max_tracking_error_deg:0},
     last_unload_verified:null, last_unload_error:'', feedback_age_s:0,
     leader:{connected:false, read_only:true, port:'', error:'', motors:[], feedback_age_s:null},
     teleop:{follow_enabled:false, ready:false, block_reason:'请先挂载 7.4V 只读主臂并使能 12V 从臂', offset_raw:null, clamped_joints:[]},
@@ -132,6 +146,9 @@ function environment() {
         payload = {ok:true, ports:[{device:'COM17', description:'in-memory fixture'}, {device:'COM18', description:'leader fixture'}]};
       } else if (url === '/api/recordings') {
         payload = {ok:true, recordings: recordings.map(r => ({id:r.id, name:r.name, samples:r.samples}))};
+      } else if (url === '/api/cameras') {
+        payload = {ok:true, mode:'browser_webrtc_ready', devices:[], opencv:false,
+          active_index:null, mirror:true, browser_fallback:true};
       } else if (url.indexOf('/api/recordings/') === 0) {
         const id = decodeURIComponent(url.slice('/api/recordings/'.length));
         const record = recordings.find(r => r.id === id);
@@ -165,6 +182,45 @@ function environment() {
       } else if (url === '/api/teleop/follow') {
         if (body.enabled) { assert(data.leader.connected); assert(data.armed); assert(data.teleop.ready); assert(!data.estop_latched); }
         data.teleop.follow_enabled = !!body.enabled;
+      } else if (url === '/api/teleop/config') {
+        assert.equal(typeof body.deadband_raw, 'number');
+        assert.equal(typeof body.smoothing, 'number');
+        data.settings.follow_deadband_raw = body.deadband_raw;
+        data.settings.follow_smoothing = body.smoothing;
+        result = {deadband_raw: body.deadband_raw, smoothing: body.smoothing};
+      } else if (url === '/api/teleop/record') {
+        assert(data.teleop.follow_enabled);
+        data.recording = {active:true, name:body.name, samples:3, follow:true};
+        result = {recording_id:'d'.repeat(32), name:body.name, samples:3};
+      } else if (url === '/api/camera/config') {
+        assert.equal(typeof body.mirror, 'boolean');
+        data.camera = {...data.camera, active_index: body.index, mirror: body.mirror};
+      } else if (url === '/api/trajectory') {
+        assert(data.armed);
+        assert(Array.isArray(body.waypoints));
+        assert(body.waypoints.length >= 2);
+        data.playback = {active:true, paused:false, index:0, total:body.waypoints.length, kind:'trajectory'};
+        data.busy = true;
+        result = {waypoints: body.waypoints.length};
+      } else if (url === '/api/product/run') {
+        assert(data.armed);
+        assert(Array.isArray(body.actions) && body.actions.length);
+        assert(body.loops >= 1);
+        data.product = {active:true, summary:null, actions:body.actions, loops:body.loops,
+          segments:body.actions.length * body.loops, remaining:1, max_tracking_error_deg:0.4};
+        data.playback = {active:true, paused:false, index:0, total:body.actions.length, kind:'product'};
+        data.busy = true;
+        result = {segments: body.actions.length * body.loops};
+      } else if (url === '/api/recordings/rename') {
+        const record = recordings.find(r => r.id === body.recording_id);
+        assert(record, 'rename target missing');
+        record.name = body.name;
+        result = {recording_id: body.recording_id, name: body.name};
+      } else if (url === '/api/recordings/delete') {
+        const index = recordings.findIndex(r => r.id === body.recording_id);
+        assert(index >= 0, 'delete target missing');
+        recordings.splice(index, 1);
+        result = {deleted: body.recording_id};
       } else if (url === '/api/presets/save') {
         assert.equal(typeof body.name, 'string'); assert(body.name);
         assert.equal(body.positions.length, 6);
@@ -475,6 +531,141 @@ function environment() {
   assert(e.lastViewer('stopPreview'), 'stopPreview not called');
   assert.equal(e.posts('/api/play').length, playBefore, '停止预览同样不得触发真机回放');
   tests.push('offline 3D trajectory preview fetches frames on click and never posts /api/play');
+
+  // ---- 8b. 腕部相机：浏览器回退占位、镜像本地化、零串口写入 ----
+  await e.click('tabCameraBtn');
+  assert.equal(e.el('panelCamera').hidden, false);
+  assert.equal(e.el('panelWorkcell').hidden, true);
+  await e.click('cameraRefreshBtn');
+  assert.equal(e.gets('/api/cameras').length, 1);
+  assert(e.el('cameraPlaceholder').textContent.includes('不支持'));
+  assert(e.el('cameraModeBadge').textContent.includes('浏览器'));
+  await e.click('cameraStartBtn');
+  assert(e.el('cameraPlaceholder').textContent.includes('不支持'));
+  assert.equal(e.posts('/api/camera/config').length, 0, '浏览器回退路径不得额外写配置');
+  e.el('cameraMirrorToggle').checked = false;
+  await e.el('cameraMirrorToggle').emit('change');
+  await flush();
+  assert.equal(e.posts('/api/camera/config').length, 0, '镜像开关不得产生串口或配置写入');
+  assert.equal(e.el('cameraStopBtn').disabled, true);
+  assert.equal(e.el('cameraShotBtn').disabled, true);
+  tests.push('camera tab falls back to a clear placeholder without OpenCV, never posts config in browser mode and keeps capture gated');
+
+  // ---- 8c. 工位 A/B：3D 预览免费，执行需要使能+确认+软限位 ----
+  await e.click('tabWorkcellBtn');
+  assert.equal(e.el('panelWorkcell').hidden, false);
+  e.el('stationAX').value = '0.24';
+  await e.el('stationAX').emit('change');
+  const wcCall = e.lastViewer('setWorkcellConfig');
+  assert(wcCall, 'workcell config not forwarded to viewer');
+  assert.equal(wcCall.config.ax, 0.24);
+  await e.click('workcellPreviewBtn');
+  const wcPreview = e.lastViewer('playPreviewFrames');
+  assert(wcPreview && wcPreview.frames.length === 3, 'workcell preview must render keyframes');
+  assert(e.el('workcellStatus').textContent.includes('pick'));
+  assert.equal(e.posts('/api/trajectory').length, 0, '离线预览不得下发轨迹');
+  e.previewHandle.onDone();
+  await flush();
+  assert(e.el('workcellStatus').textContent.includes('预览结束'));
+  assert(e.el('workcellRunBtn').disabled, '未使能时不得执行抓放');
+  await e.checkArm();
+  await e.click('armBtn');
+  assert.equal(e.el('workcellConfirm').disabled, false);
+  e.el('workcellConfirm').checked = true;
+  await e.el('workcellConfirm').emit('change');
+  await flush();
+  assert(!e.el('workcellRunBtn').disabled);
+  await e.click('workcellRunBtn');
+  const trajectoryCall = e.posts('/api/trajectory')[0];
+  assert(trajectoryCall, 'workcell execution must post a trajectory');
+  assert.equal(trajectoryCall.body.waypoints.length, 3);
+  assert.equal(trajectoryCall.body.segment_seconds.length, 2);
+  tests.push('workcell A/B previews offline and only posts a validated trajectory after explicit arm and confirmation');
+
+  // ---- 8d. 工单编排：多动作串联、循环次数与本回合统计 ----
+  e.data.busy = false;
+  await e.poll();
+  e.el('productActionType').value = 'recording';
+  await e.el('productActionType').emit('change');
+  const recordingOption = e.el('productActionSelect').options.find(option => option.value);
+  assert(recordingOption, 'recording option missing');
+  e.el('productActionSelect').value = recordingOption.value;
+  await e.click('productAddBtn');
+  e.el('productActionType').value = 'preset';
+  await e.el('productActionType').emit('change');
+  e.el('productActionSelect').value = 'builtin_center';
+  await e.click('productAddBtn');
+  e.el('productLoops').value = '2';
+  assert.equal(e.el('productActionList').children.length, 2);
+  await e.click('productRunBtn');
+  const productCall = e.posts('/api/product/run')[0];
+  assert(productCall, 'product order must post /api/product/run');
+  assert.equal(productCall.body.loops, 2);
+  assert.deepEqual(productCall.body.actions.map(a => a.type), ['recording', 'preset']);
+  e.data.busy = false;
+  e.data.playback = {active:false, paused:false, index:0, total:0};
+  e.data.product = {active:false, actions: productCall.body.actions, loops:2, segments:4, remaining:0,
+    max_tracking_error_deg:0.6, summary:{duration_s:8.4, segments:4, max_tracking_error_deg:0.6,
+      soft_limit_hit:false, loops:2, action_count:2, aborted:false}};
+  await e.poll();
+  assert(e.el('productStatus').textContent.includes('本回合统计'));
+  assert(e.el('productStatus').textContent.includes('动作段数 4'));
+  assert(e.el('productStatus').textContent.includes('触及软限位 否'));
+  tests.push('product order chains recordings and presets with loop count and renders one concise round summary');
+
+  // ---- 8e. 跟随死区/平滑与边跟边录 ----
+  if (!e.data.armed) {
+    await e.checkArm();
+    await e.click('armBtn');
+  }
+  e.el('teleopFollowToggle').checked = true;
+  await e.el('teleopFollowToggle').emit('change');
+  await flush();
+  assert.equal(e.data.teleop.follow_enabled, true);
+  e.el('followDeadbandInput').value = '12';
+  e.el('followSmoothingInput').value = '0.25';
+  await e.click('followConfigBtn');
+  const followConfigCall = e.posts('/api/teleop/config')[0];
+  assert(followConfigCall, 'follow config POST missing');
+  assert.equal(followConfigCall.body.deadband_raw, 12);
+  assert.equal(followConfigCall.body.smoothing, 0.25);
+  assert.equal(e.data.settings.follow_deadband_raw, 12);
+  assert.equal(e.el('followRecordToggle').disabled, false);
+  e.el('followRecordName').value = '跟随工单';
+  e.el('followRecordToggle').checked = true;
+  await e.el('followRecordToggle').emit('change');
+  await flush();
+  const followRecordCall = e.posts('/api/teleop/record')[0];
+  assert(followRecordCall, 'follow recording POST missing');
+  assert.equal(followRecordCall.body.name, '跟随工单');
+  assert.equal(e.data.recording.follow, true);
+  assert(e.el('followRecordStatus').textContent.includes('边跟边录中'));
+  e.el('followRecordToggle').checked = false;
+  await e.el('followRecordToggle').emit('change');
+  await flush();
+  assert(e.posts('/api/record/stop').length >= 1, 'stopping follow recording must save');
+  tests.push('follow deadband/smoothing are configurable and follow-and-record starts and saves without any leader write');
+
+  // ---- 8f. 录制重命名与删除 ----
+  await e.poll();
+  e.el('recordingSelect').value = 'b'.repeat(32);
+  await e.el('recordingSelect').emit('change');
+  await flush();
+  e.el('recordingNameInput').value = '重命名后的动作';
+  await e.click('renameRecordingBtn');
+  const renameCall = e.posts('/api/recordings/rename')[0];
+  assert(renameCall, 'rename POST missing');
+  assert.equal(renameCall.body.recording_id, 'b'.repeat(32));
+  assert.equal(renameCall.body.name, '重命名后的动作');
+  const renamed = e.calls.filter(x => x.url === '/api/recordings' && x.init.method === 'GET');
+  assert(renamed.length >= 2, 'rename must refresh the recording list');
+  e.el('recordingSelect').value = 'b'.repeat(32);
+  await e.el('recordingSelect').emit('change');
+  await e.click('deleteRecordingBtn');
+  const deleteCall = e.posts('/api/recordings/delete')[0];
+  assert(deleteCall, 'delete POST missing');
+  assert.equal(deleteCall.body.recording_id, 'b'.repeat(32));
+  tests.push('recording rename and delete are exposed in the UI and refresh the list');
 
   // ---- 9. 静态红线：零外网、零渐变、零 Emoji、零内联脚本与样式 ----
   const html = fs.readFileSync(root + '/static/index.html', 'utf8');
