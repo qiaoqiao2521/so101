@@ -11,6 +11,7 @@ const clone = x => structuredClone(x);
 const plain = x => JSON.parse(JSON.stringify(x));
 const flush = async () => { for (let n = 0; n < 12; n++) await new Promise(setImmediate); };
 const LAYOUT_KEY = 'so101_win11_workcell_layout_v1';
+const CAMERA_STORAGE_KEY = 'so101_win11_cameras_v1';
 
 class Element {
   constructor(doc, tag = 'div', attrs = {}) {
@@ -80,11 +81,22 @@ const DEFAULT_PORTS = [
 function environment(options = {}) {
   const storage = options.storage || makeStorage();
   const mediaCalls = [];
+  const mediaRequests = [];
+  const canvasOps = [];
+  const downloads = [];
   const navigatorMock = options.media === false ? undefined : {
     mediaDevices: {
-      async enumerateDevices() { mediaCalls.push('enumerateDevices'); return options.devices || []; },
-      async getUserMedia() {
+      async enumerateDevices() {
+        mediaCalls.push('enumerateDevices');
+        mediaRequests.push({method: 'enumerateDevices'});
+        return options.devices || [];
+      },
+      async getUserMedia(constraints) {
         mediaCalls.push('getUserMedia');
+        mediaRequests.push({method: 'getUserMedia', constraints: constraints ? clone(constraints) : constraints});
+        if (typeof options.getUserMedia === 'function') {
+          return await options.getUserMedia(constraints);
+        }
         const error = new Error('Requested device not found');
         error.name = 'NotFoundError';
         throw error;
@@ -94,7 +106,40 @@ function environment(options = {}) {
 
   const doc = {
     nodes: [], listeners: {}, hidden: false, focused: true,
-    createElement(tag) { return new Element(this, tag); },
+    get body() { return options.mockCanvas ? (this.nodes.find(x => x.tagName === 'body') || null) : undefined; },
+    createElement(tag) {
+      const node = new Element(this, tag);
+      if (options.mockCanvas) {
+        if (tag === 'canvas') {
+          node.width = 0;
+          node.height = 0;
+          node.getContext = (type) => {
+            canvasOps.push({op: 'getContext', type});
+            if (type !== '2d') return null;
+            return {
+              save() { canvasOps.push({op: 'save'}); },
+              translate(x, y) { canvasOps.push({op: 'translate', x, y}); },
+              scale(x, y) { canvasOps.push({op: 'scale', x, y}); },
+              drawImage(source, dx, dy, dw, dh) {
+                canvasOps.push({op: 'drawImage', sourceId: source && source.id ? source.id : '', dx, dy, dw, dh});
+              },
+              restore() { canvasOps.push({op: 'restore'}); },
+            };
+          };
+          node.toDataURL = (mime) => {
+            canvasOps.push({op: 'toDataURL', mime, width: node.width, height: node.height});
+            return 'data:image/png;base64,SO101FAKEPNG';
+          };
+        } else if (tag === 'a') {
+          node.click = () => { downloads.push({href: node.href, download: node.download}); };
+        } else if (tag === 'video') {
+          node.videoWidth = 1280;
+          node.videoHeight = 720;
+          node.play = () => { node.played = true; return Promise.resolve(); };
+        }
+      }
+      return node;
+    },
     createTextNode(text) { const el = new Element(this, '#text'); el.textContent = text; return el; },
     getElementById(id) { return this.nodes.find(x => x.id === id) || null; },
     querySelectorAll(selector) { assert.equal(selector, '.jog'); return this.nodes.filter(x => x.className.split(' ').includes('jog')); },
@@ -292,6 +337,7 @@ function environment(options = {}) {
   const lastViewer = name => { const list = viewerCalls.filter(c => c.name === name); return list.length ? list[list.length - 1] : null; };
 
   return {doc, win, data, calls, intervals, el, viewerCalls, posts, gets, lastViewer, storage, mediaCalls,
+    mediaRequests, canvasOps, downloads,
     attachViewer() { win.SO101Viewer = viewerApi; },
     get previewHandle() { return previewHandle; },
     get viewerCallbacks() { return viewerCallbacks; },
@@ -1013,6 +1059,254 @@ function environment(options = {}) {
 
   assert(e.calls.filter(x => x.init.method === 'POST').every(x => x.init.headers['X-SO101-Token'] === 'test-csrf-token' && x.body.client_id === 'fixture-client'));
   tests.push('all mutations carry the CSRF token and per-tab owner');
+
+  // ---- 17a. 自由摄像头显示区：启动零媒体调用 + 首页默认展开 + 默认双卡兼容 ID ----
+  const mockVideoDevices = [
+    {kind: 'videoinput', deviceId: 'dev-top-200w', label: 'UVC 200W 顶视'},
+    {kind: 'videoinput', deviceId: 'dev-wrist-100w', label: 'UVC 100W 腕部'},
+    {kind: 'videoinput', deviceId: 'dev-side-cam3', label: 'UVC 侧视工位'},
+    {kind: 'audioinput', deviceId: 'mic-ignored', label: 'USB 麦克风（应过滤）'},
+  ];
+  const makeFakeStreamFactory = (bucket) => async (constraints) => {
+    const tracks = [
+      {kind: 'video', stopped: false, stop() { this.stopped = true; }},
+      {kind: 'video', stopped: false, stop() { this.stopped = true; }},
+    ];
+    const stream = {
+      id: 'fake-stream-' + (bucket.length + 1),
+      constraints: clone(constraints),
+      tracks,
+      getTracks() { return tracks; },
+    };
+    bucket.push(stream);
+    return stream;
+  };
+  const cardHeadingText = (cardNode) => {
+    const head = cardNode.children.find(n => n.className.split(' ').includes('camera-card-head'));
+    const titleWrap = head && head.children.find(n => n.className.split(' ').includes('camera-card-title'));
+    const h3 = titleWrap && titleWrap.children.find(n => n.tagName === 'h3');
+    return h3 ? h3.textContent : '';
+  };
+
+  const camStreams = [];
+  const camEnv = environment({
+    storage: makeStorage(),
+    devices: mockVideoDevices,
+    getUserMedia: makeFakeStreamFactory(camStreams),
+    mockCanvas: true,
+  });
+  await flush();
+  assert.equal(camEnv.mediaCalls.length, 0, '启动阶段严禁调用任何 mediaDevices 接口');
+  assert.equal(camEnv.el('cameraDock').hidden, false, '首页相机区必须默认展开');
+  assert.equal(camEnv.el('cameraDockToggleBtn').textContent, '收起相机');
+  assert.equal(camEnv.el('cameraCountBadge').textContent, '2 路');
+  assert.equal(camEnv.el('cameraCardList').children.length, 2);
+  assert.deepEqual(camEnv.el('cameraCardList').children.map(cardHeadingText), ['200W 顶视', '100W 腕部']);
+  for (const compatId of [
+    'camera-card-top', 'uvcTopSelect', 'uvcTopVideo', 'uvcTopPlaceholder', 'uvcTopStartBtn', 'uvcTopStopBtn',
+    'camera-mirror-top', 'camera-snap-top', 'camera-del-top',
+    'camera-card-wrist', 'uvcWristSelect', 'uvcWristVideo', 'uvcWristPlaceholder', 'uvcWristStartBtn', 'uvcWristStopBtn',
+    'camera-mirror-wrist', 'camera-snap-wrist', 'camera-del-wrist',
+  ]) {
+    assert(camEnv.el(compatId), '默认双卡缺少兼容 DOM ID: ' + compatId);
+  }
+  assert.equal(camEnv.el('uvcTopVideo').hidden, true);
+  assert(camEnv.el('uvcTopVideo').className.includes('mirrored'));
+  assert.equal(camEnv.el('uvcTopStopBtn').disabled, true);
+  assert.equal(camEnv.el('camera-snap-top').disabled, true);
+  tests.push('camera dock: opens by default on startup with zero media calls and keeps 2 default cards with uvcTop*/uvcWrist* compatibility');
+
+  // ---- 17b. 自由添加第 3 路与第 4 路摄像头（具名点击 + 空名回车自动命名，零网络、零媒体调用） ----
+  const callsBeforeFreeAdd = camEnv.calls.length;
+  camEnv.el('cameraNameInput').value = '侧视工位';
+  await camEnv.click('cameraAddBtn');
+  assert.equal(camEnv.el('cameraNameInput').value, '');
+  assert.equal(camEnv.el('cameraCardList').children.length, 3);
+  assert.equal(camEnv.el('cameraCountBadge').textContent, '3 路');
+  assert.equal(cardHeadingText(camEnv.el('camera-card-cam_3')), '侧视工位');
+  assert(camEnv.el('camera-select-cam_3'));
+  assert(camEnv.el('camera-video-cam_3'));
+  assert(camEnv.el('camera-placeholder-cam_3'));
+  assert(camEnv.el('camera-start-cam_3'));
+  assert(camEnv.el('camera-stop-cam_3').disabled);
+  assert(camEnv.el('camera-snap-cam_3').disabled);
+  assert.equal(camEnv.calls.length, callsBeforeFreeAdd, '添加第 3 路摄像头不得产生任何网络请求');
+  assert.equal(camEnv.mediaCalls.length, 0, '添加第 3 路摄像头不得触发 getUserMedia');
+
+  let enterPrevented = false;
+  camEnv.el('cameraNameInput').value = '   ';
+  await camEnv.el('cameraNameInput').emit('keydown', {key: 'Enter', preventDefault() { enterPrevented = true; }});
+  await flush();
+  assert.equal(enterPrevented, true, '输入框回车添加应 preventDefault');
+  assert.equal(camEnv.el('cameraCardList').children.length, 4);
+  assert.equal(camEnv.el('cameraCountBadge').textContent, '4 路');
+  assert.equal(cardHeadingText(camEnv.el('camera-card-cam_4')), '摄像头 4');
+  assert.equal(camEnv.calls.length, callsBeforeFreeAdd, '添加第 4 路摄像头不得产生任何网络请求');
+  assert.equal(camEnv.mediaCalls.length, 0, '添加第 4 路摄像头不得触发任何媒体接口');
+  tests.push('camera dock free add: adds named 3rd and auto-named 4th cameras via button and Enter with zero network or media calls');
+
+  // ---- 17c. 刷新设备、开启流、单卡/全局镜像、抓拍 PNG（含镜像翻转）与删除释放轨道 ----
+  const callsBeforeStreamOps = camEnv.calls.length;
+  await camEnv.click('uvcRefreshBtn');
+  assert(camEnv.mediaCalls.includes('enumerateDevices'), '点击刷新设备应调用 enumerateDevices');
+  assert(camEnv.el('uvcStatus').textContent.includes('已枚举 3 个视频输入设备'));
+  for (const selectId of ['uvcTopSelect', 'uvcWristSelect', 'camera-select-cam_3', 'camera-select-cam_4']) {
+    assert.deepEqual(
+      camEnv.el(selectId).options.map(o => o.value),
+      ['', 'dev-top-200w', 'dev-wrist-100w', 'dev-side-cam3'],
+      selectId + ' 应填入全部 3 路 videoinput 且过滤音频设备'
+    );
+  }
+
+  await camEnv.change('camera-select-cam_3', 'dev-side-cam3');
+  await camEnv.click('camera-start-cam_3');
+  const gumReqs = camEnv.mediaRequests.filter(r => r.method === 'getUserMedia');
+  assert.equal(gumReqs.length, 1);
+  assert.equal(gumReqs[0].constraints.audio, false);
+  assert.equal(gumReqs[0].constraints.video.deviceId.exact, 'dev-side-cam3');
+  assert.equal(camStreams.length, 1);
+  const stream3 = camStreams[0];
+  assert.equal(camEnv.el('camera-video-cam_3').srcObject, stream3);
+  assert.equal(camEnv.el('camera-video-cam_3').hidden, false);
+  assert.equal(camEnv.el('camera-placeholder-cam_3').hidden, true);
+  assert.equal(camEnv.el('camera-start-cam_3').disabled, true);
+  assert.equal(camEnv.el('camera-stop-cam_3').disabled, false);
+  assert.equal(camEnv.el('camera-snap-cam_3').disabled, false);
+  assert.equal(camEnv.el('camera-badge-cam_3').textContent, '预览中');
+
+  // 镜像态抓拍 PNG：验证水平翻转 translate + scale(-1, 1) + drawImage + toDataURL('image/png')
+  assert(camEnv.el('camera-video-cam_3').className.includes('mirrored'));
+  assert(camEnv.el('camera-mirror-cam_3').className.includes('active-view'));
+  assert.equal(camEnv.el('uvcMirrorToggle').checked, true);
+  camEnv.canvasOps.length = 0;
+  await camEnv.click('camera-snap-cam_3');
+  assert(camEnv.canvasOps.some(o => o.op === 'translate' && o.x === 1280 && o.y === 0), '镜像抓拍应先 translate(width, 0)');
+  assert(camEnv.canvasOps.some(o => o.op === 'scale' && o.x === -1 && o.y === 1), '镜像抓拍应调用 scale(-1, 1)');
+  assert(camEnv.canvasOps.some(o => o.op === 'drawImage' && o.sourceId === 'camera-video-cam_3' && o.dw === 1280 && o.dh === 720));
+  assert(camEnv.canvasOps.some(o => o.op === 'toDataURL' && o.mime === 'image/png'));
+  assert(camEnv.el('uvcStatus').textContent.includes('已抓拍 PNG'));
+  assert.equal(camEnv.downloads.length, 1);
+  assert(camEnv.downloads[0].download.endsWith('.png'));
+
+  // 单卡切换取消镜像 -> 同步取消全局勾选；非镜像抓拍不触发 scale(-1, 1)
+  await camEnv.click('camera-mirror-cam_3');
+  assert(!camEnv.el('camera-video-cam_3').className.includes('mirrored'));
+  assert(!camEnv.el('camera-mirror-cam_3').className.includes('active-view'));
+  assert.equal(camEnv.el('uvcMirrorToggle').checked, false, '存在未镜像卡片时全局镜像应为 false');
+  camEnv.canvasOps.length = 0;
+  await camEnv.click('camera-snap-cam_3');
+  assert(!camEnv.canvasOps.some(o => o.op === 'scale'), '非镜像抓拍不应触发水平翻转');
+  assert(camEnv.canvasOps.some(o => o.op === 'drawImage' && o.sourceId === 'camera-video-cam_3'));
+  assert(camEnv.canvasOps.some(o => o.op === 'toDataURL' && o.mime === 'image/png'));
+  assert.equal(camEnv.downloads.length, 2);
+
+  // 全局镜像开关批量同步全部卡片
+  camEnv.el('uvcMirrorToggle').checked = true;
+  await camEnv.el('uvcMirrorToggle').emit('change');
+  await flush();
+  for (const [vid, mBtn] of [
+    ['uvcTopVideo', 'camera-mirror-top'],
+    ['uvcWristVideo', 'camera-mirror-wrist'],
+    ['camera-video-cam_3', 'camera-mirror-cam_3'],
+    ['camera-video-cam_4', 'camera-mirror-cam_4'],
+  ]) {
+    assert(camEnv.el(vid).className.includes('mirrored'), vid + ' 应开启 mirrored');
+    assert(camEnv.el(mBtn).className.includes('active-view'), mBtn + ' 应同步 active-view');
+  }
+  camEnv.el('uvcMirrorToggle').checked = false;
+  await camEnv.el('uvcMirrorToggle').emit('change');
+  await flush();
+  assert(!camEnv.el('uvcTopVideo').className.includes('mirrored'));
+  assert(!camEnv.el('camera-video-cam_3').className.includes('mirrored'));
+  assert(!camEnv.el('camera-mirror-cam_3').className.includes('active-view'));
+
+  // 删除正在预览的第 3 路：必须释放 MediaStream 全部轨道并彻底清理旧 DOM ID
+  assert(stream3.tracks.every(t => t.stopped === false));
+  await camEnv.click('camera-del-cam_3');
+  assert(stream3.tracks.every(t => t.stopped === true), '删除活动摄像头必须停止该路 MediaStream 全部轨道');
+  assert.equal(camEnv.el('cameraCardList').children.length, 3);
+  assert.equal(camEnv.el('cameraCountBadge').textContent, '3 路');
+  assert.equal(camEnv.doc.getElementById('camera-card-cam_3'), null, '已删除卡片 ID 不得残留');
+  assert.equal(camEnv.doc.getElementById('camera-video-cam_3'), null, '已删除视频节点 ID 不得残留');
+  assert.equal(camEnv.doc.getElementById('camera-start-cam_3'), null, '已删除按钮 ID 不得残留');
+  assert.equal(camEnv.calls.length, callsBeforeStreamOps, '刷新/开启/镜像/抓拍/删除均不得产生任何网络请求');
+  assert(camEnv.calls.every(c => !c.url.includes('/api/cameras')), '全程严禁请求 /api/cameras');
+  tests.push('camera dock stream lifecycle: enumerates devices, starts chosen deviceId, syncs per-card/global mirror, captures PNG with flip, and stops all tracks on delete');
+
+  // ---- 17d. localStorage 持久化、重载恢复（不自动拉流）、折叠/展开与恢复默认 ----
+  const persistStorage = makeStorage();
+  const persistStreams = [];
+  const pEnv = environment({
+    storage: persistStorage,
+    devices: mockVideoDevices,
+    getUserMedia: makeFakeStreamFactory(persistStreams),
+    mockCanvas: true,
+  });
+  await flush();
+  const pCallsBefore = pEnv.calls.length;
+  pEnv.el('cameraNameInput').value = '特写工位';
+  await pEnv.click('cameraAddBtn');
+  await pEnv.click('uvcRefreshBtn');
+  await pEnv.change('camera-select-cam_3', 'dev-side-cam3');
+  await pEnv.click('camera-mirror-cam_3');
+  await pEnv.click('cameraDockToggleBtn');
+  assert.equal(pEnv.el('cameraDock').hidden, true);
+  assert.equal(pEnv.el('cameraDockToggleBtn').textContent, '展开相机 (3)');
+  const savedCamPayload = JSON.parse(persistStorage.getItem(CAMERA_STORAGE_KEY) || 'null');
+  assert(savedCamPayload, '摄像头配置必须持久化到 localStorage');
+  assert.equal(savedCamPayload.dockOpen, false);
+  assert.equal(savedCamPayload.cameras.length, 3);
+  assert.deepEqual(savedCamPayload.cameras[2], {
+    id: 'cam_3', name: '特写工位', deviceId: 'dev-side-cam3', mirror: false,
+  });
+  assert.equal(pEnv.calls.length, pCallsBefore, '持久化与收起操作不得产生任何网络请求');
+
+  // 同一 storage 重建新环境：验证完整恢复且绝不自动调用媒体接口
+  const reloadedStreams = [];
+  const reloadedCamEnv = environment({
+    storage: persistStorage,
+    devices: mockVideoDevices,
+    getUserMedia: makeFakeStreamFactory(reloadedStreams),
+    mockCanvas: true,
+  });
+  await flush();
+  const reloadCallsBefore = reloadedCamEnv.calls.length;
+  assert.equal(reloadedCamEnv.mediaCalls.length, 0, '重载恢复配置阶段严禁自动调用 getUserMedia 或 enumerateDevices');
+  assert.equal(reloadedCamEnv.el('cameraDock').hidden, true, '重载后必须恢复收起状态');
+  assert.equal(reloadedCamEnv.el('cameraDockToggleBtn').textContent, '展开相机 (3)');
+  assert.equal(reloadedCamEnv.el('cameraCountBadge').textContent, '3 路');
+  assert.equal(reloadedCamEnv.el('cameraCardList').children.length, 3);
+  assert.equal(cardHeadingText(reloadedCamEnv.el('camera-card-cam_3')), '特写工位');
+  assert.equal(reloadedCamEnv.el('camera-select-cam_3').value, 'dev-side-cam3');
+  assert(!reloadedCamEnv.el('camera-video-cam_3').className.includes('mirrored'));
+  assert(!reloadedCamEnv.el('camera-mirror-cam_3').className.includes('active-view'));
+  assert.equal(reloadedCamEnv.el('uvcMirrorToggle').checked, false);
+
+  // 通过抽屉内按钮展开相机区，启动流后点击恢复默认：验证流释放 + 恢复默认双卡并写回存储
+  await reloadedCamEnv.click('uvcDrawerOpenDockBtn');
+  assert.equal(reloadedCamEnv.el('cameraDock').hidden, false);
+  assert.equal(reloadedCamEnv.el('cameraDockToggleBtn').textContent, '收起相机');
+  assert.equal(JSON.parse(persistStorage.getItem(CAMERA_STORAGE_KEY)).dockOpen, true);
+
+  await reloadedCamEnv.click('camera-start-cam_3');
+  assert.equal(reloadedStreams.length, 1);
+  assert(reloadedStreams[0].tracks.every(t => t.stopped === false));
+
+  await reloadedCamEnv.click('cameraResetBtn');
+  assert(reloadedStreams[0].tracks.every(t => t.stopped === true), '恢复默认必须先释放所有活动流轨道');
+  assert.equal(reloadedCamEnv.el('cameraCardList').children.length, 2);
+  assert.equal(reloadedCamEnv.el('cameraCountBadge').textContent, '2 路');
+  assert.equal(reloadedCamEnv.doc.getElementById('camera-card-cam_3'), null);
+  assert(reloadedCamEnv.el('uvcTopStartBtn'));
+  assert(reloadedCamEnv.el('uvcWristStartBtn'));
+  const resetCamPayload = JSON.parse(persistStorage.getItem(CAMERA_STORAGE_KEY));
+  assert.equal(resetCamPayload.dockOpen, true);
+  assert.equal(resetCamPayload.cameras.length, 2);
+  assert.deepEqual(resetCamPayload.cameras.map(c => c.id), ['top', 'wrist']);
+  assert(resetCamPayload.cameras.every(c => c.mirror === true && c.deviceId === ''));
+  assert.equal(reloadedCamEnv.calls.length, reloadCallsBefore, '展开、拉流与恢复默认全程零网络请求');
+  assert(reloadedCamEnv.calls.every(c => !c.url.includes('/api/cameras')), '全程严禁请求 /api/cameras');
+  tests.push('camera dock persistence: restores added camera/device/mirror/collapsed state on reload with zero media calls, expands via drawer button, and reset stops streams and restores 2 defaults');
 
   // ---- 18. 静态红线与伪物理反回归审计 ----
   const html = fs.readFileSync(root + '/static/index.html', 'utf8');

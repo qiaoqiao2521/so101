@@ -4,9 +4,9 @@
 Starts an in-process release_win11/app.py server with emulated 12V follower
 (COM17) and 7.4V read-only leader (COM18) STS buses plus real discover_ports()
 backed by mocked list_ports.comports() containing both USB COMs and noisy
-legacy /dev/ttyS0..ttyS3 ports. Drives real Chromium over CDP to capture 6 HD
+legacy /dev/ttyS0..ttyS3 ports. Drives real Chromium over CDP to capture 8 HD
 screenshots and verify all layout, WebGL, persistence, POV, TCP trail, raycast,
-UVC fallback, and zero-error invariants.
+UVC camera dock add/scroll/delete/collapse/reset, and zero-error invariants.
 """
 
 from __future__ import annotations
@@ -59,6 +59,7 @@ wait_until = twin_capture.wait_until
 
 EXPECTED_AXIS_TITLES = ["底座", "肩部", "肘部", "腕俯仰", "腕旋转", "夹爪"]
 LAYOUT_STORAGE_KEY = "so101_win11_workcell_layout_v1"
+CAMERA_STORAGE_KEY = "so101_win11_cameras_v1"
 
 FOLLOWER_POSE_SEQUENCE = [
     [2320, 1860, 2320, 1920, 2200, 2380],
@@ -195,6 +196,37 @@ def measure_layout_and_cards(cdp: CDPClient) -> dict:
                     leaderText: document.getElementById('joint-leader-' + i)?.textContent?.trim() || '',
                 });
             }
+            const dockEl = document.getElementById('cameraDock');
+            const dockRect = dockEl ? dockEl.getBoundingClientRect() : null;
+            const cardListEl = document.getElementById('cameraCardList');
+            const camCards = cardListEl ? Array.from(cardListEl.querySelectorAll('.camera-card')) : [];
+            const camStages = camCards.map(card => {
+                const st = card.querySelector('.uvc-stage');
+                const sr = st ? st.getBoundingClientRect() : {width: 0, height: 0};
+                return {
+                    cardId: card.id || '',
+                    cameraId: card.dataset ? (card.dataset.cameraId || '') : '',
+                    width: Math.round(sr.width * 100) / 100,
+                    height: Math.round(sr.height * 100) / 100,
+                    aspectRatio: sr.height > 0 ? Math.round((sr.width / sr.height) * 1000) / 1000 : 0,
+                };
+            });
+            const cameraDock = dockEl ? {
+                hidden: !!dockEl.hidden,
+                left: Math.round(dockRect.left * 100) / 100,
+                right: Math.round(dockRect.right * 100) / 100,
+                top: Math.round(dockRect.top * 100) / 100,
+                bottom: Math.round(dockRect.bottom * 100) / 100,
+                width: Math.round(dockRect.width * 100) / 100,
+                height: Math.round(dockRect.height * 100) / 100,
+                cardCount: camCards.length,
+                listScrollHeight: cardListEl ? cardListEl.scrollHeight : 0,
+                listClientHeight: cardListEl ? cardListEl.clientHeight : 0,
+                listScrollTop: cardListEl ? Math.round(cardListEl.scrollTop * 100) / 100 : 0,
+                toggleBtnText: document.getElementById('cameraDockToggleBtn')?.textContent?.trim() || '',
+                countBadgeText: document.getElementById('cameraCountBadge')?.textContent?.trim() || '',
+                stages: camStages,
+            } : null;
             return {
                 innerWidth: window.innerWidth,
                 innerHeight: window.innerHeight,
@@ -210,6 +242,7 @@ def measure_layout_and_cards(cdp: CDPClient) -> dict:
                     width: Math.round(viewer.width * 100) / 100,
                     height: Math.round(viewer.height * 100) / 100,
                 },
+                cameraDock,
                 axesBottom: Math.round(axes.bottom * 100) / 100,
                 rightBottom: Math.round(right.bottom * 100) / 100,
                 tabCount: tabs.length,
@@ -397,12 +430,37 @@ def main() -> int:
                 {
                     "source": """
                         window.__so101Errors = [];
+                        window.__so101MediaCalls = [];
                         window.addEventListener('error', (event) => {
                             window.__so101Errors.push(String(event.message || event.error || 'error'));
                         });
                         window.addEventListener('unhandledrejection', (event) => {
                             window.__so101Errors.push(String(event.reason || 'unhandledrejection'));
                         });
+                        try {
+                            const proto = typeof MediaDevices !== 'undefined' && MediaDevices.prototype;
+                            const target = proto || (navigator && navigator.mediaDevices);
+                            if (target) {
+                                for (const method of ['getUserMedia', 'enumerateDevices']) {
+                                    const orig = target[method];
+                                    if (typeof orig === 'function') {
+                                        const wrapped = function(...args) {
+                                            window.__so101MediaCalls.push({method, at: Date.now()});
+                                            return orig.apply(this, args);
+                                        };
+                                        try {
+                                            Object.defineProperty(target, method, {
+                                                value: wrapped,
+                                                configurable: true,
+                                                writable: true,
+                                            });
+                                        } catch (_) {
+                                            target[method] = wrapped;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_) {}
                     """
                 },
             )
@@ -471,6 +529,21 @@ def main() -> int:
             assert ports_ui["legacyWrapHidden"] is False, ports_ui
             assert "4 个传统串口" in ports_ui["portDetail"], ports_ui
 
+            # Verify #cameraDock default expanded layout on right of #viewerHost and zero startup media calls
+            media_calls_stage1 = cdp.eval("window.__so101MediaCalls || []")
+            assert len(media_calls_stage1) == 0, f"Stage 1 startup must not call mediaDevices: {media_calls_stage1}"
+            dock1 = layout1["cameraDock"]
+            assert dock1 is not None and dock1["hidden"] is False, dock1
+            assert dock1["left"] >= layout1["viewerRect"]["right"] - 1.0, (dock1, layout1["viewerRect"])
+            assert 250.0 <= dock1["width"] <= 270.0, f"Expected cameraDock width in 250..270px, got {dock1}"
+            assert dock1["bottom"] <= 900.0, dock1
+            assert dock1["cardCount"] == 2, dock1
+            assert len(dock1["stages"]) == 2, dock1["stages"]
+            for st in dock1["stages"]:
+                assert st["width"] > 0 and st["height"] > 0 and 1.65 <= st["aspectRatio"] <= 1.90, (
+                    f"Expected 16:9 stage aspect ratio in 1.65..1.90, got {st}"
+                )
+
             shot1 = cdp.screenshot(HERE / "01_workcell_iso_default.png")
             px1 = analyze_canvas_variance(HERE / "01_workcell_iso_default.png", layout1["viewerRect"])
             assert px1["unique_rgb"] > 50 and px1["luma_stddev"] > 5.0, px1
@@ -480,6 +553,7 @@ def main() -> int:
                 "screenshot": shot1,
                 "layout": layout1,
                 "ports_ui": ports_ui,
+                "media_calls_startup": media_calls_stage1,
                 "debug_state": dbg1,
                 "canvas_pixels": px1,
             }
@@ -501,6 +575,13 @@ def main() -> int:
                 "telemetryMaxItemRight": tel1["maxItemRight"],
                 "telemetryRectRight": tel1["rectRight"],
                 "legacyPortsFolded": True,
+                "startupMediaCallsCount": len(media_calls_stage1),
+                "cameraDockHidden": dock1["hidden"],
+                "cameraDockWidth": dock1["width"],
+                "cameraDockHeight": dock1["height"],
+                "cameraDockBottom": dock1["bottom"],
+                "cameraDockCardCount": dock1["cardCount"],
+                "cameraDockStageAspects": [s["aspectRatio"] for s in dock1["stages"]],
             }
             print(f"[QA] Captured 01_workcell_iso_default.png ({shot1['width']}x{shot1['height']}, {shot1['bytes']}B)")
 
@@ -830,28 +911,30 @@ def main() -> int:
             )
             wait_frames(cdp, 2)
 
-            # Switch to tabSceneBtn, open uvcDrawer, click uvcTopStartBtn, verify zero uncaught exceptions.
-            cdp.eval(
-                """(() => {
-                    document.getElementById('tabSceneBtn').click();
-                    const drawer = document.getElementById('uvcDrawer');
-                    drawer.open = true;
-                    drawer.scrollIntoView({block: 'end'});
-                    document.getElementById('uvcTopStartBtn').click();
-                })()"""
-            )
+            # Directly click uvcTopStartBtn inside visible #cameraDock to verify graceful headless degradation;
+            # keep uvcDrawer collapsed by default (no need to force it open).
+            cdp.eval("document.getElementById('uvcTopStartBtn').click()")
             time.sleep(0.55)
             cdp.drain_events(0.15)
             uvc_after = cdp.eval(
                 """(() => ({
                     drawerOpen: document.getElementById('uvcDrawer').open,
+                    dockHidden: document.getElementById('cameraDock').hidden,
                     topPlaceholderHidden: document.getElementById('uvcTopPlaceholder').hidden,
                     topPlaceholderText: document.getElementById('uvcTopPlaceholder').textContent,
                     uvcStatus: document.getElementById('uvcStatus').textContent,
+                    mediaCalls: (window.__so101MediaCalls || []).map(c => c.method),
                 }))()"""
             )
-            assert uvc_after["drawerOpen"] is True, uvc_after
+            assert uvc_after["dockHidden"] is False, uvc_after
+            assert uvc_after["drawerOpen"] is False, f"uvcDrawer should stay collapsed by default: {uvc_after}"
             assert uvc_after["topPlaceholderHidden"] is False, uvc_after
+            assert (
+                "无法打开" in uvc_after["topPlaceholderText"]
+                or "设备" in uvc_after["topPlaceholderText"]
+                or "摄像头" in uvc_after["topPlaceholderText"]
+            ), uvc_after
+            assert "getUserMedia" in uvc_after["mediaCalls"], uvc_after
 
             # Re-hover hit_pt so both is-hovered & is-selected and 3D highlight show in screenshot 5.
             dispatch_cdp_mouse(cdp, "mouseMoved", hit_pt["x"], hit_pt["y"])
@@ -904,6 +987,7 @@ def main() -> int:
             wait_frames(cdp, 6)
 
             layout6 = measure_layout_and_cards(cdp)
+            dock6 = layout6["cameraDock"]
             assert layout6["innerWidth"] == 1024 and layout6["innerHeight"] == 768, layout6
             assert layout6["docScrollHeight"] <= 768, f"1024x768 docScrollHeight overflow: {layout6}"
             assert layout6["bodyScrollHeight"] <= 768, f"1024x768 bodyScrollHeight overflow: {layout6}"
@@ -911,6 +995,10 @@ def main() -> int:
                 f"1024x768 viewerHeight must be >= 200px, got {layout6['viewerRect']}"
             )
             assert layout6["viewerRect"]["bottom"] <= 768 and layout6["axesBottom"] <= 768 and layout6["rightBottom"] <= 768, layout6
+            assert dock6 is not None and dock6["hidden"] is False, dock6
+            assert 250.0 <= dock6["width"] <= 270.0, f"1024x768 cameraDock width must be in 250..270px, got {dock6}"
+            assert dock6["bottom"] <= 768.0, f"1024x768 cameraDock bottom overflow: {dock6}"
+            assert dock6["left"] >= layout6["viewerRect"]["right"] - 1.0, (dock6, layout6["viewerRect"])
             assert layout6["tabCount"] == 5, layout6["tabs"]
             for tab in layout6["tabs"]:
                 assert tab["height"] <= 34.0, f"1024x768 tab wrapped (height > 34px): {tab}"
@@ -929,8 +1017,12 @@ def main() -> int:
                 "innerHeight": layout6["innerHeight"],
                 "docScrollHeight": layout6["docScrollHeight"],
                 "bodyScrollHeight": layout6["bodyScrollHeight"],
+                "viewerWidth": layout6["viewerRect"]["width"],
                 "viewerHeight": layout6["viewerRect"]["height"],
                 "viewerBottom": layout6["viewerRect"]["bottom"],
+                "cameraDockWidth": dock6["width"],
+                "cameraDockHeight": dock6["height"],
+                "cameraDockBottom": dock6["bottom"],
                 "axesBottom": layout6["axesBottom"],
                 "rightBottom": layout6["rightBottom"],
                 "tabHeights": [t["height"] for t in layout6["tabs"]],
@@ -939,6 +1031,170 @@ def main() -> int:
                 "axisTitlesSingleLine": True,
             }
             print(f"[QA] Captured 06_compact_1024x768.png ({shot6['width']}x{shot6['height']}, {shot6['bytes']}B)")
+
+            # -------------------------------------------------------- Stage 7
+            print("[QA] Stage 7: 07_camera_dock_free_add.png (1440x900)...")
+            cdp.send(
+                "Emulation.setDeviceMetricsOverride",
+                {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False},
+            )
+            cdp.eval("document.getElementById('tabSerialBtn').click()")
+            time.sleep(0.3)
+            wait_frames(cdp, 6)
+
+            cdp.eval(
+                """(() => {
+                    const addCam = (name) => {
+                        const input = document.getElementById('cameraNameInput');
+                        input.value = name;
+                        document.getElementById('cameraAddBtn').click();
+                    };
+                    addCam('侧视工位');
+                    addCam('物料检测');
+                    document.getElementById('camera-mirror-cam_3').click();
+                    const list = document.getElementById('cameraCardList');
+                    const cam3 = document.getElementById('camera-card-cam_3');
+                    if (list && cam3) {
+                        const padTop = parseFloat(getComputedStyle(list).paddingTop) || 0;
+                        const delta = cam3.getBoundingClientRect().top - list.getBoundingClientRect().top;
+                        list.scrollTop = Math.max(0, Math.round(list.scrollTop + delta - padTop));
+                    }
+                })()"""
+            )
+            time.sleep(0.15)
+            wait_frames(cdp, 6)
+
+            layout7 = measure_layout_and_cards(cdp)
+            dock7 = layout7["cameraDock"]
+            cam3_mirror_state = cdp.eval(
+                """(() => ({
+                    videoMirrored: document.getElementById('camera-video-cam_3').classList.contains('mirrored'),
+                    btnActive: document.getElementById('camera-mirror-cam_3').classList.contains('active-view'),
+                    globalMirrorChecked: document.getElementById('uvcMirrorToggle').checked,
+                }))()"""
+            )
+            stored_cameras_7 = json.loads(cdp.eval(f"localStorage.getItem({CAMERA_STORAGE_KEY!r})"))
+            assert layout7["innerWidth"] == 1440 and layout7["innerHeight"] == 900, layout7
+            assert dock7["hidden"] is False and dock7["cardCount"] == 4, dock7
+            assert dock7["countBadgeText"] == "4 路", dock7
+            assert layout7["docScrollHeight"] <= 900 and layout7["bodyScrollHeight"] <= 900, layout7
+            assert dock7["bottom"] <= 900.0, dock7
+            assert dock7["listScrollHeight"] > dock7["listClientHeight"], (
+                f"Expected #cameraCardList local overflow scrolling with 4 cards, got {dock7}"
+            )
+            assert dock7["listScrollTop"] > 0, f"Expected #cameraCardList scrolled to cam_3 (listScrollTop > 0), got {dock7}"
+            assert cam3_mirror_state["videoMirrored"] is False and cam3_mirror_state["btnActive"] is False, cam3_mirror_state
+            assert cam3_mirror_state["globalMirrorChecked"] is False, cam3_mirror_state
+            assert len(stored_cameras_7["cameras"]) == 4, stored_cameras_7
+            assert [c["name"] for c in stored_cameras_7["cameras"]] == ["200W 顶视", "100W 腕部", "侧视工位", "物料检测"], stored_cameras_7
+            assert stored_cameras_7["cameras"][2]["mirror"] is False, stored_cameras_7
+
+            shot7 = cdp.screenshot(HERE / "07_camera_dock_free_add.png")
+            report["screenshots"].append(shot7)
+            report["stages"]["07_camera_dock_free_add"] = {
+                "screenshot": shot7,
+                "layout": layout7,
+                "cam3_mirror_state": cam3_mirror_state,
+                "stored_cameras": stored_cameras_7,
+            }
+            report["assertions"]["stage7_camera_dock_free_add"] = {
+                "passed": True,
+                "cardCount": dock7["cardCount"],
+                "countBadgeText": dock7["countBadgeText"],
+                "docScrollHeight": layout7["docScrollHeight"],
+                "bodyScrollHeight": layout7["bodyScrollHeight"],
+                "listScrollHeight": dock7["listScrollHeight"],
+                "listClientHeight": dock7["listClientHeight"],
+                "listScrollTop": dock7["listScrollTop"],
+                "persistedCameraNames": [c["name"] for c in stored_cameras_7["cameras"]],
+                "cam3Mirrored": cam3_mirror_state["videoMirrored"],
+            }
+            print(
+                f"[QA] Captured 07_camera_dock_free_add.png ({shot7['width']}x{shot7['height']}, "
+                f"cards={dock7['cardCount']}, scroll={dock7['listScrollHeight']}/{dock7['listClientHeight']})"
+            )
+
+            # -------------------------------------------------------- Stage 8
+            print("[QA] Stage 8: 08_camera_dock_collapsed.png (delete 4th, collapse dock, re-expand & reset, 1440x900)...")
+            viewer_width_before_collapse = layout7["viewerRect"]["width"]
+            cdp.eval("document.getElementById('camera-del-cam_4').click()")
+            wait_frames(cdp, 2)
+            layout8_after_del = measure_layout_and_cards(cdp)
+            cam4_removed = cdp.eval("document.getElementById('camera-card-cam_4') === null")
+            stored_cameras_after_del = json.loads(cdp.eval(f"localStorage.getItem({CAMERA_STORAGE_KEY!r})"))
+            assert cam4_removed is True, "Deleted 4th camera DOM node must be removed"
+            assert layout8_after_del["cameraDock"]["cardCount"] == 3, layout8_after_del["cameraDock"]
+            assert len(stored_cameras_after_del["cameras"]) == 3, stored_cameras_after_del
+            assert [c["name"] for c in stored_cameras_after_del["cameras"]] == ["200W 顶视", "100W 腕部", "侧视工位"], stored_cameras_after_del
+
+            # Collapse camera dock and verify viewer widens by >= 200px
+            cdp.eval("document.getElementById('cameraDockToggleBtn').click()")
+            time.sleep(0.25)
+            wait_frames(cdp, 6)
+            layout8_collapsed = measure_layout_and_cards(cdp)
+            stored_cameras_collapsed = json.loads(cdp.eval(f"localStorage.getItem({CAMERA_STORAGE_KEY!r})"))
+            viewer_width_gain = round(layout8_collapsed["viewerRect"]["width"] - viewer_width_before_collapse, 2)
+            assert layout8_collapsed["cameraDock"]["hidden"] is True, layout8_collapsed["cameraDock"]
+            assert layout8_collapsed["cameraDock"]["toggleBtnText"] == "展开相机 (3)", layout8_collapsed["cameraDock"]
+            assert viewer_width_gain >= 200.0, (
+                f"Expected viewer width to grow by >= 200px after collapse, got +{viewer_width_gain}px "
+                f"({viewer_width_before_collapse} -> {layout8_collapsed['viewerRect']['width']})"
+            )
+            assert layout8_collapsed["docScrollHeight"] <= 900 and layout8_collapsed["bodyScrollHeight"] <= 900, layout8_collapsed
+            assert stored_cameras_collapsed["dockOpen"] is False, stored_cameras_collapsed
+
+            shot8 = cdp.screenshot(HERE / "08_camera_dock_collapsed.png")
+            px8 = analyze_canvas_variance(HERE / "08_camera_dock_collapsed.png", layout8_collapsed["viewerRect"])
+            assert px8["unique_rgb"] > 50 and px8["luma_stddev"] > 5.0, px8
+            report["screenshots"].append(shot8)
+
+            # Re-expand dock and reset to default 2 cameras
+            cdp.eval("document.getElementById('cameraDockToggleBtn').click()")
+            time.sleep(0.2)
+            wait_frames(cdp, 4)
+            dock_reexpanded_hidden = cdp.eval("document.getElementById('cameraDock').hidden")
+            assert dock_reexpanded_hidden is False, "cameraDock must expand when toggle clicked again"
+
+            cdp.eval("document.getElementById('cameraResetBtn').click()")
+            wait_frames(cdp, 4)
+            layout8_restored = measure_layout_and_cards(cdp)
+            stored_cameras_restored = json.loads(cdp.eval(f"localStorage.getItem({CAMERA_STORAGE_KEY!r})"))
+            assert layout8_restored["cameraDock"]["hidden"] is False, layout8_restored["cameraDock"]
+            assert layout8_restored["cameraDock"]["cardCount"] == 2, layout8_restored["cameraDock"]
+            assert layout8_restored["cameraDock"]["countBadgeText"] == "2 路", layout8_restored["cameraDock"]
+            assert [c["id"] for c in stored_cameras_restored["cameras"]] == ["top", "wrist"], stored_cameras_restored
+            assert stored_cameras_restored["dockOpen"] is True, stored_cameras_restored
+            assert layout8_restored["docScrollHeight"] <= 900 and layout8_restored["bodyScrollHeight"] <= 900, layout8_restored
+
+            report["stages"]["08_camera_dock_collapsed"] = {
+                "screenshot": shot8,
+                "layout_after_delete": layout8_after_del,
+                "layout_collapsed": layout8_collapsed,
+                "layout_restored": layout8_restored,
+                "viewer_width_before_collapse": viewer_width_before_collapse,
+                "viewer_width_after_collapse": layout8_collapsed["viewerRect"]["width"],
+                "viewer_width_gain": viewer_width_gain,
+                "stored_after_delete": stored_cameras_after_del,
+                "stored_collapsed": stored_cameras_collapsed,
+                "stored_restored": stored_cameras_restored,
+                "canvas_pixels": px8,
+            }
+            report["assertions"]["stage8_camera_dock_delete_toggle_reset"] = {
+                "passed": True,
+                "cardCountAfterDelete": layout8_after_del["cameraDock"]["cardCount"],
+                "cam4Removed": cam4_removed,
+                "dockHiddenWhenCollapsed": layout8_collapsed["cameraDock"]["hidden"],
+                "viewerWidthBeforeCollapse": viewer_width_before_collapse,
+                "viewerWidthAfterCollapse": layout8_collapsed["viewerRect"]["width"],
+                "viewerWidthGainPx": viewer_width_gain,
+                "reexpandedHidden": dock_reexpanded_hidden,
+                "cardCountAfterReset": layout8_restored["cameraDock"]["cardCount"],
+                "restoredIds": [c["id"] for c in stored_cameras_restored["cameras"]],
+            }
+            print(
+                f"[QA] Captured 08_camera_dock_collapsed.png ({shot8['width']}x{shot8['height']}, "
+                f"viewerWidth {viewer_width_before_collapse} -> {layout8_collapsed['viewerRect']['width']}, +{viewer_width_gain}px)"
+            )
 
             # -------------------------------------------------------- Final Error Audit
             cdp.drain_events(0.25)
@@ -961,9 +1217,11 @@ def main() -> int:
                 "network_failed": cdp.network_failed,
             }
 
+            camera_api_requests = [r for r in cdp.all_requests if "/api/cameras" in str(r)]
             assert not page_errors, f"Uncaught page_errors: {page_errors}"
             assert not cdp.page_exceptions, f"CDP page_exceptions: {cdp.page_exceptions}"
             assert not cdp.external_requests, f"External requests detected: {cdp.external_requests}"
+            assert not camera_api_requests, f"Forbidden /api/cameras requests detected: {camera_api_requests}"
             assert not non_favicon_console_errors, f"Non-favicon console_errors: {non_favicon_console_errors}"
             assert not non_favicon_http_errors, f"Non-favicon http_errors: {non_favicon_http_errors}"
 

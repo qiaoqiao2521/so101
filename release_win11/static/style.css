@@ -186,6 +186,23 @@ select { min-width: 190px; }
 }
 .toolbar-check input { width: 17px; height: 17px; margin: 0; flex: none; }
 
+.viewer-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.viewer-title-actions button.small-button {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.viewer-stage {
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
 .viewer-host {
   position: relative;
   height: 460px;
@@ -349,16 +366,188 @@ select { min-width: 190px; }
 .fold-block { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
 .fold-block summary { cursor: pointer; color: var(--blue); font-weight: 650; }
 .fold-block summary + p { margin-top: 12px; }
-.uvc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
-.uvc-lane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.uvc-lane h3 { font-size: 13px; }
-.uvc-lane .button-row { margin: 0; }
-.uvc-stage {
-  position: relative;
-  height: 150px;
-  background: #e8edf2;
+.camera-dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-alt);
   border: 1px solid var(--line-strong);
   border-radius: 6px;
+}
+.camera-dock-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.camera-dock-head strong {
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.camera-dock-head .badge {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  flex: none;
+  white-space: nowrap;
+}
+.camera-mirror-all {
+  margin-left: auto;
+  padding-bottom: 0;
+  font-size: 11.5px;
+  gap: 4px;
+  white-space: nowrap;
+  flex: none;
+}
+.camera-mirror-all input {
+  width: 14px;
+  height: 14px;
+}
+.camera-dock-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 7px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.camera-add-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.camera-add-row input[type=text] {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  height: 24px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  border-radius: 5px;
+}
+.camera-add-row button.small-button {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.camera-tool-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.camera-tool-row button.small-button {
+  min-width: 0;
+  min-height: 23px;
+  padding: 1px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.camera-card-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  scrollbar-width: thin;
+}
+.camera-empty {
+  padding: 16px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.5;
+}
+.camera-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.camera-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.camera-card-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.camera-card-name {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.camera-state-badge {
+  flex: none;
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.camera-card button.camera-del-btn {
+  flex: none;
+  min-height: 20px;
+  padding: 1px 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #9e1c2c;
+  border-color: #e4b5bc;
+  background: #fff;
+}
+.camera-card button.camera-del-btn:hover:not(:disabled) {
+  background: #fff0f1;
+  border-color: #d68d98;
+  color: var(--red-dark);
+}
+.camera-card select.camera-device-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 22px;
+  height: 22px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  border-radius: 5px;
+}
+.uvc-stage, .camera-stage {
+  flex: none;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  background: #e8edf2;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
   overflow: hidden;
 }
 .uvc-video {
@@ -377,10 +566,45 @@ select { min-width: 190px; }
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 12px;
+  padding: 8px 10px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.4;
   background: var(--surface-alt);
+}
+.camera-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr);
+  gap: 4px;
+}
+.camera-card-actions button.small-button {
+  min-width: 0;
+  min-height: 22px;
+  padding: 1px 2px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.camera-card-actions button.active-view {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue-dark);
+}
+.camera-card-actions button.active-view:hover:not(:disabled) {
+  background: var(--blue-dark);
+}
+.viewer-panel .camera-dock-status.small.muted {
+  flex: none;
+  margin: 0;
+  padding: 4px 7px;
+  max-height: 44px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .product-builder {
   display: flex;
@@ -413,7 +637,19 @@ select { min-width: 190px; }
 /* ---------- 窄屏 ---------- */
 @media (max-width: 1023px) {
   .workbench { grid-template-columns: minmax(0, 1fr); }
+  .viewer-stage { display: flex; flex-direction: column; gap: 10px; }
   .viewer-host { height: 400px; }
+  .camera-dock {
+    width: 100%;
+    flex: none;
+    max-height: 460px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface-alt);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+  }
   .tab-panel[hidden] { display: block !important; }
   .tabview .tab-panel { margin-bottom: 18px; }
 }
@@ -553,7 +789,20 @@ select { min-width: 190px; }
   }
   .toolbar-check { padding-bottom: 0; font-size: 11.5px; gap: 4px; white-space: nowrap; }
   .toolbar-check input { width: 14px; height: 14px; }
-  .viewer-host { flex: 1; min-height: 120px; height: auto; }
+  .viewer-title-actions button.small-button { min-height: 26px; padding: 2px 8px; font-size: 11.5px; }
+  .viewer-stage { flex: 1; min-height: 0; display: flex; gap: 8px; overflow: hidden; }
+  .viewer-host { flex: 1; min-width: 0; min-height: 120px; height: auto; }
+  .camera-dock {
+    flex: 0 0 264px;
+    width: 264px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface-alt);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+  }
   .telemetry-bar {
     flex: none;
     flex-wrap: wrap;
@@ -678,8 +927,6 @@ select { min-width: 190px; }
   .tab-panel .scene-grid input { min-height: 26px; padding: 2px 6px; font-size: 12px; }
   .tab-panel .prop-buttons { gap: 5px; margin: 5px 0; }
   .tab-panel .fold-block { padding-top: 8px; margin-top: 8px; }
-  .tab-panel .uvc-grid { gap: 8px; margin: 6px 0; }
-  .tab-panel .uvc-stage { height: 110px; }
   .tab-panel .product-list { max-height: 72px; }
   .tab-panel .follow-config { margin: 6px 0; gap: 5px 8px; }
   .tab-panel .follow-config label { min-width: 110px; }
@@ -689,6 +936,8 @@ select { min-width: 190px; }
 @media (min-width: 1024px) and (max-width: 1279px) {
   .tab-btn { font-size: 10.5px; padding: 3px 2px; }
   .viewer-panel { padding: 8px 10px; }
+  .camera-dock { flex-basis: 250px; width: 250px; }
+  .camera-card-actions button.small-button { font-size: 10.5px; padding: 1px 1px; }
   .axes-panel { padding: 7px 10px; }
   .joint-grid { gap: 4px 6px; margin-top: 4px; }
   .joint-card { padding: 4px 6px; }

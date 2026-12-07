@@ -39,7 +39,10 @@
         <section class="panel viewer-panel" aria-labelledby="viewerTitle">
           <div class="panel-title">
             <div><p class="eyebrow">3D 数字孪生</p><h1 id="viewerTitle">实时姿态、目标虚影与主臂参考</h1></div>
-            <span class="local-label">本地网格 · 零外网</span>
+            <div class="viewer-title-actions">
+              <span class="local-label">本地网格 · 零外网</span>
+              <button id="cameraDockToggleBtn" type="button" class="secondary small-button" aria-expanded="true" aria-controls="cameraDock">收起相机</button>
+            </div>
           </div>
           <div class="viewer-toolbar">
             <div class="view-buttons" role="group" aria-label="视角预设">
@@ -65,8 +68,29 @@
             <label class="toolbar-check"><input id="trailToggle" type="checkbox" checked>TCP 尾迹</label>
             <label class="toolbar-check"><input id="propsLockToggle" type="checkbox">锁定布局</label>
           </div>
-          <div id="viewerHost" class="viewer-host">
-            <p id="viewerFallback" class="viewer-fallback">3D 数字孪生待初始化：需要支持 WebGL 的浏览器，以及已就位的本地 vendor 与 meshes 资源。长时间没有画面时，请以六轴读回卡片为准。</p>
+          <div class="viewer-stage">
+            <div id="viewerHost" class="viewer-host">
+              <p id="viewerFallback" class="viewer-fallback">3D 数字孪生待初始化：需要支持 WebGL 的浏览器，以及已就位的本地 vendor 与 meshes 资源。长时间没有画面时，请以六轴读回卡片为准。</p>
+            </div>
+            <aside id="cameraDock" class="camera-dock" aria-label="UVC 实时相机显示区">
+              <div class="camera-dock-head">
+                <strong>UVC 实时相机</strong>
+                <span id="cameraCountBadge" class="badge">2 路</span>
+                <label class="toolbar-check camera-mirror-all"><input id="uvcMirrorToggle" type="checkbox" checked>镜像</label>
+              </div>
+              <div class="camera-dock-controls">
+                <div class="camera-add-row">
+                  <input id="cameraNameInput" type="text" maxlength="24" placeholder="机位名称（可选）" autocomplete="off" aria-label="新增摄像头名称">
+                  <button id="cameraAddBtn" type="button" class="small-button">+ 添加摄像头</button>
+                </div>
+                <div class="camera-tool-row">
+                  <button id="uvcRefreshBtn" type="button" class="secondary small-button">刷新设备</button>
+                  <button id="cameraResetBtn" type="button" class="secondary small-button">恢复默认</button>
+                </div>
+              </div>
+              <div id="cameraCardList" class="camera-card-list"></div>
+              <p id="uvcStatus" class="camera-dock-status small muted" aria-live="polite">尚未开启摄像头。仅点击开启或刷新设备时调用本机浏览器接口。</p>
+            </aside>
           </div>
           <div id="telemetryBar" class="telemetry-bar">
             <span class="telemetry-item">STL <strong id="stlProgress">0/13</strong></span>
@@ -290,39 +314,11 @@
             </div>
 
             <details id="uvcDrawer" class="fold-block">
-              <summary>UVC 双摄画面预览（可选 · 浏览器原生采集）</summary>
-              <p class="small muted">只有点击下方按钮才会调用浏览器摄像头接口；无相机、无接口或拒绝授权时只显示提示，不影响机械臂控制。</p>
+              <summary>UVC 实时相机（已常驻左侧视口区 · 浏览器原生采集）</summary>
+              <p class="small muted">实时相机区已常驻在左侧 3D 视口旁，支持自由添加、删除机位、镜像翻转与抓拍 PNG。仅在点击开启或刷新设备时调用本机浏览器接口，绝不写入串口，也不影响机械臂安全控制。</p>
               <div class="button-row">
-                <button id="uvcRefreshBtn" type="button" class="secondary small-button">刷新设备</button>
-                <label class="toolbar-check"><input id="uvcMirrorToggle" type="checkbox" checked>画面镜像</label>
+                <button id="uvcDrawerOpenDockBtn" type="button" class="secondary small-button">展开左侧相机区</button>
               </div>
-              <div class="uvc-grid">
-                <div class="uvc-lane">
-                  <h3>200W 顶视</h3>
-                  <label for="uvcTopSelect">设备<select id="uvcTopSelect"><option value="">浏览器默认</option></select></label>
-                  <div class="button-row">
-                    <button id="uvcTopStartBtn" type="button" class="small-button">开启预览</button>
-                    <button id="uvcTopStopBtn" type="button" class="secondary small-button" disabled>停止预览</button>
-                  </div>
-                  <div class="uvc-stage">
-                    <video id="uvcTopVideo" class="uvc-video" playsinline muted hidden></video>
-                    <div id="uvcTopPlaceholder" class="uvc-placeholder">尚未开启顶视画面。无相机时不影响机械臂安全控制。</div>
-                  </div>
-                </div>
-                <div class="uvc-lane">
-                  <h3>100W 腕部</h3>
-                  <label for="uvcWristSelect">设备<select id="uvcWristSelect"><option value="">浏览器默认</option></select></label>
-                  <div class="button-row">
-                    <button id="uvcWristStartBtn" type="button" class="small-button">开启预览</button>
-                    <button id="uvcWristStopBtn" type="button" class="secondary small-button" disabled>停止预览</button>
-                  </div>
-                  <div class="uvc-stage">
-                    <video id="uvcWristVideo" class="uvc-video" playsinline muted hidden></video>
-                    <div id="uvcWristPlaceholder" class="uvc-placeholder">尚未开启腕部画面。无相机时不影响机械臂安全控制。</div>
-                  </div>
-                </div>
-              </div>
-              <p id="uvcStatus" class="small muted" aria-live="polite">尚未开启摄像头。浏览器采集不会写入串口，也不会影响动作使能。</p>
             </details>
           </section>
 
