@@ -52,6 +52,7 @@
   }
   const state = {
     csrf: "", server: {}, online: false, polling: false, busy: false, pollFailures: 0,
+    unloadToastTimer: null, unloadToastDismissed: false, prevUnloadKey: "",
     motionBlocked: true, heartbeatPending: false, emergencyPending: false,
     armPending: false, safetyGeneration: 0, mutationVersion: 0,
     lastGoodPoll: 0, clientId: "", ports: [], recordings: [],
@@ -154,6 +155,30 @@
     state.lastGoodPoll = Date.now();
     if (!server.armed || server.estop_latched) state.motionBlocked = true;
     if (!server.error) showError("");
+    const unloadKey = [
+      server.last_unload_verified,
+      !!server.connected,
+      !!server.estop_latched,
+      !!server.armed,
+      server.last_unload_error || "",
+    ].join("|");
+    if (unloadKey !== state.prevUnloadKey) {
+      state.prevUnloadKey = unloadKey;
+      if (state.unloadToastTimer) {
+        clearTimeout(state.unloadToastTimer);
+        state.unloadToastTimer = null;
+      }
+      state.unloadToastDismissed = false;
+      if (server.last_unload_verified === true && server.connected && !server.estop_latched && !server.armed) {
+        const timer = setTimeout(() => {
+          state.unloadToastTimer = null;
+          state.unloadToastDismissed = true;
+          render();
+        }, 3500);
+        if (timer && typeof timer.unref === "function") timer.unref();
+        state.unloadToastTimer = timer;
+      }
+    }
   }
 
   // ---------------------------------------------------------------- 3D 视口（可选依赖）
@@ -2117,9 +2142,11 @@
 
     if (connected) $("readTimestamp").textContent = "最近读回 " + (s.sample_time || s.updated_at || new Date(state.lastGoodPoll).toLocaleTimeString("zh-CN", {hour12:false})) + (Number.isFinite(s.feedback_age_s) ? " · 数据龄 " + s.feedback_age_s.toFixed(1) + " 秒" : "");
     else $("readTimestamp").textContent = "没有可确认的实时硬件读数";
-    $("unloadFeedback").hidden = s.last_unload_verified === null || s.last_unload_verified === undefined || !!s.armed;
+    const isGoodUnloadToast = s.last_unload_verified === true && connected && !s.estop_latched;
+    $("unloadFeedback").hidden = s.last_unload_verified === null || s.last_unload_verified === undefined || !!s.armed || (isGoodUnloadToast && state.unloadToastDismissed);
     $("unloadFeedback").className = "alert " + (s.last_unload_verified === true && connected ? "good" : "warning");
-    $("unloadFeedback").textContent = s.last_unload_verified === true ? (connected ? "最近一次卸力已逐轴回读确认：六轴力矩均为 0。请继续支撑机械臂。" : "上次卸力曾逐轴回读确认，但当前未连接，无法确认实时力矩状态。") : s.last_unload_error || "尚未确认六轴全部卸力；请在现场核对状态，必要时直接断电。";
+    $("unloadFeedback").title = isGoodUnloadToast ? "点击收起提示（3.5 秒自动消失）" : "";
+    $("unloadFeedback").textContent = s.last_unload_verified === true ? (connected ? "最近一次卸力已逐轴回读确认：六轴力矩均为 0。请继续支撑机械臂。（点击可收起）" : "上次卸力曾逐轴回读确认，但当前未连接，无法确认实时力矩状态。") : s.last_unload_error || "尚未确认六轴全部卸力；请在现场核对状态，必要时直接断电。";
     if (state.online && s.error) showError(String(s.error));
     syncViewer();
     // Emergency release is deliberately never disabled or hidden by normal request state.
@@ -2549,6 +2576,17 @@
   });
   showTab("serial");
 
+  $("unloadFeedback").addEventListener("click", () => {
+    const s = state.server;
+    if (s.last_unload_verified === true && state.online && s.connected && !s.estop_latched) {
+      if (state.unloadToastTimer) {
+        clearTimeout(state.unloadToastTimer);
+        state.unloadToastTimer = null;
+      }
+      state.unloadToastDismissed = true;
+      render();
+    }
+  });
   $("clearEventsBtn").addEventListener("click", () => $("eventLog").replaceChildren());
   window.addEventListener("blur", () => loseForeground("控制页离开前台"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) loseForeground("控制页已隐藏"); });

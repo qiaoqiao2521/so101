@@ -154,6 +154,7 @@ select { min-width: 190px; }
 .alert.danger { background: #fff0f1; color: #971d2b; border: 1px solid #e6a7b0; }
 .alert.warning { background: #fff8e8; color: #79520d; border: 1px solid #e8d4a7; }
 .alert.good { background: #f0f8f4; color: #236746; border: 1px solid #b5d7c2; }
+#unloadFeedback.good { cursor: pointer; }
 .alert button { margin: 8px 0 0 12px; }
 [hidden] { display: none !important; }
 
