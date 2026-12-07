@@ -51,7 +51,7 @@
     } catch (_) { return false; }
   }
   const state = {
-    csrf: "", server: {}, online: false, polling: false, busy: false,
+    csrf: "", server: {}, online: false, polling: false, busy: false, pollFailures: 0,
     motionBlocked: true, heartbeatPending: false, emergencyPending: false,
     armPending: false, safetyGeneration: 0, mutationVersion: 0,
     lastGoodPoll: 0, clientId: "", ports: [], recordings: [],
@@ -150,6 +150,7 @@
   function acceptState(server) {
     state.server = server;
     state.online = true;
+    state.pollFailures = 0;
     state.lastGoodPoll = Date.now();
     if (!server.armed || server.estop_latched) state.motionBlocked = true;
     if (!server.error) showError("");
@@ -1936,10 +1937,15 @@
     const gate = followGate();
     const product = state.server.product && typeof state.server.product === "object" ? state.server.product : {};
     const leaderMotors = Array.isArray(leader.motors) ? leader.motors : [];
-    $("connectionBadge").textContent = state.online ? (connected ? "已连接 " + (s.port || "") : "未连接") : "服务未连接";
-    $("connectionBadge").className = "badge" + (connected ? " good" : "");
-    $("leaderBadge").textContent = leader.connected ? "主臂只读 " + (leader.port || "") : "主臂未挂载";
-    $("leaderBadge").className = "badge" + (leader.connected ? " good" : "");
+    const readError = connected && s.mode === "read_error";
+    $("connectionBadge").textContent = state.online
+      ? (connected ? (readError ? "串口读回抖动 " + (s.port || "") : "已连接 " + (s.port || "")) : "未连接")
+      : "服务未连接";
+    $("connectionBadge").className = "badge" + (connected ? (readError ? " danger" : " good") : "");
+    $("leaderBadge").textContent = leader.connected
+      ? (leader.error ? "主臂读取异常 " + (leader.port || "") : "主臂只读 " + (leader.port || ""))
+      : (leader.error ? "主臂挂载异常" : "主臂未挂载");
+    $("leaderBadge").className = "badge" + (leader.error ? " danger" : leader.connected ? " good" : "");
     $("motionBadge").textContent = !state.online ? "动作状态未确认" : s.estop_latched ? "紧急卸力锁存" : s.armed ? (s.busy ? "动作执行中" : "动作已使能") : "只读 / 未使能";
     $("motionBadge").className = "badge" + (s.estop_latched ? " danger" : s.armed ? " active" : "");
     $("followBadge").textContent = teleop.follow_enabled ? "跟随中" : "跟随关闭";
@@ -2055,8 +2061,10 @@
     $("deleteRecordingBtn").disabled = !selectedRecording || !!play.active || !!play.paused || !!rec.active || state.busy;
 
     // 主臂只读区
-    $("leaderStatusBadge").textContent = leader.connected ? "只读已挂载 " + (leader.port || "") : (leader.error ? "挂载失败" : "未挂载");
-    $("leaderStatusBadge").className = "badge" + (leader.connected ? " good" : leader.error ? " danger" : "");
+    $("leaderStatusBadge").textContent = leader.connected
+      ? (leader.error ? "只读抖动 " + (leader.port || "") : "只读已挂载 " + (leader.port || ""))
+      : (leader.error ? "挂载失败" : "未挂载");
+    $("leaderStatusBadge").className = "badge" + (leader.error ? " danger" : leader.connected ? " good" : "");
     $("leaderConnectBtn").disabled = !state.online || !!leader.connected || state.busy;
     $("leaderDisconnectBtn").disabled = !state.online || !leader.connected || state.busy;
     $("leaderPortSelect").disabled = !!leader.connected || state.busy;
@@ -2067,7 +2075,7 @@
     $("teleopStatusNotice").textContent = teleop.follow_enabled
       ? "跟随已开启：从臂按相对偏移跟随主臂，受软件限位与缓入限速约束；急停、失焦或卸力会自动停止。" +
         (clampedNames.length ? " · 软限位已钳制：" + clampedNames.join("、") : "")
-      : (gate.ready ? "可以勾选跟随：开启瞬间锚定相对偏移，从臂不会跳变。" : gate.reason);
+      : (leader.error ? leader.error : (gate.ready ? "可以勾选跟随：开启瞬间锚定相对偏移，从臂不会跳变。" : gate.reason));
 
     // 预设点位
     rebuildPresets();
@@ -2127,10 +2135,16 @@
       // A status request begun before a mutation must not replace that mutation's fresh reply.
       if (version === state.mutationVersion) acceptState(result.state || result);
     } catch (error) {
-      const wasArmed = !!state.server.armed;
+      state.pollFailures = (state.pollFailures || 0) + 1;
+      const wasArmed = !!state.server.armed || !!(state.server.teleop && state.server.teleop.follow_enabled);
+      // 仅在未使能、未跟随的只读/待机状态下容忍连续 2 次瞬时抖动（如电脑休眠唤醒瞬间）；
+      // 一旦处于动作使能或主从跟随，首次失联立即阻断并告警。
+      if (!wasArmed && state.online && state.pollFailures < 3) {
+        return;
+      }
       state.online = false;
       state.motionBlocked = true;
-      showError("服务通信中断，不能确认机械臂状态。动作心跳已停止；请查看服务端窗口和现场情况。");
+      showError("服务通信中断，不能确认机械臂状态。请检查：1）切勿关闭桌面快捷方式弹出的黑色控制台窗口；2）可双击桌面“SO-101 数字孪生控制台”重启服务；3）若因休眠或 USB 线松动断连，重插后点“刷新串口”再连接。");
       if (wasArmed) $("focusNotice").hidden = false;
     } finally { state.polling = false; render(); }
   }

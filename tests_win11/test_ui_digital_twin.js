@@ -179,7 +179,7 @@ function environment(options = {}) {
         return true;
       },
       stopPreview() { viewerCalls.push({name: 'stopPreview'}); return true; },
-      getDebugState() { return {ready: true, webgl: true, meshesLoaded: 13, meshesTotal: 13, framesRendered: 0, liveRaw: null, ghostRaw: null, tcpMm: null, layoutMode: 'side_by_side', sideBySideActive: false}; },
+      getDebugState() { return {ready: true, webgl: true, meshesLoaded: 16, meshesTotal: 16, framesRendered: 0, liveRaw: null, ghostRaw: null, tcpMm: null, layoutMode: 'side_by_side', sideBySideActive: false}; },
     };
   const win = {
     listeners: {},

@@ -7,7 +7,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
         "width": 1440,
         "height": 900,
-        "bytes": 337021
+        "bytes": 336893
       },
       "layout": {
         "innerWidth": 1440,
@@ -117,7 +117,7 @@
           "maxItemRight": 797.16,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 84.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -283,9 +283,9 @@
       "debug_state": {
         "ready": true,
         "webgl": true,
-        "meshesLoaded": 13,
-        "meshesTotal": 13,
-        "framesRendered": 17,
+        "meshesLoaded": 16,
+        "meshesTotal": 16,
+        "framesRendered": 19,
         "liveRaw": null,
         "ghostRaw": null,
         "tcpMm": {
@@ -414,9 +414,9 @@
       "canvas_pixels": {
         "width": 630,
         "height": 531,
-        "unique_rgb": 5375,
-        "luma_mean": 222.72,
-        "luma_stddev": 37.43
+        "unique_rgb": 5411,
+        "luma_mean": 222.6,
+        "luma_stddev": 37.79
       }
     },
     "02_scene_tab_props_and_persist": {
@@ -424,7 +424,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
         "width": 1440,
         "height": 900,
-        "bytes": 316908
+        "bytes": 317059
       },
       "uvc_default_open": false,
       "stored_after_lock": {
@@ -537,7 +537,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 370180
+        "bytes": 370307
       },
       "cameraModeLabel": "顶视 200W POV",
       "activeCameraMode": "overhead_pov",
@@ -570,7 +570,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 282061
+        "bytes": 282046
       },
       "cameraModeLabel": "腕部 100W POV",
       "activeCameraMode": "wrist_pov",
@@ -613,7 +613,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
         "width": 1440,
         "height": 900,
-        "bytes": 362665
+        "bytes": 363803
       },
       "hit_point": {
         "x": 366.1,
@@ -633,8 +633,8 @@
       "debug_state": {
         "ready": true,
         "webgl": true,
-        "meshesLoaded": 13,
-        "meshesTotal": 13,
+        "meshesLoaded": 16,
+        "meshesTotal": 16,
         "framesRendered": 420,
         "liveRaw": [
           1860,
@@ -873,7 +873,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
         "width": 1024,
         "height": 768,
-        "bytes": 257671
+        "bytes": 258406
       },
       "layout": {
         "innerWidth": 1024,
@@ -983,7 +983,7 @@
           "maxItemRight": 611.31,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 82.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -1119,7 +1119,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
         "width": 1440,
         "height": 900,
-        "bytes": 361966
+        "bytes": 363089
       },
       "layout": {
         "innerWidth": 1440,
@@ -1243,7 +1243,7 @@
           "maxItemRight": 760.06,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 84.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -1415,7 +1415,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
         "width": 1440,
         "height": 900,
-        "bytes": 316996
+        "bytes": 318162
       },
       "layout_after_delete": {
         "innerWidth": 1440,
@@ -1532,7 +1532,7 @@
           "maxItemRight": 760.06,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 84.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -1777,7 +1777,7 @@
           "maxItemRight": 760.06,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 84.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -2015,7 +2015,7 @@
           "maxItemRight": 760.06,
           "items": [
             {
-              "text": "STL 13/13",
+              "text": "STL 16/16",
               "right": 84.5,
               "scrollWidth": 51,
               "clientWidth": 51
@@ -2220,16 +2220,16 @@
       "canvas_pixels": {
         "width": 902,
         "height": 505,
-        "unique_rgb": 5328,
-        "luma_mean": 227.96,
-        "luma_stddev": 29.25
+        "unique_rgb": 5387,
+        "luma_mean": 227.84,
+        "luma_stddev": 29.55
       }
     }
   },
   "assertions": {
     "stage1_iso_default": {
       "passed": true,
-      "meshesLoaded": 13,
+      "meshesLoaded": 16,
       "ready": true,
       "hasFakeObstacle": false,
       "benchMm": {
@@ -2394,7 +2394,7 @@
       "external_requests": 0,
       "non_favicon_console_errors": 0,
       "non_favicon_http_errors": 0,
-      "total_local_requests": 49
+      "total_local_requests": 52
     }
   },
   "screenshots": [
@@ -2402,49 +2402,49 @@
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
       "width": 1440,
       "height": 900,
-      "bytes": 337021
+      "bytes": 336893
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
       "width": 1440,
       "height": 900,
-      "bytes": 316908
+      "bytes": 317059
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 370180
+      "bytes": 370307
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 282061
+      "bytes": 282046
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
       "width": 1440,
       "height": 900,
-      "bytes": 362665
+      "bytes": 363803
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
       "width": 1024,
       "height": 768,
-      "bytes": 257671
+      "bytes": 258406
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
       "width": 1440,
       "height": 900,
-      "bytes": 361966
+      "bytes": 363089
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
       "width": 1440,
       "height": 900,
-      "bytes": 316996
+      "bytes": 318162
     }
   ],
   "diagnostics": {
@@ -2457,8 +2457,8 @@
     "log_errors": [],
     "non_favicon_log_errors": [],
     "external_requests": [],
-    "total_requests": 49,
+    "total_requests": 52,
     "network_failed": []
   },
-  "server_url": "http://127.0.0.1:52035/"
+  "server_url": "http://127.0.0.1:43603/"
 }

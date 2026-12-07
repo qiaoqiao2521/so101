@@ -605,7 +605,13 @@ class StaticResourceTests(LeaderFixture):
         self.assertEqual(status, 200)
         self.assertEqual(headers["Content-Type"], "model/stl")
         self.assertEqual(len(body), (ROOT / "static" / "meshes" / "base_so101_v2.stl").stat().st_size)
-        self.assertEqual(len(list((ROOT / "static" / "meshes").glob("*.stl"))), 13)
+        stl_files = sorted((ROOT / "static" / "meshes").glob("*.stl"))
+        self.assertEqual(len(stl_files), 16)
+        for stl_path in stl_files:
+            status, headers, body = self.request("GET", f"/static/meshes/{stl_path.name}")
+            self.assertEqual(status, 200, stl_path.name)
+            self.assertEqual(headers["Content-Type"], "model/stl")
+            self.assertEqual(len(body), stl_path.stat().st_size)
 
     def test_original_page_paths_still_work(self):
         for path, marker in (("/", b"<html"), ("/index.html", b"<html"),

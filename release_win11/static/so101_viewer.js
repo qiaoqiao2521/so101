@@ -104,12 +104,13 @@ const LINKS = [
   },
 ];
 
-// 13 个官方 SO-101 STL；每个文件只 fetch 一次，网格几何在实体臂/虚影臂/主臂之间复用。
+// 16 个官方 SO-101 STL（含 7.4V 主臂握把与扳机）；每个文件只 fetch 一次，网格几何在实体臂/虚影臂/主臂之间复用。
 const MESH_NAMES = [
   "base_motor_holder_so101_v1", "base_so101_v2", "sts3215_03a_v1", "waveshare_mounting_plate_so101_v2",
   "motor_holder_so101_base_v1", "rotation_pitch_so101_v1", "upper_arm_so101_v1", "under_arm_so101_v1",
   "motor_holder_so101_wrist_v1", "sts3215_03a_no_horn_v1", "wrist_roll_pitch_so101_v2",
   "wrist_roll_follower_so101_v1", "moving_jaw_so101_v1",
+  "wrist_roll_leader_so101_v1", "leader_handle_so101_v1", "leader_trigger_so101_v1",
 ];
 const MESH_BASE_URL = "/static/meshes/";
 // 并排待机时两台底座中心距 400mm：7.4V 主臂在 +Z（屏幕左侧），12V 从臂在 -Z（屏幕右侧）。
@@ -430,7 +431,16 @@ function createArmRig(rigId) {
       pivots[link.joint] = jointPivot;
       container = jointPivot;
     }
-    link.geoms.forEach((geom) => {
+    const geoms = rigId === "leader" && link.name === "gripper"
+      ? [
+        link.geoms[0],
+        {mesh: "wrist_roll_leader_so101_v1", pos: link.geoms[1].pos, quat: link.geoms[1].quat},
+        {mesh: "leader_handle_so101_v1", pos: link.geoms[1].pos, quat: link.geoms[1].quat},
+      ]
+      : rigId === "leader" && link.name === "moving_jaw_so101_v1"
+        ? [{mesh: "leader_trigger_so101_v1", pos: link.geoms[0].pos, quat: link.geoms[0].quat}]
+        : link.geoms;
+    geoms.forEach((geom) => {
       slots.push({geom, container, linkName: link.name, isBase: link.name === "base"});
     });
     link.sites.forEach((site) => {

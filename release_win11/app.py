@@ -26,6 +26,7 @@ import threading
 import time
 from typing import Any
 from urllib.parse import unquote, urlsplit
+import urllib.request
 import uuid
 import webbrowser
 
@@ -407,6 +408,7 @@ class Runtime:
         self.leader_port = ""
         self.leader_error = ""
         self._leader_last_feedback = -math.inf
+        self._leader_last_attempt = -math.inf
         self.teleop_follow = False
         self._teleop_offset = None
         self._teleop_leader = None
@@ -425,6 +427,7 @@ class Runtime:
         self.last_unload_error = ""
         self._last_heartbeat = 0.0
         self._last_feedback = -math.inf
+        self._last_observe_attempt = -math.inf
         self._last_step = None
         self._last_send = None
         self._last_sent = None
@@ -537,7 +540,11 @@ class Runtime:
             snapshot["port"] = self.port
             self.snapshot = snapshot
             self._last_feedback = started if now is None else now
+            self._last_observe_attempt = self._last_feedback
             self._update_limits()
+            if not was_armed and not self.estop_latched and self.mode == "read_error":
+                self.error = ""
+                self.mode = "observing"
             if was_armed:
                 # Every fresh read, including an HTTP action/recording request,
                 # must pass the same guard before it can authorize new goals.
@@ -576,7 +583,7 @@ class Runtime:
                 "last_unload_error": self.last_unload_error,
                 "calibration_present": self._calibration is not None,
                 "calibration_warning": self._calibration_error,
-                "feedback_age_s": None if not self.snapshot else max(0.0, self.clock() - self._last_feedback),
+                "feedback_age_s": None if (not self.connected or not self.snapshot or not math.isfinite(self._last_feedback)) else max(0.0, self.clock() - self._last_feedback),
                 "leader": self._leader_status(),
                 "teleop": self._teleop_status(),
                 "camera": self.camera.status(),
@@ -591,7 +598,7 @@ class Runtime:
             "port": self.leader_port,
             "error": self.leader_error,
             "motors": copy.deepcopy((self.leader_snapshot or {}).get("motors", [])),
-            "feedback_age_s": None if not self.leader_snapshot else max(0.0, self.clock() - self._leader_last_feedback),
+            "feedback_age_s": None if (not self.leader_connected or not self.leader_snapshot or not math.isfinite(self._leader_last_feedback)) else max(0.0, self.clock() - self._leader_last_feedback),
         }
 
     def _teleop_state(self):
@@ -605,6 +612,8 @@ class Runtime:
             return "已有动作、回放或录制；请先结束再开启跟随"
         if not self.limits["ready"]:
             return self.limits["reason"]
+        if self.leader_error:
+            return self.leader_error
         if not self.leader_snapshot:
             return "尚无主臂读数"
         return ""
@@ -740,6 +749,8 @@ class Runtime:
             self.connected = False
             self.armed = False
             self.owner = ""
+            self._last_feedback = -math.inf
+            self._last_observe_attempt = -math.inf
             self.mode = "disconnected"
             return self.status()
 
@@ -792,6 +803,7 @@ class Runtime:
             self.leader_port = ""
             self.leader_error = ""
             self._leader_last_feedback = -math.inf
+            self._leader_last_attempt = -math.inf
             if bus is not None:
                 try:
                     bus.close()  # Close only: a read-only leader never gets a write.
@@ -799,16 +811,30 @@ class Runtime:
                     self.leader_error = f"关闭主臂串口失败：{exc}"
             return self.status()
 
-    def _read_leader(self, now=None):
+    def _read_leader(self, now=None, *, positions_only=False):
         if not self.leader_connected or self.leader_bus is None:
             raise SafetyError("尚未挂载主臂")
         started = self.clock()
-        snapshot = read_arm_snapshot(self.leader_bus, self._leader_config())
-        if len(snapshot.get("motors", [])) != 6:
-            raise SerialError("主臂没有完整六轴读数")
-        snapshot["port"] = self.leader_port
+        if positions_only and self.leader_snapshot and len(self.leader_snapshot.get("motors", [])) == 6:
+            leader_ids = expected_leader_ids(self.config)
+            positions = self.leader_bus.read_present_positions(leader_ids)
+            if len(positions) != len(leader_ids):
+                raise SerialError("主臂没有完整六轴读数")
+            snapshot = copy.deepcopy(self.leader_snapshot)
+            snapshot["captured_at"] = datetime.now(timezone.utc).isoformat()
+            snapshot["port"] = self.leader_port
+            for motor, motor_id in zip(snapshot["motors"], leader_ids):
+                raw = int(positions[motor_id])
+                motor["raw"] = raw
+                motor["encoder_deg"] = round(raw * 360.0 / RESOLUTION, 6)
+        else:
+            snapshot = read_arm_snapshot(self.leader_bus, self._leader_config())
+            if len(snapshot.get("motors", [])) != 6:
+                raise SerialError("主臂没有完整六轴读数")
+            snapshot["port"] = self.leader_port
         self.leader_snapshot = snapshot
         self._leader_last_feedback = started if now is None else now
+        self._leader_last_attempt = self._leader_last_feedback
         self.leader_error = ""
         if self.teleop_follow and self.clock() - started > self.settings["max_control_gap_s"]:
             raise SafetyError("主臂读回耗时超限")
@@ -818,17 +844,17 @@ class Runtime:
         if not self.leader_connected:
             return
         following = self.teleop_follow
-        if not following and now - self._leader_last_feedback < self.settings["record_interval_s"]:
+        if not following and now - self._leader_last_attempt < self.settings["record_interval_s"]:
             return
         try:
-            self._read_leader(now)
+            self._read_leader(now, positions_only=following)
         except Exception as exc:
             if following:
                 # Following stops and the follower is released; the leader is never written.
                 raise SafetyError(f"主臂读数失败，已停止跟随：{exc}") from exc
             # Pure observation: a leader read problem never touches the follower.
             # Back off to record_interval_s instead of hammering an unplugged port on every 50ms tick.
-            self._leader_last_feedback = now
+            self._leader_last_attempt = now
             self.leader_error = f"主臂只读轮询失败：{exc}"
 
     def set_teleop_follow(self, enabled, client_id=""):
@@ -1677,7 +1703,8 @@ class Runtime:
                     self._poll_leader(now)
                 if not self.connected:
                     return
-                if now - self._last_feedback >= self.settings["record_interval_s"]:
+                control_started = now if (not self.leader_connected or self.teleop_follow) else max(now, self.clock())
+                if now - self._last_observe_attempt >= self.settings["record_interval_s"]:
                     self._observe(now)
                     self._append_recording(now)
                     self._track_product_error()
@@ -1689,7 +1716,7 @@ class Runtime:
                     raise SafetyError("串口查询后控制页心跳已超时")
                 if live_now - self._last_feedback > self.settings["feedback_timeout_s"]:
                     raise SafetyError("有效位置反馈已超时")
-                if live_now - now > self.settings["max_control_gap_s"]:
+                if live_now - control_started > self.settings["max_control_gap_s"]:
                     raise SafetyError("串口读回耗时超限")
                 if self.teleop_follow:
                     self._step_teleop(live_now)
@@ -1729,6 +1756,7 @@ class Runtime:
                     # its cause and unload verification, never relabel as read-only.
                     self.mode = "fault"
                 else:
+                    self._last_observe_attempt = now
                     self.error = f"只读反馈失败：{exc}"
                     self.mode = "read_error"
                     # Never issue torque writes to recover a purely read-only connection.
@@ -1776,10 +1804,30 @@ class ConsoleServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "SO101Local/1.0"
+    protocol_version = "HTTP/1.1"
 
     def setup(self):
         super().setup()
-        self.connection.settimeout(5.0)
+        self.connection.settimeout(15.0)
+
+    def send_error(self, code, message=None, explain=None):
+        self.close_connection = True
+        super().send_error(code, message, explain)
+
+    def _write_connection_headers(self):
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        elif self.request_version >= "HTTP/1.1":
+            self.send_header("Connection", "keep-alive")
+            self.send_header("Keep-Alive", "timeout=10")
+
+    def _write_body(self, raw):
+        if self.command == "HEAD":
+            return
+        try:
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            self.close_connection = True
 
     def _send(self, payload, status=200):
         raw = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -1788,8 +1836,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self._write_connection_headers()
         self.end_headers()
-        self.wfile.write(raw)
+        self._write_body(raw)
 
     def _send_bytes(self, raw, content_type):
         self.send_response(200)
@@ -1797,8 +1846,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self._write_connection_headers()
         self.end_headers()
-        self.wfile.write(raw)
+        self._write_body(raw)
 
     def _same_origin(self, write=False):
         port = self.server.server_address[1]
@@ -1846,6 +1896,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
+                self._write_connection_headers()
                 self.end_headers()
             elif not path.startswith("/api/"):
                 # Local 3D twin assets and the original page files share one
@@ -1864,8 +1915,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Cache-Control", "no-store")
                     self.send_header("X-Content-Type-Options", "nosniff")
                     self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+                    self._write_connection_headers()
                     self.end_headers()
-                    self.wfile.write(raw)
+                    self._write_body(raw)
             else:
                 self._send({"ok": False, "error": "not found"}, 404)
         except PermissionError as exc:
@@ -1874,14 +1926,21 @@ class Handler(BaseHTTPRequestHandler):
             self._send({"ok": False, "error": str(exc)}, 400)
 
     def do_POST(self):
+        body_consumed = False
         try:
             self._same_origin(write=True)
+            if self.headers.get("Transfer-Encoding"):
+                raise ValueError("不支持分块请求正文")
             if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
                 raise ValueError("请求需使用 application/json")
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 <= length <= MAX_BODY:
                 raise ValueError("请求正文超过限制")
-            body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            raw_body = self.rfile.read(length)
+            if len(raw_body) != length:
+                raise ValueError("请求正文不完整")
+            body_consumed = True
+            body = json.loads(raw_body.decode("utf-8") or "{}")
             if not isinstance(body, dict):
                 raise ValueError("请求正文必须为对象")
             path = urlsplit(self.path).path
@@ -1934,13 +1993,20 @@ class Handler(BaseHTTPRequestHandler):
                         payload[key] = result[key]
             self._send(payload)
         except PermissionError as exc:
+            if not body_consumed:
+                self.close_connection = True
             self._send({"ok": False, "error": str(exc)}, 403)
         except (SafetyError, SerialError) as exc:
+            if not body_consumed:
+                self.close_connection = True
             self._send({"ok": False, "error": str(exc)}, 409)
         except (ValueError, OSError, TypeError) as exc:
+            if not body_consumed:
+                self.close_connection = True
             self._send({"ok": False, "error": str(exc)}, 400)
 
     def do_OPTIONS(self):
+        self.close_connection = True
         self._send({"ok": False, "error": "不接受跨站预检"}, 403)
 
     def log_message(self, fmt, *args):
@@ -1960,18 +2026,32 @@ def main(argv=None):
     parser.add_argument("--open-browser", action="store_true")
     args = parser.parse_args(argv)
     runtime = Runtime(args.config)
+    port = int(runtime.config["runtime"].get("port", 8765))
     server = None
     try:
-        server = make_server(runtime, int(runtime.config["runtime"].get("port", 8765)))
+        server = make_server(runtime, port)
         url = f"http://127.0.0.1:{server.server_address[1]}"
         print(f"SO-101 单臂控制台：{url}")
         print("本机免登录；启动尚未连接机械臂。无校准文件可只读验机、导出和录制。")
+        print("请保持此控制台窗口开启；关闭此窗口会导致网页端提示“服务通信中断”。")
         if args.open_browser:
             webbrowser.open(url)
         server.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:
         print("正在停止本地服务。")
     except OSError as exc:
+        existing_url = f"http://127.0.0.1:{port}"
+        if args.open_browser and port > 0:
+            try:
+                with urllib.request.urlopen(f"{existing_url}/api/status", timeout=1.5) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                if isinstance(payload, dict) and payload.get("ok") is True:
+                    print(f"本机控制台已在运行，直接为您打开网页：{existing_url}")
+                    webbrowser.open(existing_url)
+                    time.sleep(1.5)
+                    return 0
+            except Exception:
+                pass
         print(f"无法启动本地服务（可能端口被占用）：{exc}")
         return 2
     finally:

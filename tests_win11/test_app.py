@@ -721,6 +721,51 @@ class LocalHTTPTests(RuntimeFixture):
         self.assertIn(status, (404, 405))
         self.assertEqual(self.transports[-1].writes, [])
 
+    def test_connect_disconnect_keeps_status_json_valid(self):
+        headers = {"Origin": self.origin, "X-SO101-Token": self.get_token()}
+        status, _, payload = self.request("POST", "/api/connect", {"port": "COM17"}, headers)
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["state"]["connected"])
+        status, _, payload = self.request("POST", "/api/disconnect", {}, headers)
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["state"]["connected"])
+        self.assertIsNone(payload["state"]["feedback_age_s"])
+        status, _, payload = self.request("GET", "/api/status")
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["state"]["connected"])
+        self.assertIsNone(payload["state"]["feedback_age_s"])
+
+    def test_http_keepalive_reuses_single_socket_across_polls_and_static_assets(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=2)
+        self.addCleanup(connection.close)
+        client_ports = set()
+        for index in range(24):
+            path = "/api/status" if index % 2 == 0 else "/static/meshes/base_so101_v2.stl"
+            connection.request("GET", path, headers={"Host": f"127.0.0.1:{self.port}"})
+            response = connection.getresponse()
+            raw = response.read()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(int(response.getheader("Content-Length")), len(raw))
+            if connection.sock is not None:
+                client_ports.add(connection.sock.getsockname()[1])
+        self.assertEqual(len(client_ports), 1)
+
+    def test_unarmed_read_error_backs_off_and_recovers_when_reads_resume(self):
+        transport = self.connected()
+        transport.fail_reads = True
+        self.tick(0.25, heartbeat=False)
+        state = self.runtime.status()
+        self.assertEqual(state["mode"], "read_error")
+        self.assertTrue(state["error"])
+        packets_after_failure = len(transport.packets)
+        self.tick(0.05, heartbeat=False)
+        self.assertEqual(len(transport.packets), packets_after_failure)
+        transport.fail_reads = False
+        self.tick(0.20, heartbeat=False)
+        recovered = self.runtime.status()
+        self.assertEqual(recovered["mode"], "observing")
+        self.assertEqual(recovered["error"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

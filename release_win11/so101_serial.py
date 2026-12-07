@@ -57,6 +57,10 @@ class ProtocolError(SerialError):
     """A response was absent, incomplete or not a valid STS status packet."""
 
 
+class _ServoStatusError(ProtocolError):
+    """Non-zero hardware status byte returned by a servo; not retried."""
+
+
 class SafetyError(RuntimeError):
     """A requested operation is outside the configured capabilities."""
 
@@ -471,6 +475,30 @@ class STSBus:
                 time.sleep(min(0.001, max(0.0, remaining)))
         return bytes(data)
 
+    def _query_once(self, motor_id: int, request: bytes, data_length: int) -> bytes:
+        try:
+            self.transport.reset_input_buffer()
+        except Exception as exc:
+            raise SerialError(f"无法清理前序串口残留数据：{exc}") from exc
+        self._send(request)
+        deadline = time.monotonic() + self.timeout
+        header = self._read_exact(4, deadline)
+        if header[:2] != b"\xff\xff":
+            raise ProtocolError("舵机响应帧头错误；本次读取已拒绝")
+        if header[2] != motor_id:
+            raise ProtocolError(f"响应 ID {header[2]} 与请求 ID {motor_id} 不一致")
+        if header[3] != data_length + 2:
+            raise ProtocolError(f"ID {motor_id} 响应 LEN 错误：{header[3]}")
+        tail = self._read_exact(header[3], deadline)
+        response = header + tail
+        if response == request:
+            raise ProtocolError("收到查询请求的回显，并非舵机状态响应")
+        if ((sum(response[2:]) & 0xFF) != 0xFF):
+            raise ProtocolError(f"ID {motor_id} 响应校验和错误")
+        if tail[0] != 0:
+            raise _ServoStatusError(f"ID {motor_id} 返回舵机错误码 0x{tail[0]:02X}")
+        return tail[1:-1]
+
     def _query(self, motor_id: int, instruction: int, params: bytes, data_length: int) -> bytes:
         motor_id = self._id(motor_id)
         if instruction not in (INST_PING, INST_READ):
@@ -478,28 +506,17 @@ class STSBus:
         request = _packet(motor_id, instruction, params)
         with self.lock:
             self._ensure_open()
-            try:
-                self.transport.reset_input_buffer()
-            except Exception as exc:
-                raise SerialError(f"无法清理前序串口残留数据：{exc}") from exc
-            self._send(request)
-            deadline = time.monotonic() + self.timeout
-            header = self._read_exact(4, deadline)
-            if header[:2] != b"\xff\xff":
-                raise ProtocolError("舵机响应帧头错误；本次读取已拒绝")
-            if header[2] != motor_id:
-                raise ProtocolError(f"响应 ID {header[2]} 与请求 ID {motor_id} 不一致")
-            if header[3] != data_length + 2:
-                raise ProtocolError(f"ID {motor_id} 响应 LEN 错误：{header[3]}")
-            tail = self._read_exact(header[3], deadline)
-            response = header + tail
-            if response == request:
-                raise ProtocolError("收到查询请求的回显，并非舵机状态响应")
-            if ((sum(response[2:]) & 0xFF) != 0xFF):
-                raise ProtocolError(f"ID {motor_id} 响应校验和错误")
-            if tail[0] != 0:
-                raise ProtocolError(f"ID {motor_id} 返回舵机错误码 0x{tail[0]:02X}")
-            return tail[1:-1]
+            # Idempotent read queries tolerate a single transient framing/timeout glitch
+            # (e.g. passive USB hub micro-dropout); OS serial errors and servo status
+            # error flags are never retried, and writes are never retried.
+            for attempt in range(2):
+                try:
+                    return self._query_once(motor_id, request, data_length)
+                except _ServoStatusError:
+                    raise
+                except ProtocolError:
+                    if attempt == 1 or self.closed:
+                        raise
 
     def ping(self, motor_id: int) -> None:
         self._query(motor_id, INST_PING, b"", 0)
@@ -593,6 +610,7 @@ def open_bus(config: Mapping[str, Any], port: str | None = None, read_only: bool
     settings = config.get("serial", {})
     timeout = _number(settings.get("timeout_s", 0.12), "serial.timeout_s", 0.01, 0.5)
     writer_timeout = _number(settings.get("write_timeout_s", 0.12), "serial.write_timeout_s", 0.01, 0.5)
+    settle_s = _number(settings.get("settle_s", 0.05), "serial.settle_s", 0.0, 1.0)
     baud = _integer(settings.get("baudrate", 1000000), "serial.baudrate", 9600, 1000000)
     transport = None
     try:
@@ -603,6 +621,10 @@ def open_bus(config: Mapping[str, Any], port: str | None = None, read_only: bool
         transport.rts = bool(settings.get("rts", False))
         transport.port = selected
         transport.open()
+        if settle_s > 0:
+            time.sleep(settle_s)
+        if hasattr(transport, "reset_input_buffer"):
+            transport.reset_input_buffer()
         return STSBus(transport, expected_ids(config), read_only=read_only, timeout=timeout, port=selected)
     except Exception as exc:
         if transport is not None:

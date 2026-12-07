@@ -505,7 +505,7 @@ def main() -> int:
                 }))()"""
             )
 
-            assert dbg1["meshesLoaded"] >= 13 and dbg1["meshesLoaded"] == 13, dbg1
+            assert dbg1["meshesLoaded"] >= 13 and dbg1["meshesLoaded"] == dbg1["meshesTotal"], dbg1
             assert dbg1["meshErrors"] == [], dbg1["meshErrors"]
             assert dbg1["ready"] is True, dbg1
             assert dbg1["hasFakeObstacle"] is False, dbg1
