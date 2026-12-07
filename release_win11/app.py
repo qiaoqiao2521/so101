@@ -676,6 +676,18 @@ class Runtime:
                 raise
             self.mode = "fault" if self.estop_latched else "observing"
             self.error = "" if not self.estop_latched else self.error
+            if (
+                not self.estop_latched
+                and not self.owns_torque
+                and self.last_unload_verified is False
+                and self.snapshot
+                and len(self.snapshot.get("motors", [])) == len(self.ids)
+                and all(motor.get("torque_enabled") == 0 for motor in self.snapshot.get("motors", []))
+            ):
+                # Reconnecting and reading back all 6 axes at torque=0 supersedes a stale
+                # disconnected-state unload warning without writing any registers.
+                self.last_unload_verified = None
+                self.last_unload_error = ""
             return self.status()
 
     def _save_pending_follow(self, note):
@@ -744,7 +756,10 @@ class Runtime:
             if self._recording:
                 self._save_recording("连接已断开")
             if self.bus:
-                self.bus.close()  # A read-only connection closes without torque writes.
+                try:
+                    self.bus.close()  # A read-only connection closes without torque writes.
+                except Exception:
+                    pass
             self.bus = None
             self.connected = False
             self.armed = False
@@ -752,6 +767,8 @@ class Runtime:
             self._last_feedback = -math.inf
             self._last_observe_attempt = -math.inf
             self.mode = "disconnected"
+            if not self.estop_latched:
+                self.error = ""
             return self.status()
 
     def _leader_config(self):
@@ -1214,6 +1231,10 @@ class Runtime:
                 snapshot = self._observe()
                 if any(motor["torque_enabled"] != 0 for motor in snapshot["motors"]):
                     raise SafetyError("尚未确认全部卸力，不能解除锁存")
+                if self.last_unload_verified is False:
+                    self.last_unload_verified = None
+                    self.last_unload_error = ""
+                    self.owns_torque = False
             elif self.owns_torque:
                 raise SafetyError("卸力尚未确认；请恢复连接并确认状态，或现场断电")
             self.emergency_event.clear()
