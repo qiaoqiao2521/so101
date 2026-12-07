@@ -1824,7 +1824,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/status":
                 self._send({"ok": True, "state": runtime.status(), "csrf_token": runtime.csrf_token})
             elif path == "/api/ports":
-                self._send({"ok": True, "ports": discover_ports()})
+                ports = discover_ports()
+                self._send({
+                    "ok": True, "ports": ports,
+                    "legacy_count": sum(1 for row in ports if row.get("legacy")),
+                })
             elif path == "/api/recordings":
                 self._send({"ok": True, "recordings": runtime.list_recordings()})
             elif path == "/api/cameras":

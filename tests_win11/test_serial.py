@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -9,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from so101_serial import (
     ConfigError, ProtocolError, SafetyError, SerialError, STSBus,
-    decode_sign_magnitude, read_arm_snapshot, resolve_port,
+    decode_sign_magnitude, discover_ports, read_arm_snapshot, resolve_port,
 )
 from fake_transport import FakeTransport, status_frame
 
@@ -195,6 +196,88 @@ class ProtocolTests(unittest.TestCase):
         for value in ("/dev/ttyUSB0", "socket://localhost:9000", "COM0", "COM1 & bad"):
             with self.assertRaises(ConfigError):
                 resolve_port({}, value)
+
+
+def _port_info(device, description="", hwid="", vid=None, pid=None,
+               serial_number=None, location=None):
+    """One list_ports row stand-in; enumeration never touches real hardware."""
+    return SimpleNamespace(device=device, description=description, hwid=hwid,
+                           vid=vid, pid=pid, serial_number=serial_number,
+                           location=location)
+
+
+class PortListingTests(unittest.TestCase):
+    """Port list denoising: classification and ordering only, no probing."""
+
+    def enumerate_rows(self, rows):
+        with patch("serial.tools.list_ports.comports", return_value=rows), \
+                patch("serial.Serial") as serial_class:
+            listed = discover_ports()
+        # Enumeration must never open a device.
+        serial_class.assert_not_called()
+        return listed
+
+    def test_windows_usb_ports_sort_before_plain_and_bluetooth_ports(self):
+        rows = [
+            _port_info("COM1", "通信端口 (COM1)", r"ACPI\PNP0501"),
+            _port_info("COM10", "FTDI USB Serial Port (COM10)",
+                       "USB VID:PID=0403:6001 LOCATION=1-1.3", 0x0403, 0x6001,
+                       "FTDI-10", "1-1.3"),
+            _port_info("COM4", "Standard Serial over Bluetooth link (COM4)", ""),
+            _port_info("COM3", "USB-SERIAL CH340 (COM3)",
+                       "USB VID:PID=1A86:7523 LOCATION=1-1.2", 0x1A86, 0x7523,
+                       "CH340-3", "1-1.2"),
+            _port_info("COM5", "串口设备 (COM5)", "VID:PID=067B:2303", 0x067B, 0x2303,
+                       "PL2303-5", "1-1.4"),
+        ]
+        listed = self.enumerate_rows(rows)
+        devices = [row["device"] for row in listed]
+        # USB serial first, plain COM next, Bluetooth last; COM3 before COM10.
+        self.assertEqual(devices, ["COM3", "COM5", "COM10", "COM1", "COM4"])
+        self.assertLess(devices.index("COM3"), devices.index("COM10"))
+        for usb in ("COM3", "COM5", "COM10"):
+            self.assertLess(devices.index(usb), devices.index("COM1"))
+            self.assertLess(devices.index(usb), devices.index("COM4"))
+        by_device = {row["device"]: row for row in listed}
+        for usb in ("COM3", "COM5", "COM10"):
+            self.assertEqual(by_device[usb]["category"], "usb")
+            self.assertTrue(by_device[usb]["preferred"])
+        self.assertEqual(by_device["COM1"]["category"], "com")
+        self.assertFalse(by_device["COM1"]["preferred"])
+        self.assertEqual(by_device["COM4"]["category"], "virtual")
+        self.assertFalse(by_device["COM4"]["preferred"])
+        self.assertFalse(any(row["legacy"] for row in listed))
+        # Every original enumeration field survives unchanged.
+        self.assertEqual(by_device["COM3"]["description"], "USB-SERIAL CH340 (COM3)")
+        self.assertEqual(by_device["COM3"]["hwid"], "USB VID:PID=1A86:7523 LOCATION=1-1.2")
+        self.assertEqual(by_device["COM3"]["vid"], 0x1A86)
+        self.assertEqual(by_device["COM3"]["pid"], 0x7523)
+        self.assertEqual(by_device["COM3"]["serial_number"], "CH340-3")
+        self.assertEqual(by_device["COM3"]["location"], "1-1.2")
+
+    def test_linux_usb_ports_lead_and_legacy_ttys_sort_last(self):
+        rows = [
+            _port_info("/dev/ttyUSB10", "USB Serial",
+                       "USB VID:PID=1A86:7523 LOCATION=1-1.4", 0x1A86, 0x7523),
+            _port_info("/dev/ttyUSB0", "USB Serial",
+                       "USB VID:PID=1A86:7523 LOCATION=1-1.2", 0x1A86, 0x7523),
+            _port_info("/dev/ttyACM0", "USB ACM", "USB VID:PID=2341:0043", 0x2341, 0x0043),
+        ]
+        # Deliberately reversed so numeric ordering has to be proven.
+        rows.extend(_port_info(f"/dev/ttyS{index}", "n/a", "PNP0501")
+                    for index in reversed(range(32)))
+        listed = self.enumerate_rows(rows)
+        devices = [row["device"] for row in listed]
+        self.assertEqual(set(devices[:2]), {"/dev/ttyUSB0", "/dev/ttyACM0"})
+        self.assertEqual(devices[2], "/dev/ttyUSB10")
+        self.assertEqual(devices[3:], [f"/dev/ttyS{index}" for index in range(32)])
+        self.assertTrue(all(row["preferred"] for row in listed[:3]))
+        legacy_rows = listed[3:]
+        self.assertEqual(len(legacy_rows), 32)
+        self.assertTrue(all(row["legacy"] for row in legacy_rows))
+        self.assertTrue(all(row["category"] == "legacy" for row in legacy_rows))
+        self.assertFalse(any(row["preferred"] for row in legacy_rows))
+        self.assertEqual(sum(1 for row in listed if row["legacy"]), 32)
 
 
 if __name__ == "__main__":

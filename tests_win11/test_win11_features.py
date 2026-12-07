@@ -11,7 +11,9 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1] / "release_win11"
 if str(ROOT) not in sys.path:
@@ -405,4 +407,41 @@ class HttpFeatureTests(FeatureFixture):
                                        {"recording_id": "../config"}, token)
         self.assertIn(status, (400, 409))
         self.assertFalse(payload["ok"])
+
+    def test_ports_route_returns_denoised_order_and_legacy_count(self):
+        rows = [
+            SimpleNamespace(device="COM1", description="通信端口 (COM1)",
+                            hwid=r"ACPI\PNP0501", vid=None, pid=None,
+                            serial_number=None, location=None),
+            SimpleNamespace(device="COM10", description="FTDI USB Serial Port (COM10)",
+                            hwid="USB VID:PID=0403:6001", vid=0x0403, pid=0x6001,
+                            serial_number="FTDI-10", location="1-1.3"),
+            SimpleNamespace(device="COM4",
+                            description="Standard Serial over Bluetooth link (COM4)",
+                            hwid="", vid=None, pid=None, serial_number=None, location=None),
+            SimpleNamespace(device="COM3", description="USB-SERIAL CH340 (COM3)",
+                            hwid="USB VID:PID=1A86:7523", vid=0x1A86, pid=0x7523,
+                            serial_number="CH340-3", location="1-1.2"),
+            SimpleNamespace(device="/dev/ttyS0", description="n/a", hwid="PNP0501",
+                            vid=None, pid=None, serial_number=None, location=None),
+        ]
+        with patch("serial.tools.list_ports.comports", return_value=rows), \
+                patch("serial.Serial") as serial_class:
+            status, payload = self.request("GET", "/api/ports")
+        serial_class.assert_not_called()
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual([row["device"] for row in payload["ports"]],
+                         ["COM3", "COM10", "COM1", "COM4", "/dev/ttyS0"])
+        self.assertEqual([row["category"] for row in payload["ports"]],
+                         ["usb", "usb", "com", "virtual", "legacy"])
+        self.assertEqual([row["preferred"] for row in payload["ports"]],
+                         [True, True, False, False, False])
+        self.assertEqual([row["legacy"] for row in payload["ports"]],
+                         [False, False, False, False, True])
+        self.assertEqual(payload["legacy_count"], 1)
+        with patch("serial.tools.list_ports.comports", return_value=rows[:4]):
+            status, payload = self.request("GET", "/api/ports")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["legacy_count"], 0)
 

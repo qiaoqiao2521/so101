@@ -244,6 +244,64 @@ def load_calibration(config: Mapping[str, Any]) -> dict[str, Any] | None:
     return result
 
 
+# Read-only list metadata below. It only labels and orders enumeration rows:
+# no port is opened, probed or written, and no selection or safety rule reads it.
+_USB_HINTS = (
+    "USB", "VID:PID", "CH340", "CH341", "CH9102", "FTDI", "FT232",
+    "CP210", "SILICON LABS", "UART", "WAVESHARE", "FEETECH",
+)
+_USB_DEVICE_PREFIXES = ("/dev/ttyUSB", "/dev/ttyACM", "/dev/cu.usb")
+_VIRTUAL_HINTS = ("BLUETOOTH", "VIRTUAL")
+_NA_DESCRIPTIONS = ("", "N/A", "NA")
+_LEGACY_DEVICE = re.compile(r"/dev/ttyS\d+")
+_PORT_TIER = {"usb": 0, "com": 1, "virtual": 2, "legacy": 3}
+
+
+def _port_category(row: Mapping[str, Any]) -> str:
+    """Classify one enumeration row: usb | com | virtual | legacy."""
+    device = str(row.get("device") or "")
+    description = str(row.get("description") or "")
+    hwid = str(row.get("hwid") or "")
+    vid = row.get("vid")
+    pid = row.get("pid")
+    upper = (description + "\n" + hwid).upper()
+    legacy_path = bool(_LEGACY_DEVICE.fullmatch(device))
+    if legacy_path and vid is None and pid is None and "USB" not in hwid.upper():
+        return "legacy"
+    bluetooth = "BLUETOOTH" in upper
+    usb_feature = (
+        vid is not None or pid is not None
+        or any(hint in upper for hint in _USB_HINTS)
+        or device.startswith(_USB_DEVICE_PREFIXES)
+    )
+    if usb_feature and not bluetooth and not legacy_path:
+        return "usb"
+    if (bluetooth or any(hint in upper for hint in _VIRTUAL_HINTS)
+            or description.strip().upper() in _NA_DESCRIPTIONS):
+        return "virtual"
+    return "com"
+
+
+def _natural_key(device: str) -> tuple[tuple[int, int, str], ...]:
+    """Numeric-aware key: COM3 before COM10, /dev/ttyS0 before /dev/ttyS10."""
+    parts: list[tuple[int, int, str]] = []
+    for chunk in re.split(r"(\d+)", device):
+        if not chunk:
+            continue
+        if chunk.isdigit():
+            parts.append((0, int(chunk), ""))
+        else:
+            parts.append((1, 0, chunk.upper()))
+    return tuple(parts)
+
+
+def _port_sort_key(row: Mapping[str, Any]) -> tuple:
+    """USB serial first, then ordinary COM, then virtual, then legacy ttyS."""
+    device = str(row.get("device") or "")
+    category = row.get("category") or _port_category(row)
+    return (_PORT_TIER.get(category, 1), _natural_key(device), device)
+
+
 def discover_ports() -> list[dict[str, Any]]:
     """List devices only; enumerating never opens or probes a port."""
     try:
@@ -254,11 +312,19 @@ def discover_ports() -> list[dict[str, Any]]:
         ports = list_ports.comports()
     except Exception as exc:
         raise SerialError(f"无法枚举串口：{exc}") from exc
-    return sorted(({
-        "device": item.device, "description": item.description or "",
-        "hwid": item.hwid or "", "vid": item.vid, "pid": item.pid,
-        "serial_number": item.serial_number, "location": item.location,
-    } for item in ports), key=lambda row: row["device"])
+    rows: list[dict[str, Any]] = []
+    for item in ports:
+        row = {
+            "device": item.device, "description": item.description or "",
+            "hwid": item.hwid or "", "vid": item.vid, "pid": item.pid,
+            "serial_number": item.serial_number, "location": item.location,
+        }
+        category = _port_category(row)
+        row["preferred"] = category == "usb"
+        row["legacy"] = category == "legacy"
+        row["category"] = category
+        rows.append(row)
+    return sorted(rows, key=_port_sort_key)
 
 
 def _com_name(value: str) -> str:

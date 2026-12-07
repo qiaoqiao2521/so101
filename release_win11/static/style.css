@@ -226,9 +226,12 @@ select { min-width: 190px; }
 /* ---------- 六轴读回卡片 ---------- */
 .joint-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .joint-card { border: 1px solid var(--line); border-radius: 6px; padding: 15px; background: var(--surface-alt); }
-.joint-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.joint-meta { font-size: 11px; color: var(--muted); }
-.joint-readout { margin: 13px 0 3px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.joint-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+.joint-title h3 { white-space: nowrap; flex: none; }
+.joint-meta { font-size: 11px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.joint-readout { margin: 13px 0 3px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+.joint-card.is-hovered { border-color: var(--blue); background: #f0f6fa; }
+.joint-card.is-selected { border-color: var(--blue-dark); box-shadow: inset 0 0 0 1px var(--blue); }
 .joint-readout .degrees { font-size: 25px; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .joint-readout .raw { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .torque { font-size: 12px; margin-bottom: 10px; color: var(--muted); }
@@ -258,7 +261,7 @@ select { min-width: 190px; }
   padding-top: 11px;
 }
 .jog-row span { font-size: 12px; color: var(--muted); }
-.jog-row button { padding: 5px 13px; min-height: 36px; min-width: 53px; }
+.jog-row button { padding: 5px 13px; min-height: 36px; min-width: 53px; white-space: nowrap; }
 
 /* ---------- 主动控制 ---------- */
 .arm-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -335,16 +338,30 @@ select { min-width: 190px; }
 .follow-config .confirm-label { flex: 0 0 auto; flex-direction: row; align-items: center; }
 .follow-config .confirm-label input { width: 16px; height: 16px; }
 
-.camera-layout { display: flex; flex-direction: column; gap: 8px; }
-.camera-stage {
+.scene-block { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
+.scene-block h3 { margin-bottom: 8px; }
+.scene-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin-bottom: 8px; }
+.scene-grid label { font-size: 12px; gap: 4px; }
+.scene-grid input { width: 100%; min-height: 34px; padding: 4px 8px; font-size: 13px; }
+.prop-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.prop-buttons button.active-view { background: var(--blue); color: #fff; border-color: var(--blue-dark); }
+.prop-buttons button.active-view:hover:not(:disabled) { background: var(--blue-dark); }
+.fold-block { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
+.fold-block summary { cursor: pointer; color: var(--blue); font-weight: 650; }
+.fold-block summary + p { margin-top: 12px; }
+.uvc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.uvc-lane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.uvc-lane h3 { font-size: 13px; }
+.uvc-lane .button-row { margin: 0; }
+.uvc-stage {
   position: relative;
-  height: 200px;
+  height: 150px;
   background: #e8edf2;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   overflow: hidden;
 }
-.camera-video {
+.uvc-video {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -352,32 +369,19 @@ select { min-width: 190px; }
   object-fit: cover;
   display: block;
 }
-.camera-video.mirrored { transform: scaleX(-1); }
-.camera-placeholder {
+.uvc-video.mirrored { transform: scaleX(-1); }
+.uvc-placeholder {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 16px;
+  padding: 12px;
   color: var(--muted);
   font-size: 12px;
   background: var(--surface-alt);
 }
-.camera-controls { display: flex; flex-direction: column; gap: 6px; }
-.camera-controls label { font-size: 12px; }
-.camera-controls .button-row { margin: 0; }
-.camera-controls .toolbar-check { padding-bottom: 0; }
-
-.workcell-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin-bottom: 8px;
-}
-.workcell-grid label { font-size: 12px; }
-.workcell-grid input { min-height: 32px; padding: 4px 8px; font-size: 12px; }
 .product-builder {
   display: flex;
   flex-wrap: wrap;
@@ -525,27 +529,47 @@ select { min-width: 190px; }
   .viewer-panel h1 { font-size: 16px; }
   .viewer-toolbar {
     flex: none;
-    margin: 6px 0;
-    padding-bottom: 6px;
-    gap: 6px 10px;
+    margin: 5px 0;
+    padding-bottom: 5px;
+    gap: 5px 7px;
     align-items: center;
   }
+  .viewer-toolbar .view-buttons { gap: 4px; }
   .viewer-toolbar .small-button,
-  .viewer-toolbar button { min-height: 26px; padding: 2px 9px; font-size: 12px; }
-  .toolbar-field { min-width: 112px; }
-  .toolbar-field select { min-width: 112px; min-height: 28px; padding: 2px 7px; font-size: 12px; }
-  .toolbar-check { padding-bottom: 0; font-size: 12px; gap: 5px; }
+  .viewer-toolbar button { min-height: 26px; padding: 2px 7px; font-size: 11.5px; }
+  .viewer-toolbar .toolbar-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .viewer-toolbar .toolbar-field select {
+    min-width: 78px;
+    min-height: 26px;
+    padding: 2px 5px;
+    font-size: 11.5px;
+  }
+  .toolbar-check { padding-bottom: 0; font-size: 11.5px; gap: 4px; white-space: nowrap; }
   .toolbar-check input { width: 14px; height: 14px; }
   .viewer-host { flex: 1; min-height: 120px; height: auto; }
   .telemetry-bar {
     flex: none;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     overflow: hidden;
-    white-space: nowrap;
     margin-top: 6px;
     padding: 4px 8px;
-    gap: 4px 14px;
+    gap: 2px 10px;
     font-size: 11px;
+    line-height: 1.35;
+  }
+  .telemetry-item {
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .viewer-note { display: none; }
 
@@ -557,16 +581,16 @@ select { min-width: 190px; }
   .axes-panel #readTimestamp { font-size: 11px; }
   .axes-note { display: none; }
   .joint-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     margin-top: 6px;
   }
   .joint-card { padding: 6px 7px; }
   .joint-title h3 { font-size: 12px; }
-  .joint-meta { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .joint-readout { margin: 4px 0 2px; gap: 4px; }
+  .joint-meta { font-size: 10px; }
+  .joint-readout { margin: 4px 0 2px; gap: 6px; }
   .joint-readout .degrees { font-size: 17px; }
-  .joint-readout .raw { font-size: 11px; }
+  .joint-readout .raw { font-size: 12px; }
   .torque { font-size: 10px; margin-bottom: 4px; }
   .joint-fields { display: none; }
   .leader-readout {
@@ -585,10 +609,14 @@ select { min-width: 190px; }
   .tabbar { display: flex; flex: none; gap: 4px; }
   .tab-btn {
     flex: 1;
+    min-width: 0;
     min-height: 30px;
-    padding: 3px 6px;
-    font-size: 12px;
+    padding: 3px 4px;
+    font-size: 11px;
     font-weight: 650;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     background: #fff;
     color: var(--ink);
     border: 1px solid var(--line-strong);
@@ -644,12 +672,39 @@ select { min-width: 190px; }
   .tab-panel .safety-footer strong { font-size: 12px; margin-bottom: 3px; }
   .tab-panel .safety-footer p { margin-bottom: 3px; }
   .safety-line { font-size: 11px; margin-bottom: 4px; }
-  .tab-btn { font-size: 11px; padding: 3px 4px; }
-  .tab-panel .camera-layout { gap: 6px; }
-  .tab-panel .camera-stage { height: 145px; }
-  .tab-panel .camera-controls { gap: 4px; }
-  .tab-panel .workcell-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
+  .tab-panel .scene-block { padding-top: 8px; margin-top: 8px; }
+  .tab-panel .scene-block h3 { margin-bottom: 5px; }
+  .tab-panel .scene-grid { gap: 4px 8px; margin-bottom: 5px; }
+  .tab-panel .scene-grid input { min-height: 26px; padding: 2px 6px; font-size: 12px; }
+  .tab-panel .prop-buttons { gap: 5px; margin: 5px 0; }
+  .tab-panel .fold-block { padding-top: 8px; margin-top: 8px; }
+  .tab-panel .uvc-grid { gap: 8px; margin: 6px 0; }
+  .tab-panel .uvc-stage { height: 110px; }
   .tab-panel .product-list { max-height: 72px; }
   .tab-panel .follow-config { margin: 6px 0; gap: 5px 8px; }
   .tab-panel .follow-config label { min-width: 110px; }
+}
+
+/* ---------- 紧凑桌面（1024px-1279px）：标签单行不折行，收紧读回卡片以留出 3D 视口高度 ---------- */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .tab-btn { font-size: 10.5px; padding: 3px 2px; }
+  .viewer-panel { padding: 8px 10px; }
+  .axes-panel { padding: 7px 10px; }
+  .joint-grid { gap: 4px 6px; margin-top: 4px; }
+  .joint-card { padding: 4px 6px; }
+  .joint-title { line-height: 1.25; }
+  .joint-readout { margin: 2px 0 1px; }
+  .joint-readout .degrees { font-size: 15px; line-height: 1.15; }
+  .torque { margin-bottom: 2px; line-height: 1.25; }
+  .jog-row { margin-top: 3px; padding-top: 3px; }
+  .jog-row button { min-height: 22px; padding: 1px 4px; }
+}
+
+/* ---------- 宽桌面（>=1280px）：六轴卡片回到单排，读数与点动按钮保持不折行 ---------- */
+@media (min-width: 1280px) {
+  .joint-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .joint-card { padding: 6px; }
+  .joint-readout { gap: 4px; }
+  .joint-readout .degrees { font-size: 16px; }
+  .joint-readout .raw { font-size: 10px; }
 }

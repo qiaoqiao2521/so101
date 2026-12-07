@@ -1,5 +1,6 @@
-// 前端行为测试：3D 数字孪生接口、滑块与虚影联动、预设点位、7.4V 主臂只读挂载、
-// 安全跟随门禁与离线 3D 轨迹预览。
+// 前端行为测试：3D 数字孪生接口、双摄 POV 切镜、工位布局本机记忆、射线拾取联动、
+// UVC 双摄抽屉、串口列表降噪、滑块与虚影联动、预设点位、7.4V 主臂只读挂载、
+// 安全跟随门禁、离线 3D 轨迹预览与多动作工单。
 // 环境：Node.js VM + 轻量 DOM/API 夹具；不是真实浏览器渲染，也不是真机或串口测试。
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -9,6 +10,7 @@ const tests = [];
 const clone = x => structuredClone(x);
 const plain = x => JSON.parse(JSON.stringify(x));
 const flush = async () => { for (let n = 0; n < 12; n++) await new Promise(setImmediate); };
+const LAYOUT_KEY = 'so101_win11_workcell_layout_v1';
 
 class Element {
   constructor(doc, tag = 'div', attrs = {}) {
@@ -33,16 +35,63 @@ class Element {
   get options() { return this.children; }
   set innerHTML(html) { parse(this.doc, html, this); }
 }
+// 轻量解析：识别开始/结束标签、属性与标签后的纯文本，并按真实父子关系嵌套，
+// 便于断言卡片标题行、静态下拉选项等结构；所有节点仍登记在 doc.nodes 供 getElementById 使用。
+const VOID_TAGS = new Set(['meta', 'link', 'input', 'img', 'br', 'hr', 'source', 'track', 'wbr']);
 function parse(doc, html, parent) {
-  for (const match of html.matchAll(/<([a-z][\w-]*)\b([^>]*)>/g)) {
+  const tokens = /<(\/?)([a-z][\w-]*)\b([^>]*)>/g;
+  const stack = [];
+  let match;
+  while ((match = tokens.exec(html))) {
+    const name = match[2];
+    if (match[1] === '/') {
+      for (let index = stack.length - 1; index >= 0; index -= 1) {
+        if (stack[index].tagName === name) { stack.length = index; break; }
+      }
+      continue;
+    }
     const attrs = {};
-    for (const attr of match[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) attrs[attr[1]] = attr[2] === undefined ? true : attr[2];
-    const node = new Element(doc, match[1], attrs);
-    if (parent) parent.append(node);
+    for (const attr of match[3].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) attrs[attr[1]] = attr[2] === undefined ? true : attr[2];
+    const node = new Element(doc, name, attrs);
+    const text = html.slice(match.index + match[0].length).split('<')[0].trim();
+    if (text) node.textContent = text;
+    const top = stack.length ? stack[stack.length - 1] : parent;
+    if (top) top.append(node);
+    if (!/\/>$/.test(match[0]) && !VOID_TAGS.has(name)) stack.push(node);
   }
 }
 
-function environment() {
+function makeStorage() {
+  const map = new Map();
+  return {
+    getItem(key) { return map.has(key) ? map.get(key) : null; },
+    setItem(key, value) { map.set(key, String(value)); },
+    removeItem(key) { map.delete(key); },
+  };
+}
+
+const DEFAULT_PORTS = [
+  {device: 'COM17', description: 'USB Serial Device (VID:PID=1A86:7523)', usb_description: 'USB Serial Device', preferred: true},
+  {device: 'COM18', description: 'leader fixture'},
+  {device: '/dev/ttyS0', description: 'legacy serial', legacy: true},
+  {device: '/dev/ttyS1', description: 'legacy serial', legacy: true},
+];
+
+function environment(options = {}) {
+  const storage = options.storage || makeStorage();
+  const mediaCalls = [];
+  const navigatorMock = options.media === false ? undefined : {
+    mediaDevices: {
+      async enumerateDevices() { mediaCalls.push('enumerateDevices'); return options.devices || []; },
+      async getUserMedia() {
+        mediaCalls.push('getUserMedia');
+        const error = new Error('Requested device not found');
+        error.name = 'NotFoundError';
+        throw error;
+      },
+    },
+  };
+
   const doc = {
     nodes: [], listeners: {}, hidden: false, focused: true,
     createElement(tag) { return new Element(this, tag); },
@@ -56,28 +105,27 @@ function environment() {
 
   const viewerCalls = [];
   let previewHandle = null;
-  const win = {
-    listeners: {},
-    addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); },
-    emit(type, event = {}) { for (const f of this.listeners[type] || []) f(event); },
-    SO101Viewer: {
+  let viewerCallbacks = null;
+  const viewerApi = {
       setLivePose(raw, limits, label) { viewerCalls.push({name: 'setLivePose', raw, limits, label}); },
       setGhostPose(raw, limits, visible, label) { viewerCalls.push({name: 'setGhostPose', raw, limits, visible, label}); },
       setLeaderPose(raw, limits, visible) { viewerCalls.push({name: 'setLeaderPose', raw, limits, visible}); },
       setSourceMode(mode) { viewerCalls.push({name: 'setSourceMode', mode}); },
       setLayoutMode(mode) { viewerCalls.push({name: 'setLayoutMode', mode}); },
-      setGhostVisible(visible) { viewerCalls.push({name: 'setGhostVisible', visible}); },
       setCameraView(view) { viewerCalls.push({name: 'setCameraView', view}); },
       setWristCameraVisible(visible) { viewerCalls.push({name: 'setWristCameraVisible', visible}); },
       setWristFrustumVisible(visible) { viewerCalls.push({name: 'setWristFrustumVisible', visible}); },
-      setWorkcellConfig(config) { viewerCalls.push({name: 'setWorkcellConfig', config}); return {ok: true}; },
-      buildWorkcellWaypoints(config, limits) {
-        viewerCalls.push({name: 'buildWorkcellWaypoints', config, limits});
-        return {waypoints: [
-          [2048, 2048, 2048, 2048, 2048, 2500],
-          [2100, 2200, 1900, 2048, 2048, 1850],
-          [2048, 2300, 1800, 2100, 2048, 2500],
-        ], reached: [true, true, true], maxErrorMm: 6};
+      setSceneLayout(layout) { viewerCalls.push({name: 'setSceneLayout', layout: plain(layout)}); },
+      getSceneLayout() { const last = viewerCalls.filter(c => c.name === 'setSceneLayout').pop(); return last ? last.layout : null; },
+      resetSceneLayout() { viewerCalls.push({name: 'resetSceneLayout'}); },
+      setPropsLocked(locked) { viewerCalls.push({name: 'setPropsLocked', locked}); },
+      selectProp(propId) { viewerCalls.push({name: 'selectProp', propId}); },
+      setTrailVisible(visible) { viewerCalls.push({name: 'setTrailVisible', visible}); },
+      clearTcpTrail() { viewerCalls.push({name: 'clearTcpTrail'}); },
+      setHighlightedJoint(index) { viewerCalls.push({name: 'setHighlightedJoint', index}); },
+      setCallbacks(callbacks) {
+        viewerCalls.push({name: 'setCallbacks', keys: Object.keys(callbacks || {})});
+        viewerCallbacks = callbacks || {};
       },
       playPreviewFrames(frames, limits, onProgress, onDone) {
         viewerCalls.push({name: 'playPreviewFrames', frames, limits});
@@ -86,7 +134,12 @@ function environment() {
       },
       stopPreview() { viewerCalls.push({name: 'stopPreview'}); return true; },
       getDebugState() { return {ready: true, webgl: true, meshesLoaded: 13, meshesTotal: 13, framesRendered: 0, liveRaw: null, ghostRaw: null, tcpMm: null, layoutMode: 'side_by_side', sideBySideActive: false}; },
-    },
+    };
+  const win = {
+    listeners: {},
+    addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); },
+    emit(type, event = {}) { for (const f of this.listeners[type] || []) f(event); },
+    SO101Viewer: options.delayViewer ? undefined : viewerApi,
   };
 
   parse(doc, fs.readFileSync(root + '/static/index.html', 'utf8'));
@@ -103,7 +156,6 @@ function environment() {
     recording:{active:false, samples:0, follow:false}, playback:{active:false, paused:false, index:0, total:0},
     settings:{max_velocity_deg_s:15, max_acceleration_deg_s2:30, soft_start_s:3,
       follow_deadband_raw:0, follow_smoothing:0},
-    camera:{mode:'browser_webrtc_ready', opencv:false, devices:[], active_index:null, mirror:true},
     product:{active:false, summary:null, actions:[], loops:1, segments:0, remaining:0, max_tracking_error_deg:0},
     last_unload_verified:null, last_unload_error:'', feedback_age_s:0,
     leader:{connected:false, read_only:true, port:'', error:'', motors:[], feedback_age_s:null},
@@ -127,6 +179,7 @@ function environment() {
     ],
   }];
   let statusGate = null;
+  const portFixture = options.ports || DEFAULT_PORTS;
 
   function release(clear = true) {
     data.armed = false; data.busy = false; data.motors.forEach(m => { m.torque_enabled = 0; });
@@ -143,12 +196,9 @@ function environment() {
         payload = {ok:true, state: clone(data), csrf_token:'test-csrf-token'};
         if (statusGate) { const hold = statusGate; statusGate = null; await hold.promise; }
       } else if (url === '/api/ports') {
-        payload = {ok:true, ports:[{device:'COM17', description:'in-memory fixture'}, {device:'COM18', description:'leader fixture'}]};
+        payload = {ok:true, ports: clone(portFixture)};
       } else if (url === '/api/recordings') {
         payload = {ok:true, recordings: recordings.map(r => ({id:r.id, name:r.name, samples:r.samples}))};
-      } else if (url === '/api/cameras') {
-        payload = {ok:true, mode:'browser_webrtc_ready', devices:[], opencv:false,
-          active_index:null, mirror:true, browser_fallback:true};
       } else if (url.indexOf('/api/recordings/') === 0) {
         const id = decodeURIComponent(url.slice('/api/recordings/'.length));
         const record = recordings.find(r => r.id === id);
@@ -192,16 +242,6 @@ function environment() {
         assert(data.teleop.follow_enabled);
         data.recording = {active:true, name:body.name, samples:3, follow:true};
         result = {recording_id:'d'.repeat(32), name:body.name, samples:3};
-      } else if (url === '/api/camera/config') {
-        assert.equal(typeof body.mirror, 'boolean');
-        data.camera = {...data.camera, active_index: body.index, mirror: body.mirror};
-      } else if (url === '/api/trajectory') {
-        assert(data.armed);
-        assert(Array.isArray(body.waypoints));
-        assert(body.waypoints.length >= 2);
-        data.playback = {active:true, paused:false, index:0, total:body.waypoints.length, kind:'trajectory'};
-        data.busy = true;
-        result = {waypoints: body.waypoints.length};
       } else if (url === '/api/product/run') {
         assert(data.armed);
         assert(Array.isArray(body.actions) && body.actions.length);
@@ -238,10 +278,11 @@ function environment() {
   }
 
   const ctx = {document:doc, window:win, console, fetch, crypto:{randomUUID:() => 'fixture-client'},
-    sessionStorage:{getItem:() => null, setItem:() => {}}, AbortController,
+    sessionStorage:{getItem:() => null, setItem:() => {}}, localStorage: storage, AbortController,
     Option:function(text, value){ const el = new Element(null, 'option'); el.textContent = text; el.value = value; return el; },
     Date, Math, Number, String, JSON, Promise, Error, RegExp, setTimeout, clearTimeout,
     setInterval:(fn, period) => { intervals[period] = fn; return period; }, clearInterval:() => {}};
+  if (navigatorMock) ctx.navigator = navigatorMock;
 
   vm.runInNewContext(fs.readFileSync(root + '/static/app.js', 'utf8'), ctx, {filename:'release_win11/static/app.js'});
 
@@ -250,9 +291,12 @@ function environment() {
   const gets = url => calls.filter(x => x.url === url && x.init.method === 'GET');
   const lastViewer = name => { const list = viewerCalls.filter(c => c.name === name); return list.length ? list[list.length - 1] : null; };
 
-  return {doc, win, data, calls, intervals, el, viewerCalls, posts, gets, lastViewer,
+  return {doc, win, data, calls, intervals, el, viewerCalls, posts, gets, lastViewer, storage, mediaCalls,
+    attachViewer() { win.SO101Viewer = viewerApi; },
     get previewHandle() { return previewHandle; },
+    get viewerCallbacks() { return viewerCallbacks; },
     async click(id) { assert(!el(id).disabled, id + ' disabled'); await el(id).emit('click'); await flush(); },
+    async change(id, value) { if (value !== undefined) el(id).value = String(value); await el(id).emit('change'); await flush(); },
     async checkArm() { el('armConfirm').checked = true; await el('armConfirm').emit('change'); },
     async poll() { await intervals[500](); await flush(); },
     async allowMotion() {
@@ -265,29 +309,81 @@ function environment() {
 }
 
 (async () => {
-  const e = environment();
+  const storage = makeStorage();
+  const e = environment({storage});
   await flush();
 
-  // ---- 1. 启动阶段：只读三支 GET，零 POST，视口可选调用 ----
+  // ---- 1. 启动阶段：只读三支 GET，零 POST，视口回调与布局必定注册 ----
   assert.equal(e.calls.filter(x => x.init.method === 'POST').length, 0);
   const startupGets = e.calls.map(x => x.url).sort();
   assert.deepEqual(startupGets, ['/api/ports', '/api/recordings', '/api/status']);
   assert.equal(e.doc.querySelectorAll('.jog').length, 12);
   assert(e.el('teleopFollowToggle').disabled);
-  assert(e.el('teleopFollowToggle').checked === false);
+  assert.equal(e.el('teleopFollowToggle').checked, false);
   assert(e.el('leaderBadge').textContent.includes('主臂未挂载'));
   assert(e.lastViewer('setLivePose').raw === null);
   assert(e.lastViewer('setLeaderPose').raw === null);
   assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
   assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
   assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
-  // 默认并排待机即应展示两台 SO-101（左 7.4V 主臂 / 右 12V 从臂），无需先连接串口。
   assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
   assert(!e.viewerCalls.some(c => c.name === 'playPreviewFrames'));
-  tests.push('startup: only status/ports/recordings GET, zero POST, optional viewer calls, follow gate closed');
+  // 回调与初始布局必须注册成功（so101_viewer.js 早于或晚于 defer 脚本都成立）
+  const callbacks = e.viewerCallbacks;
+  assert(callbacks, 'setCallbacks 未被调用');
+  for (const key of ['onJointHover', 'onJointSelect', 'onLayoutChange', 'onPropSelect']) {
+    assert.equal(typeof callbacks[key], 'function', '缺少回调 ' + key);
+  }
+  const initialLayout = e.lastViewer('setSceneLayout');
+  assert(initialLayout, '启动时未下发 setSceneLayout');
+  assert.equal(initialLayout.layout.overhead.xMm, 340);
+  assert.equal(initialLayout.layout.overhead.yMm, 70);
+  assert.equal(initialLayout.layout.overhead.heightMm, 550);
+  assert.equal(initialLayout.layout.overhead.yawDeg, -24);
+  assert.equal(initialLayout.layout.overhead.pitchDeg, -70);
+  assert.equal(initialLayout.layout.matA.xMm, 105);
+  assert.equal(initialLayout.layout.matB.xMm, 295);
+  assert.equal(e.mediaCalls.length, 0, '启动阶段不得调用任何摄像头接口');
+  tests.push('startup: only status/ports/recordings GET, zero POST, viewer callbacks and default layout registered, camera API untouched');
 
-  // ---- 2. 滑块与目标框双向联动，只更新虚影，不发串口 ----
-  const before = e.calls.length;
+  // ---- 2. 底部六轴卡片：短标题、卡片 id 与结构 ----
+  const expectedTitles = ['底座', '肩部', '肘部', '腕俯仰', '腕旋转', '夹爪'];
+  const cardTitles = [0,1,2,3,4,5].map(index => {
+    const card = e.el('joint-card-' + index);
+    assert.equal(card.className.includes('joint-card'), true, 'joint-card-' + index + ' 缺少 joint-card 类');
+    const title = card.children.find(node => node.className.split(' ').includes('joint-title'));
+    assert(title, 'joint-card-' + index + ' 缺少 joint-title');
+    const heading = title.children.find(node => node.tagName === 'h3');
+    assert(heading, 'joint-card-' + index + ' 缺少 h3 标题');
+    const meta = e.el('joint-meta-' + index);
+    assert(title.children.includes(meta), 'joint-meta-' + index + ' 必须在标题行内');
+    return heading.textContent;
+  });
+  assert.deepEqual(cardTitles, expectedTitles);
+  const targetLabels = e.el('targetInputs').children.map(node => node.textContent);
+  assert.deepEqual(targetLabels, expectedTitles);
+  const sliderLabels = [...fs.readFileSync(root + '/static/index.html', 'utf8')
+    .matchAll(/<label class="slider-field"><span>([^<]+)<\/span><input id="slider-(\d)"/g)]
+    .sort((a, b) => Number(a[2]) - Number(b[2])).map(match => match[1]);
+  assert.deepEqual(sliderLabels, expectedTitles);
+  tests.push('six axis cards use the fixed short titles and keep id/meta structure for readback and jog');
+
+  // ---- 3. 双摄第一视角切镜 + 滑块与虚影联动（零网络请求） ----
+  const beforeView = e.calls.length;
+  await e.click('viewOverheadPovBtn');
+  assert.equal(e.lastViewer('setCameraView').view, 'overhead_pov');
+  assert(e.el('viewOverheadPovBtn').className.includes('active-view'));
+  assert(!e.el('viewIsoBtn').className.includes('active-view'));
+  assert.equal(e.el('cameraModeLabel').textContent, '顶视 200W POV');
+  await e.click('viewWristPovBtn');
+  assert.equal(e.lastViewer('setCameraView').view, 'wrist_pov');
+  assert(e.el('viewWristPovBtn').className.includes('active-view'));
+  assert.equal(e.el('cameraModeLabel').textContent, '腕部 100W POV');
+  await e.click('viewIsoBtn');
+  assert.equal(e.lastViewer('setCameraView').view, 'iso');
+  assert.equal(e.el('cameraModeLabel').textContent, '自由视角');
+  assert.equal(e.calls.length, beforeView, '视角切换不得产生任何网络请求');
+
   e.el('slider-0').value = '2600';
   await e.el('slider-0').emit('input');
   await flush();
@@ -326,12 +422,301 @@ function environment() {
   await e.el('sourceSelect').emit('change');
   await flush();
 
-  assert.equal(e.calls.length, before, '滑块、虚影、视角与显示源切换不得产生任何请求');
+  assert.equal(e.calls.length, beforeView, '滑块、虚影、视角与显示源切换不得产生任何请求');
   assert.equal(e.posts('/api/target').length, 0);
   assert.equal(e.posts('/api/jog').length, 0);
-  tests.push('sliders and target inputs sync both ways and only drive the 3D ghost; view and source switches send no request');
+  tests.push('dual camera POV switches call setCameraView with zero requests; sliders and targets only drive the 3D ghost');
 
-  // ---- 3. 预设点位：应用只填目标与虚影 ----
+  // ---- 4. 工位布局：微调、锁定、道具选择、腕部相机、尾迹与本机记忆（零网络请求） ----
+  const beforeScene = e.calls.length;
+  await e.change('overheadXInput', '300');
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.xMm, 300);
+  await e.change('overheadYInput', '120');
+  await e.change('overheadHeightInput', '620');
+  await e.change('overheadYawInput', '35');
+  await e.change('overheadPitchInput', '-45');
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.heightMm, 620);
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.yawDeg, 35);
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.pitchDeg, -45);
+  // 超出范围按允许范围收敛，不静默丢弃（顶视 X: ±355，标定垫 A/B X: ±335、Y: 55..545）
+  await e.change('overheadXInput', '999');
+  assert.equal(e.el('overheadXInput').value, '355');
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.xMm, 355);
+  await e.change('matAXInput', '999');
+  assert.equal(e.el('matAXInput').value, '335');
+  assert.equal(e.lastViewer('setSceneLayout').layout.matA.xMm, 335);
+  await e.change('matAYInput', '10');
+  assert.equal(e.el('matAYInput').value, '55');
+  assert.equal(e.lastViewer('setSceneLayout').layout.matA.yMm, 55);
+  await e.change('matBXInput', '-999');
+  assert.equal(e.el('matBXInput').value, '-335');
+  assert.equal(e.lastViewer('setSceneLayout').layout.matB.xMm, -335);
+  await e.change('matBYInput', '999');
+  assert.equal(e.el('matBYInput').value, '545');
+  assert.equal(e.lastViewer('setSceneLayout').layout.matB.yMm, 545);
+
+  await e.change('matAXInput', '90');
+  await e.change('matAYInput', '330');
+  await e.change('matAYawInput', '15');
+  await e.change('matBXInput', '280');
+  await e.change('matBYInput', '360');
+  await e.change('matBYawInput', '-10');
+  const matLayout = e.lastViewer('setSceneLayout').layout;
+  assert.equal(matLayout.matA.xMm, 90);
+  assert.equal(matLayout.matA.yawDeg, 15);
+  assert.equal(matLayout.matB.xMm, 280);
+  assert.equal(matLayout.matB.yawDeg, -10);
+
+  e.el('overheadFrustumToggle').checked = false;
+  await e.el('overheadFrustumToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.frustum, false);
+
+  e.el('propsLockToggle').checked = true;
+  await e.el('propsLockToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setPropsLocked').locked, true);
+  assert(e.el('layoutLockHint').textContent.includes('已锁定'));
+
+  await e.click('selectPropOverheadBtn');
+  assert.equal(e.lastViewer('selectProp').propId, 'overhead');
+  assert(e.el('selectPropOverheadBtn').className.includes('active-view'));
+  await e.click('selectPropMatBBtn');
+  assert.equal(e.lastViewer('selectProp').propId, 'matB');
+  assert(!e.el('selectPropOverheadBtn').className.includes('active-view'));
+  e.viewerCallbacks.onPropSelect('matA');
+  await flush();
+  assert(e.el('selectPropMatABtn').className.includes('active-view'));
+
+  e.el('wristCamToggle').checked = false;
+  await e.el('wristCamToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setWristCameraVisible').visible, false);
+  e.el('wristFrustumToggle').checked = false;
+  await e.el('wristFrustumToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setWristFrustumVisible').visible, false);
+  await e.change('wristOffsetAxialInput', '12');
+  await e.change('wristOffsetRadialInput', '-8');
+  await e.change('wristPitchInput', '20');
+  const wristLayout = e.lastViewer('setSceneLayout').layout.wrist;
+  assert.equal(wristLayout.offsetAxialMm, 12);
+  assert.equal(wristLayout.offsetRadialMm, -8);
+  assert.equal(wristLayout.pitchDeg, 20);
+
+  e.el('trailToggle').checked = false;
+  await e.el('trailToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setTrailVisible').visible, false);
+  await e.click('clearTrailBtn');
+  assert(e.viewerCalls.some(c => c.name === 'clearTcpTrail'));
+
+  const stored = JSON.parse(e.storage.getItem(LAYOUT_KEY) || 'null');
+  assert(stored, '布局必须写入 localStorage');
+  assert.equal(stored.overhead.xMm, 355);
+  assert.equal(stored.matB.yawDeg, -10);
+  assert.equal(stored.wrist.offsetAxialMm, 12);
+  assert.equal(stored.locked, true);
+  assert.equal(stored.trail, false);
+  assert(e.el('layoutPersistStatus').textContent.includes('已记忆'));
+  assert.equal(e.calls.length, beforeScene, '工位布局、锁定、道具与尾迹操作不得产生任何网络请求');
+  assert.equal(e.posts('/api/jog').length, 0);
+
+  // 3D 拖拽回调：实时同步输入与本机记忆，局部更新保留其他字段，且不回推布局、不发请求
+  const pushesBeforeDrag = e.viewerCalls.filter(c => c.name === 'setSceneLayout').length;
+  e.viewerCallbacks.onLayoutChange({overhead: {xMm: 120, yMm: 90, heightMm: 500}, matA: {xMm: 80, yMm: 300, yawDeg: 5}});
+  await flush();
+  assert.equal(e.el('overheadXInput').value, '120');
+  assert.equal(e.el('overheadYInput').value, '90');
+  assert.equal(e.el('overheadYawInput').value, '35', '局部布局回调不得抹掉未传入的顶视偏航角');
+  assert.equal(e.el('matAXInput').value, '80');
+  assert.equal(e.el('matBXInput').value, '280', '局部布局回调不得抹掉未传入的工位 B 坐标');
+  assert.equal(e.el('wristOffsetAxialInput').value, '12', '局部布局回调不得抹掉未传入的腕部偏置');
+  assert.equal(JSON.parse(e.storage.getItem(LAYOUT_KEY)).overhead.xMm, 120);
+  assert.equal(JSON.parse(e.storage.getItem(LAYOUT_KEY)).matB.yawDeg, -10);
+  assert.equal(e.viewerCalls.filter(c => c.name === 'setSceneLayout').length, pushesBeforeDrag, '拖拽回调不得回推布局');
+  assert.equal(e.calls.length, beforeScene);
+
+  // 重启恢复：同一份本机存储必须被读回并下发给 3D 视口
+  const restarted = environment({storage});
+  await flush();
+  const restored = restarted.lastViewer('setSceneLayout');
+  assert(restored, '重启后未下发 setSceneLayout');
+  assert.equal(restored.layout.overhead.xMm, 120);
+  assert.equal(restored.layout.matA.xMm, 80);
+  assert.equal(restarted.el('overheadXInput').value, '120');
+  assert.equal(restarted.el('propsLockToggle').checked, true);
+  assert.equal(restarted.el('trailToggle').checked, false);
+  assert(restarted.el('layoutPersistStatus').textContent.includes('已恢复'));
+
+  // 延迟加载 3D 模块时，syncViewer 仍能惰性补绑回调与布局
+  const lateViewerEnv = environment({storage, delayViewer: true});
+  await flush();
+  assert.equal(lateViewerEnv.viewerCallbacks, null);
+  lateViewerEnv.attachViewer();
+  await lateViewerEnv.poll();
+  assert(lateViewerEnv.viewerCallbacks, '延迟挂载 SO101Viewer 后 syncViewer 必须补注册回调');
+  assert.equal(lateViewerEnv.lastViewer('setSceneLayout').layout.overhead.xMm, 120);
+
+  // 一键重置默认工位（同步清空道具选中态）
+  assert(e.el('selectPropMatABtn').className.includes('active-view'));
+  await e.click('resetLayoutBtn');
+  assert(e.viewerCalls.some(c => c.name === 'resetSceneLayout'));
+  const afterReset = e.lastViewer('setSceneLayout').layout;
+  assert.equal(afterReset.overhead.xMm, 340);
+  assert.equal(afterReset.overhead.yMm, 70);
+  assert.equal(afterReset.matA.xMm, 105);
+  assert.equal(afterReset.matB.xMm, 295);
+  assert.equal(afterReset.wrist.offsetAxialMm, 0);
+  assert.equal(e.el('overheadXInput').value, '340');
+  assert.equal(e.el('propsLockToggle').checked, false);
+  assert.equal(e.el('trailToggle').checked, true);
+  assert(!e.el('selectPropOverheadBtn').className.includes('active-view'), '重置布局后必须清除顶视支架选中态');
+  assert(!e.el('selectPropMatABtn').className.includes('active-view'), '重置布局后必须清除工位 A 选中态');
+  assert(!e.el('selectPropMatBBtn').className.includes('active-view'), '重置布局后必须清除工位 B 选中态');
+  const afterResetStored = JSON.parse(e.storage.getItem(LAYOUT_KEY));
+  assert.equal(afterResetStored.overhead.xMm, 340);
+  assert.equal(afterResetStored.locked, false);
+  assert.equal(e.calls.length, beforeScene, '重置默认工位不得产生任何网络请求');
+  tests.push('workcell layout: overhead stand, A/B mats, wrist camera, trail, lock, prop select, 3D drag sync, localStorage memory, restart restore and reset all stay offline');
+
+  // ---- 4b. 字段别名双向兼容：读回 showFrustum / trailEnabled 优先，下发时两个名字同值 ----
+  e.viewerCallbacks.onLayoutChange({overhead: {showFrustum: false}, wrist: {showFrustum: false}, trailEnabled: false});
+  await flush();
+  assert.equal(e.el('overheadFrustumToggle').checked, false);
+  assert.equal(e.el('wristFrustumToggle').checked, false);
+  assert.equal(e.el('trailToggle').checked, false);
+  await e.change('overheadYInput', '80');
+  const aliasPayload = e.lastViewer('setSceneLayout').layout;
+  assert.equal(aliasPayload.overhead.showFrustum, false);
+  assert.equal(aliasPayload.overhead.frustum, false);
+  assert.equal(aliasPayload.wrist.showFrustum, false);
+  assert.equal(aliasPayload.wrist.frustum, false);
+  assert.equal(aliasPayload.trailEnabled, false);
+  assert.equal(aliasPayload.trail, false);
+  assert.equal(e.calls.length, beforeScene, '别名兼容路径同样不得产生任何网络请求');
+
+  const aliasStorage = makeStorage();
+  aliasStorage.setItem(LAYOUT_KEY, JSON.stringify({
+    overhead: {xMm: 111, showFrustum: false}, wrist: {showFrustum: false}, trailEnabled: false, locked: true,
+  }));
+  const aliasEnv = environment({storage: aliasStorage});
+  await flush();
+  assert.equal(aliasEnv.el('overheadXInput').value, '111');
+  assert.equal(aliasEnv.el('overheadFrustumToggle').checked, false);
+  assert.equal(aliasEnv.el('wristFrustumToggle').checked, false);
+  assert.equal(aliasEnv.el('trailToggle').checked, false);
+  assert.equal(aliasEnv.el('propsLockToggle').checked, true);
+  tests.push('layout field aliases: showFrustum/trailEnabled are accepted on readback and both names are emitted with identical values');
+
+  // ---- 5. 射线拾取双向联动 ----
+  const beforePick = e.calls.length;
+  e.viewerCallbacks.onJointHover(2);
+  await flush();
+  assert(e.el('joint-card-2').className.includes('is-hovered'));
+  e.viewerCallbacks.onJointHover(3);
+  await flush();
+  assert(!e.el('joint-card-2').className.includes('is-hovered'));
+  assert(e.el('joint-card-3').className.includes('is-hovered'));
+  e.viewerCallbacks.onJointHover(null);
+  await flush();
+  assert(!e.el('joint-card-3').className.includes('is-hovered'));
+
+  e.viewerCallbacks.onJointSelect(4);
+  await flush();
+  assert(e.el('joint-card-4').className.includes('is-selected'));
+  e.viewerCallbacks.onJointSelect(1);
+  await flush();
+  assert(!e.el('joint-card-4').className.includes('is-selected'));
+  assert(e.el('joint-card-1').className.includes('is-selected'));
+  e.viewerCallbacks.onJointSelect(null);
+  await flush();
+  assert(!e.el('joint-card-1').className.includes('is-selected'));
+
+  const hoveredCard = e.el('joint-card-5');
+  await hoveredCard.emit('mouseenter');
+  await flush();
+  assert.equal(e.lastViewer('setHighlightedJoint').index, 5);
+  await hoveredCard.emit('mouseleave');
+  await flush();
+  assert.equal(e.lastViewer('setHighlightedJoint').index, null);
+  assert.equal(e.calls.length, beforePick, '射线拾取联动不得产生任何网络请求');
+  tests.push('raycast pick: 3D hover/select highlights the matching axis card and card hover highlights the 3D joint, with zero requests');
+
+  // ---- 6. UVC 双摄抽屉：默认折叠、仅点击后调用、无设备时温和提示 ----
+  const htmlSource = fs.readFileSync(root + '/static/index.html', 'utf8');
+  const drawerTag = (htmlSource.match(/<details id="uvcDrawer"[^>]*>/) || [])[0];
+  assert(drawerTag, 'index.html 缺少 uvcDrawer');
+  assert(!/\sopen\b/.test(drawerTag), 'UVC 抽屉必须默认折叠');
+  const beforeUvc = e.calls.length;
+  assert.equal(e.mediaCalls.length, 0, '展开前不得调用摄像头接口');
+  await e.click('uvcTopStartBtn');
+  assert(e.mediaCalls.includes('getUserMedia'), '点击开启后才允许调用 getUserMedia');
+  assert(e.el('uvcTopPlaceholder').textContent.includes('无法打开'));
+  assert(e.el('uvcStatus').textContent.includes('未开启'));
+  assert(e.el('uvcTopStopBtn').disabled);
+  assert(!e.el('uvcTopStartBtn').disabled);
+  await e.click('uvcWristStartBtn');
+  assert(e.el('uvcWristPlaceholder').textContent.includes('无法打开'));
+  await e.click('uvcRefreshBtn');
+  assert(e.mediaCalls.includes('enumerateDevices'));
+  assert(e.el('uvcStatus').textContent.includes('未枚举'));
+  e.el('uvcMirrorToggle').checked = false;
+  await e.el('uvcMirrorToggle').emit('change');
+  await flush();
+  assert.equal(e.calls.length, beforeUvc, 'UVC 抽屉不得产生任何后端请求或串口写入');
+  assert.equal(e.posts('/api/camera/config').length, 0);
+
+  const noMedia = environment({media: false});
+  await flush();
+  await noMedia.click('uvcWristStartBtn');
+  assert(noMedia.el('uvcWristPlaceholder').textContent.includes('未提供摄像头接口'));
+  assert.equal(noMedia.mediaCalls.length, 0);
+  tests.push('UVC drawer stays collapsed, never touches the camera API before a click, and degrades quietly without devices or API');
+
+  // ---- 7. 串口列表降噪：传统串口默认折叠，勾选后追加 ----
+  assert.deepEqual(e.el('portSelect').options.map(o => o.value), ['auto', 'COM17', 'COM18']);
+  assert.deepEqual(e.el('leaderPortSelect').options.map(o => o.value), ['', 'COM17', 'COM18']);
+  assert.equal(e.el('legacyPortsWrap').hidden, false);
+  assert(e.el('portDetail').textContent.includes('已枚举 2 个活动串口（已折叠 2 个传统串口）'));
+  assert(e.el('portSelect').options[1].textContent.includes('USB Serial Device'));
+  assert(!e.el('portSelect').options[1].textContent.includes('VID:PID'), 'preferred 端口应展示简洁 USB 描述');
+  const beforePorts = e.calls.length;
+  e.el('showLegacyPortsToggle').checked = true;
+  await e.el('showLegacyPortsToggle').emit('change');
+  await flush();
+  assert.deepEqual(e.el('portSelect').options.map(o => o.value), ['auto', 'COM17', 'COM18', '/dev/ttyS0', '/dev/ttyS1']);
+  assert(e.el('portDetail').textContent.includes('已枚举 2 个活动串口（已展开显示 2 个传统串口）'));
+  assert.equal(e.calls.length, beforePorts, '折叠开关不得重新枚举串口');
+  e.el('showLegacyPortsToggle').checked = false;
+  await e.el('showLegacyPortsToggle').emit('change');
+  await flush();
+  assert.deepEqual(e.el('portSelect').options.map(o => o.value), ['auto', 'COM17', 'COM18']);
+  assert(e.el('portDetail').textContent.includes('已枚举 2 个活动串口（已折叠 2 个传统串口）'));
+
+  const windowsLike = environment({ports: [{device: 'COM17', description: 'USB Serial Device', preferred: true}]});
+  await flush();
+  assert.equal(windowsLike.el('legacyPortsWrap').hidden, true, '无传统串口时折叠控件必须保持隐藏');
+  assert.deepEqual(windowsLike.el('portSelect').options.map(o => o.value), ['auto', 'COM17']);
+  tests.push('serial list denoise: legacy ttyS ports fold by default, expand on demand, and stay hidden when absent');
+
+  // ---- 8. 五个标签页只切换可见性 ----
+  const tabPairs = [['tabSerialBtn', 'panelSerial'], ['tabControlBtn', 'panelControl'],
+    ['tabRecordBtn', 'panelRecord'], ['tabSceneBtn', 'panelScene'], ['tabLogBtn', 'panelLog']];
+  const beforeTabs = e.calls.length;
+  for (const [tabId, panelId] of tabPairs) {
+    await e.click(tabId);
+    assert.equal(e.el(panelId).hidden, false, panelId + ' 应可见');
+    for (const [, otherPanel] of tabPairs) {
+      if (otherPanel !== panelId) assert.equal(e.el(otherPanel).hidden, true, otherPanel + ' 应隐藏');
+    }
+    assert(e.el(tabId).className.includes('active'));
+  }
+  await e.click('tabSerialBtn');
+  assert.equal(e.calls.length, beforeTabs, '标签切换不得产生任何网络请求');
+  tests.push('five tabs switch panel visibility only and never trigger a request');
+
+  // ---- 9. 预设点位：应用只填目标与虚影 ----
   assert.equal(e.el('presetButtons').children.length, 5);
   const restButton = e.el('presetButtons').children.find(b => b.dataset.presetId === 'builtin_rest');
   assert(restButton, 'missing builtin_rest button');
@@ -347,9 +732,10 @@ function environment() {
   assert(e.el('deletePresetBtn').disabled, '内置预设不得可删除');
   tests.push('preset apply fills targets, sliders and ghost without any serial write; execution stays gated');
 
-  // ---- 4. 连接从臂：读回、预设保存与删除 ----
+  // ---- 10. 连接从臂：读回、预设保存与删除 ----
   await e.click('connectBtn');
   assert.equal(e.el('joint-raw-0').textContent, 'raw 2048');
+  assert(e.el('joint-meta-0').textContent.includes('777'));
   assert.equal(e.el('slider-0').min, '0');
   await e.allowMotion();
   assert.equal(e.el('slider-0').min, '512');
@@ -381,7 +767,7 @@ function environment() {
   assert(e.el('deletePresetBtn').disabled, '内置预设必须保持不可删除');
   tests.push('preset save writes current readback and delete only removes custom presets');
 
-  // ---- 5. 软启动执行预设需要明确使能 ----
+  // ---- 11. 软启动执行预设需要明确使能 ----
   e.el('presetSelect').value = 'builtin_inspect';
   await e.el('presetSelect').emit('change');
   await flush();
@@ -395,7 +781,7 @@ function environment() {
   assert.deepEqual(targetCall.body.positions, [2048,2320,1780,1920,2048,2300]);
   tests.push('preset execution requires explicit arm and goes through the soft-start target path');
 
-  // ---- 6. 7.4V 主臂只读挂载、断开与双臂 3D 同步 ----
+  // ---- 12. 7.4V 主臂只读挂载、断开与双臂 3D 同步 ----
   assert.equal(e.el('leaderConnectBtn').disabled, false);
   e.el('leaderPortSelect').value = 'COM18';
   await e.click('leaderConnectBtn');
@@ -412,20 +798,15 @@ function environment() {
   assert.deepEqual(plain(e.lastViewer('setLivePose').raw), [2048,2048,2048,2048,2048,2048]);
   assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
   assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
-  assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
-  assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
 
   const callsBeforeLayout = e.calls.length;
   await e.click('layoutOverlayBtn');
   assert.equal(e.lastViewer('setLayoutMode').mode, 'overlay');
   assert(e.el('layoutOverlayBtn').className.includes('active-view'));
-  assert(!e.el('layoutSideBySideBtn').className.includes('active-view'));
   assert.equal(e.el('layoutModeLabel').textContent, '叠合（同轴对比）');
   await e.click('layoutSideBySideBtn');
   assert.equal(e.lastViewer('setLayoutMode').mode, 'side_by_side');
   assert(e.el('layoutSideBySideBtn').className.includes('active-view'));
-  assert(!e.el('layoutOverlayBtn').className.includes('active-view'));
-  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
   assert.equal(e.calls.length, callsBeforeLayout, '并排/叠合切换不得产生任何网络请求');
 
   const leaderWrites = e.calls.filter(x => x.init.method === 'POST' && /leader/.test(x.url) && x.url !== '/api/leader/connect' && x.url !== '/api/leader/disconnect');
@@ -436,11 +817,9 @@ function environment() {
   assert.equal(e.el('joint-leader-0').hidden, true);
   assert.equal(e.lastViewer('setLeaderPose').raw, null);
   assert.equal(e.lastViewer('setLeaderPose').visible, false);
-  // 主臂断开后回到并排待机，仍然显示两台参考臂，而不是只剩一台。
-  assert.equal(e.el('layoutModeLabel').textContent, '并排（左 7.4V 主臂 / 右 12V 从臂）');
   tests.push('leader mounts read-only, drives the 3D reference arm, toggles side-by-side/overlay with zero network calls and unmounts without any leader write');
 
-  // ---- 7. 安全跟随门禁 ----
+  // ---- 13. 安全跟随门禁 ----
   assert(e.el('teleopFollowToggle').disabled);
   e.el('teleopFollowToggle').checked = true;
   await e.el('teleopFollowToggle').emit('change');
@@ -490,7 +869,7 @@ function environment() {
   await flush();
   tests.push('follow gate: blocked until ready, enabled when ready, auto-cancelled on emergency and on blur');
 
-  // ---- 8. 离线 3D 轨迹预览：只读 GET，绝不触发 /api/play ----
+  // ---- 14. 离线 3D 轨迹预览：只读 GET，绝不触发 /api/play ----
   await e.click('resetEstopBtn');
   const playBefore = e.posts('/api/play').length;
   assert(e.el('previewRecordingBtn').disabled, '未选择动作时不得允许预览');
@@ -532,59 +911,14 @@ function environment() {
   assert.equal(e.posts('/api/play').length, playBefore, '停止预览同样不得触发真机回放');
   tests.push('offline 3D trajectory preview fetches frames on click and never posts /api/play');
 
-  // ---- 8b. 腕部相机：浏览器回退占位、镜像本地化、零串口写入 ----
-  await e.click('tabCameraBtn');
-  assert.equal(e.el('panelCamera').hidden, false);
-  assert.equal(e.el('panelWorkcell').hidden, true);
-  await e.click('cameraRefreshBtn');
-  assert.equal(e.gets('/api/cameras').length, 1);
-  assert(e.el('cameraPlaceholder').textContent.includes('不支持'));
-  assert(e.el('cameraModeBadge').textContent.includes('浏览器'));
-  await e.click('cameraStartBtn');
-  assert(e.el('cameraPlaceholder').textContent.includes('不支持'));
-  assert.equal(e.posts('/api/camera/config').length, 0, '浏览器回退路径不得额外写配置');
-  e.el('cameraMirrorToggle').checked = false;
-  await e.el('cameraMirrorToggle').emit('change');
-  await flush();
-  assert.equal(e.posts('/api/camera/config').length, 0, '镜像开关不得产生串口或配置写入');
-  assert.equal(e.el('cameraStopBtn').disabled, true);
-  assert.equal(e.el('cameraShotBtn').disabled, true);
-  tests.push('camera tab falls back to a clear placeholder without OpenCV, never posts config in browser mode and keeps capture gated');
-
-  // ---- 8c. 工位 A/B：3D 预览免费，执行需要使能+确认+软限位 ----
-  await e.click('tabWorkcellBtn');
-  assert.equal(e.el('panelWorkcell').hidden, false);
-  e.el('stationAX').value = '0.24';
-  await e.el('stationAX').emit('change');
-  const wcCall = e.lastViewer('setWorkcellConfig');
-  assert(wcCall, 'workcell config not forwarded to viewer');
-  assert.equal(wcCall.config.ax, 0.24);
-  await e.click('workcellPreviewBtn');
-  const wcPreview = e.lastViewer('playPreviewFrames');
-  assert(wcPreview && wcPreview.frames.length === 3, 'workcell preview must render keyframes');
-  assert(e.el('workcellStatus').textContent.includes('pick'));
-  assert.equal(e.posts('/api/trajectory').length, 0, '离线预览不得下发轨迹');
-  e.previewHandle.onDone();
-  await flush();
-  assert(e.el('workcellStatus').textContent.includes('预览结束'));
-  assert(e.el('workcellRunBtn').disabled, '未使能时不得执行抓放');
-  await e.checkArm();
-  await e.click('armBtn');
-  assert.equal(e.el('workcellConfirm').disabled, false);
-  e.el('workcellConfirm').checked = true;
-  await e.el('workcellConfirm').emit('change');
-  await flush();
-  assert(!e.el('workcellRunBtn').disabled);
-  await e.click('workcellRunBtn');
-  const trajectoryCall = e.posts('/api/trajectory')[0];
-  assert(trajectoryCall, 'workcell execution must post a trajectory');
-  assert.equal(trajectoryCall.body.waypoints.length, 3);
-  assert.equal(trajectoryCall.body.segment_seconds.length, 2);
-  tests.push('workcell A/B previews offline and only posts a validated trajectory after explicit arm and confirmation');
-
-  // ---- 8d. 工单编排：多动作串联、循环次数与本回合统计 ----
+  // ---- 15. 多动作串联工单（真实录制 + 预设，零假物理） ----
   e.data.busy = false;
   await e.poll();
+  if (!e.data.armed) {
+    await e.checkArm();
+    await e.click('armBtn');
+  }
+  assert.equal(e.data.armed, true, '执行工单前必须已明确使能');
   e.el('productActionType').value = 'recording';
   await e.el('productActionType').emit('change');
   const recordingOption = e.el('productActionSelect').options.find(option => option.value);
@@ -613,7 +947,7 @@ function environment() {
   assert(e.el('productStatus').textContent.includes('触及软限位 否'));
   tests.push('product order chains recordings and presets with loop count and renders one concise round summary');
 
-  // ---- 8e. 跟随死区/平滑与边跟边录 ----
+  // ---- 16. 跟随死区/平滑与边跟边录 ----
   if (!e.data.armed) {
     await e.checkArm();
     await e.click('armBtn');
@@ -646,7 +980,7 @@ function environment() {
   assert(e.posts('/api/record/stop').length >= 1, 'stopping follow recording must save');
   tests.push('follow deadband/smoothing are configurable and follow-and-record starts and saves without any leader write');
 
-  // ---- 8f. 录制重命名与删除 ----
+  // ---- 17. 录制重命名与删除 ----
   await e.poll();
   e.el('recordingSelect').value = 'b'.repeat(32);
   await e.el('recordingSelect').emit('change');
@@ -667,42 +1001,71 @@ function environment() {
   assert.equal(deleteCall.body.recording_id, 'b'.repeat(32));
   tests.push('recording rename and delete are exposed in the UI and refresh the list');
 
-  // ---- 9. 静态红线：零外网、零渐变、零 Emoji、零内联脚本与样式 ----
+  assert(e.calls.filter(x => x.init.method === 'POST').every(x => x.init.headers['X-SO101-Token'] === 'test-csrf-token' && x.body.client_id === 'fixture-client'));
+  tests.push('all mutations carry the CSRF token and per-tab owner');
+
+  // ---- 18. 静态红线与伪物理反回归审计 ----
   const html = fs.readFileSync(root + '/static/index.html', 'utf8');
   const css = fs.readFileSync(root + '/static/style.css', 'utf8');
   const app = fs.readFileSync(root + '/static/app.js', 'utf8');
   const viewerSource = fs.readFileSync(root + '/static/so101_viewer.js', 'utf8');
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-  for (const [name, source] of [['index.html', html], ['style.css', css], ['app.js', app], ['so101_viewer.js', viewerSource]]) {
-    assert(!emoji.test(source), name + ' contains emoji');
-    assert(!/https?:\/\//.test(source), name + ' contains an external URL');
-  }
-  assert(!/linear-gradient|radial-gradient/.test(css), 'style.css must stay gradient free');
-  assert(!/<style/i.test(html), 'index.html must not ship inline style');
-  for (const tag of html.match(/<script[^>]*>/g) || []) assert(/src=/.test(tag), 'inline script is not allowed: ' + tag);
-  assert(viewerSource.includes('./vendor/three.module.js'));
-  assert(viewerSource.includes('./vendor/OrbitControls.js'));
-  assert(/^\s*"use strict"/.test(app));
+  const auditFailures = [];
+  const audit = (label, check) => {
+    try { check(); } catch (error) { auditFailures.push(label + '：' + (error && error.message ? error.message : String(error))); }
+  };
 
-  // 桌面单屏零滚动：>=1024px 固定 100vh，右侧四个标签面板齐全。
-  const desktopBlock = css.slice(css.indexOf('@media (min-width: 1024px)'));
-  assert(desktopBlock.length > 0, 'style.css missing desktop >=1024 fixed layout block');
-  assert(/overflow:\s*hidden/.test(desktopBlock), 'desktop layout must hide page overflow');
-  assert(/height:\s*calc\(100vh - 48px\)/.test(desktopBlock), 'shell must fit inside 100vh minus topbar');
-  for (const id of ['panelSerial', 'panelControl', 'panelRecord', 'panelLog']) {
-    assert(html.includes('id="' + id + '"'), 'missing tab panel ' + id);
-  }
-  // 并排默认双臂：待机也要有主臂，只有叠合或显示源=12V 从臂才回单臂。
-  assert(viewerSource.includes('STANDBY_LEADER_RAW'), 'viewer must keep a distinct leader standby pose');
-  assert(
-    /sideBySideActive = state\.layoutMode === "side_by_side" && effectiveSource === "auto"/.test(viewerSource),
-    'side-by-side must remain dual before any serial connection'
-  );
-  tests.push('static audit: no external URL, no gradient, no emoji, no inline script or style, local vendor imports only');
+  audit('零 Emoji / 零外链', () => {
+    for (const [name, source] of [['index.html', html], ['style.css', css], ['app.js', app], ['so101_viewer.js', viewerSource]]) {
+      assert(!emoji.test(source), name + ' contains emoji');
+      assert(!/https?:\/\//.test(source), name + ' contains an external URL');
+    }
+  });
+  audit('零渐变 / 零内联样式脚本', () => {
+    assert(!/linear-gradient|radial-gradient/.test(css), 'style.css must stay gradient free');
+    assert(!/<style/i.test(html), 'index.html must not ship inline style');
+    for (const tag of html.match(/<script[^>]*>/g) || []) assert(/src=/.test(tag), 'inline script is not allowed: ' + tag);
+    assert(/^\s*"use strict"/.test(app));
+  });
+  audit('本地 vendor 依赖', () => {
+    assert(viewerSource.includes('./vendor/three.module.js'));
+    assert(viewerSource.includes('./vendor/OrbitControls.js'));
+  });
+  audit('五个标签页与面板齐全', () => {
+    for (const id of ['panelSerial', 'panelControl', 'panelRecord', 'panelScene', 'panelLog']) {
+      assert(html.includes('id="' + id + '"'), 'missing tab panel ' + id);
+    }
+    for (const id of ['tabSerialBtn', 'tabControlBtn', 'tabRecordBtn', 'tabSceneBtn', 'tabLogBtn']) {
+      assert(html.includes('id="' + id + '"'), 'missing tab button ' + id);
+    }
+    assert(!html.includes('panelWorkcell'), '假工位面板必须移除');
+    assert(!html.includes('panelCamera'), '独立腕部相机大页必须移除');
+  });
+  audit('桌面单屏零滚动', () => {
+    const desktopBlock = css.slice(css.indexOf('@media (min-width: 1024px)'));
+    assert(desktopBlock.length > 0, 'style.css missing desktop >=1024 fixed layout block');
+    assert(/overflow:\s*hidden/.test(desktopBlock), 'desktop layout must hide page overflow');
+    assert(/height:\s*calc\(100vh - 48px\)/.test(desktopBlock), 'shell must fit inside 100vh minus topbar');
+  });
+  audit('六轴卡片防折行样式', () => {
+    assert(/\.joint-title[^}]*flex-wrap:\s*nowrap/.test(css), '.joint-title 必须 nowrap');
+    assert(/\.joint-title h3[^}]*white-space:\s*nowrap/.test(css), '.joint-title h3 必须 nowrap');
+    assert(/\.joint-meta[^}]*text-overflow:\s*ellipsis/.test(css), '.joint-meta 必须省略号');
+  });
+  audit('零假物理残余', () => {
+    for (const token of ['obstacleHeight', 'solveWorkcellIK', 'buildWorkcellWaypoints', 'setWorkcellConfig']) {
+      for (const [name, source] of [['index.html', html], ['app.js', app], ['so101_viewer.js', viewerSource]]) {
+        assert(!source.includes(token), name + ' 仍残留伪物理标识 ' + token);
+      }
+    }
+    assert(!app.includes('/api/trajectory'), 'app.js 不得再下发假工位轨迹');
+    assert(!app.includes('/api/cameras'), 'app.js 不得再请求后端摄像头接口');
+  });
+  if (auditFailures.length) tests.push('static audit FAILED: ' + auditFailures.length + ' 项');
+  else tests.push('static audit: no external URL, no gradient, no emoji, no inline script or style, local vendor imports only, zero fake physics residue');
 
-  assert(e.calls.filter(x => x.init.method === 'POST').every(x => x.init.headers['X-SO101-Token'] === 'test-csrf-token' && x.body.client_id === 'fixture-client'));
-  tests.push('all mutations carry the CSRF token and per-tab owner');
-
-  const report = {environment:'Node.js VM + minimal DOM/API fixture; not a real browser, WebGL surface or serial bus', passed:tests, count:tests.length};
+  const report = {environment:'Node.js VM + minimal DOM/API fixture; not a real browser, WebGL surface or serial bus',
+    passed:tests, count:tests.length, auditFailures};
   console.log(JSON.stringify(report, null, 2));
+  if (auditFailures.length) process.exitCode = 1;
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,13 +2,43 @@
 
 (() => {
   const JOINTS = [
-    ["shoulder_pan", "底座"], ["shoulder_lift", "肩关节"],
-    ["elbow_flex", "肘关节"], ["wrist_flex", "腕俯仰"],
-    ["wrist_roll", "腕旋转"], ["gripper", "夹爪电机"],
+    ["shoulder_pan", "底座"], ["shoulder_lift", "肩部"],
+    ["elbow_flex", "肘部"], ["wrist_flex", "腕俯仰"],
+    ["wrist_roll", "腕旋转"], ["gripper", "夹爪"],
   ];
-  const VIEW_BUTTONS = [["viewIsoBtn", "iso"], ["viewFrontBtn", "front"], ["viewSideBtn", "side"], ["viewTopBtn", "top"]];
+  const VIEW_BUTTONS = [["viewIsoBtn", "iso"], ["viewFrontBtn", "front"], ["viewSideBtn", "side"], ["viewTopBtn", "top"],
+    ["viewOverheadPovBtn", "overhead_pov"], ["viewWristPovBtn", "wrist_pov"]];
+  const CAMERA_MODE_LABELS = {overhead_pov: "顶视 200W POV", wrist_pov: "腕部 100W POV"};
   const LAYOUT_BUTTONS = [["layoutSideBySideBtn", "side_by_side"], ["layoutOverlayBtn", "overlay"]];
+  const PROP_BUTTONS = [["selectPropOverheadBtn", "overhead"], ["selectPropMatABtn", "matA"], ["selectPropMatBBtn", "matB"]];
   const $ = (id) => document.getElementById(id);
+
+  // 兼容防护：Node VM 测试夹具没有 classList / localStorage / navigator，这里统一做存在性判断。
+  function toggleClass(node, name, on) {
+    if (!node) return;
+    if (node.classList && typeof node.classList.toggle === "function") {
+      node.classList.toggle(name, !!on);
+      return;
+    }
+    const parts = String(node.className || "").split(/\s+/).filter(Boolean);
+    const at = parts.indexOf(name);
+    if (on && at < 0) parts.push(name);
+    if (!on && at >= 0) parts.splice(at, 1);
+    node.className = parts.join(" ");
+  }
+  function storageGet(key) {
+    try {
+      if (typeof localStorage === "undefined" || !localStorage) return null;
+      return localStorage.getItem(key);
+    } catch (_) { return null; }
+  }
+  function storageSet(key, value) {
+    try {
+      if (typeof localStorage === "undefined" || !localStorage) return false;
+      localStorage.setItem(key, value);
+      return true;
+    } catch (_) { return false; }
+  }
   const state = {
     csrf: "", server: {}, online: false, polling: false, busy: false,
     motionBlocked: true, heartbeatPending: false, emergencyPending: false,
@@ -16,11 +46,11 @@
     lastGoodPoll: 0, clientId: "", ports: [], recordings: [],
     presetSignature: "", ghostVisible: true, ghostLabel: "未设置",
     sourceMode: "auto", layoutMode: "side_by_side", viewName: "iso", followPending: false, followStopQueued: false,
-    previewActive: false, viewerErrorLogged: false,
-    cameraStream: null, cameraDevices: [], cameraActive: false, cameraError: "",
-    wristCameraVisible: true, wristFrustumVisible: true,
-    workcell: {ax: 0.22, az: -0.11, bx: 0.22, bz: 0.11, blockX: 0, blockZ: 0, obstacleHeight: 0.06},
-    workcellWaypoints: null, workcellPending: false,
+    previewActive: false, viewerErrorLogged: false, viewerBound: false,
+    showLegacyPorts: false, hoveredJoint: null, selectedJoint: null, selectedProp: "",
+    scene: null, sceneLocked: false, trailVisible: true, sceneRestored: false,
+    uvc: {top: {stream: null, active: false, error: ""}, wrist: {stream: null, active: false, error: ""}},
+    uvcDevices: [],
     productActions: [], productPending: false, renameRecordingPending: false, productSelectSignature: "",
   };
   try {
@@ -153,6 +183,7 @@
     return values.every((v) => v !== null) ? values : null;
   }
   function syncViewer() {
+    if (!state.viewerBound && viewer()) bindViewer(0);
     const limits = softLimits();
     const leader = leaderRaw6();
     const sourceLabel = !state.online
@@ -170,9 +201,8 @@
     }
     callViewer("setSourceMode", state.sourceMode);
     callViewer("setLayoutMode", state.layoutMode);
-    callViewer("setWristCameraVisible", state.wristCameraVisible);
-    callViewer("setWristFrustumVisible", state.wristFrustumVisible);
-    callViewer("setWorkcellConfig", state.workcell);
+    callViewer("setWristCameraVisible", state.scene.wrist.visible);
+    callViewer("setWristFrustumVisible", state.scene.wrist.frustum);
   }
 
   // ---------------------------------------------------------------- 滑块与目标联动
@@ -356,99 +386,83 @@
     void setFollow(false, reason);
   }
 
-// ---------------------------------------------------------------- 腕部相机（浏览器原生优先）
+// ---------------------------------------------------------------- UVC 双摄画面预览（仅在点击后调用浏览器接口）
 
-  function cameraSupported() {
+  const UVC_LANES = [
+    {slot: "top", label: "200W 顶视", select: "uvcTopSelect", start: "uvcTopStartBtn", stop: "uvcTopStopBtn", video: "uvcTopVideo", placeholder: "uvcTopPlaceholder"},
+    {slot: "wrist", label: "100W 腕部", select: "uvcWristSelect", start: "uvcWristStartBtn", stop: "uvcWristStopBtn", video: "uvcWristVideo", placeholder: "uvcWristPlaceholder"},
+  ];
+  function uvcSupported() {
     return typeof navigator !== "undefined" && !!navigator.mediaDevices &&
       typeof navigator.mediaDevices.getUserMedia === "function";
   }
-  function cameraSetPlaceholder(text) {
-    const node = $("cameraPlaceholder");
-    if (!node) return;
-    node.textContent = text;
-    node.hidden = state.cameraActive;
-  }
-  function cameraSetStatus(text) {
-    const node = $("cameraStatus");
+  function uvcSetStatus(text) {
+    const node = $("uvcStatus");
     if (node) node.textContent = text;
   }
-  function cameraMirror() {
-    const toggle = $("cameraMirrorToggle");
+  function uvcSetPlaceholder(lane, text) {
+    const node = $(lane.placeholder);
+    if (!node) return;
+    node.textContent = text;
+    node.hidden = false;
+  }
+  function uvcMirror() {
+    const toggle = $("uvcMirrorToggle");
     return !toggle || !!toggle.checked;
   }
-  function applyCameraMirror() {
-    const mirror = cameraMirror();
-    ["cameraVideo", "cameraShot"].forEach((id) => {
-      const node = $(id);
-      if (node && node.classList) node.classList.toggle("mirrored", mirror);
-    });
+  function applyUvcMirror() {
+    UVC_LANES.forEach((lane) => toggleClass($(lane.video), "mirrored", uvcMirror()));
   }
-  async function refreshCameraDevices() {
-    const select = $("cameraDeviceSelect");
-    if (!select) return;
-    if (!cameraSupported()) {
-      select.replaceChildren(new Option("当前环境无浏览器摄像头接口", ""));
-      state.cameraDevices = [];
-      cameraSetPlaceholder("当前浏览器不支持原生摄像头采集。请使用 Chrome 或 Edge 打开 127.0.0.1 本机页面；机械臂安全控制不受影响。");
-      cameraSetStatus("浏览器未提供摄像头接口；这不是机械臂故障。");
+  function uvcSlot(lane) {
+    if (!state.uvc[lane.slot]) state.uvc[lane.slot] = {stream: null, active: false, error: ""};
+    return state.uvc[lane.slot];
+  }
+  async function uvcRefreshDevices() {
+    const unsupported = !uvcSupported() || typeof navigator.mediaDevices.enumerateDevices !== "function";
+    if (unsupported) {
+      UVC_LANES.forEach((lane) => {
+        const select = $(lane.select);
+        if (select) select.replaceChildren(new Option("当前环境无浏览器摄像头接口", ""));
+      });
+      uvcSetStatus("浏览器未提供摄像头接口；这不是机械臂故障，也不影响动作使能。");
       return;
     }
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
-      state.cameraDevices = devices.filter((device) => device && device.kind === "videoinput");
-      const old = select.value;
-      select.replaceChildren(new Option(state.cameraDevices.length ? "浏览器默认摄像头" : "未发现摄像头", ""));
-      state.cameraDevices.forEach((device, index) => {
-        const label = device.label || "USB 摄像头 " + (index + 1);
-        select.append(new Option(label, device.deviceId || ""));
+      const cameras = (Array.isArray(devices) ? devices : []).filter((device) => device && device.kind === "videoinput");
+      state.uvcDevices = cameras;
+      UVC_LANES.forEach((lane) => {
+        const select = $(lane.select);
+        if (!select) return;
+        const old = select.value;
+        select.replaceChildren(new Option(cameras.length ? "浏览器默认摄像头" : "未发现摄像头", ""));
+        cameras.forEach((device, index) => {
+          select.append(new Option(device.label || "USB 摄像头 " + (index + 1), device.deviceId || ""));
+        });
+        if ([...select.options].some((option) => option.value === old)) select.value = old;
       });
-      if ([...select.options].some((option) => option.value === old)) select.value = old;
-      if (!state.cameraDevices.length) {
-        cameraSetPlaceholder("未发现真实 USB 摄像头。连接设备后点击“刷新设备”；无相机时占位提示不会报错，也不影响机械臂。");
-        cameraSetStatus("浏览器未枚举到视频输入设备。");
-      } else {
-        cameraSetStatus("已枚举 " + state.cameraDevices.length + " 个视频输入设备。");
-      }
+      uvcSetStatus(cameras.length ? "已枚举 " + cameras.length + " 个视频输入设备。" : "浏览器未枚举到视频输入设备。");
     } catch (error) {
-      state.cameraError = error && error.message ? error.message : String(error);
-      cameraSetPlaceholder("摄像头枚举失败：" + state.cameraError + "。可检查系统隐私权限；不影响机械臂控制。");
-      cameraSetStatus("摄像头枚举失败：" + state.cameraError);
+      const message = error && error.message ? error.message : String(error);
+      uvcSetStatus("摄像头枚举失败：" + message + "。可检查系统隐私权限；不影响机械臂控制。");
     }
   }
-  async function refreshCameraSources() {
-    await refreshCameraDevices();
-    let backend = "browser";
-    try {
-      const result = await request("/api/cameras");
-      backend = result.mode === "opencv" ? "opencv" : "browser";
-      if (backend === "opencv") {
-        const index = Number(String($("cameraDeviceSelect").value || "0").replace(/\D/g, "")) || 0;
-        await request("/api/camera/config", {index, mirror: cameraMirror()});
-        cameraSetStatus("OpenCV 后端可用；浏览器预览仍为首选，抓拍可通过 /api/camera/frame 读取。");
-      }
-    } catch (_) {
-      // No OpenCV route or an offline server must never break browser capture.
-    }
-    const badge = $("cameraModeBadge");
-    if (badge) badge.textContent = backend === "opencv" ? "OpenCV 可选" : "浏览器采集";
-  }
-  async function startCamera() {
-    if (!cameraSupported()) {
-      cameraSetPlaceholder("当前浏览器不支持原生摄像头采集。请使用 Chrome 或 Edge 打开 127.0.0.1 本机页面；机械臂安全控制不受影响。");
-      cameraSetStatus("浏览器未提供摄像头接口。");
+  async function uvcStart(lane) {
+    if (!uvcSupported()) {
+      uvcSetPlaceholder(lane, "当前浏览器未提供摄像头接口；请使用 Chrome 或 Edge 打开本机页面。机械臂安全控制不受影响。");
+      uvcSetStatus("浏览器未提供摄像头接口；这不是机械臂故障。");
       return;
     }
-    stopCamera(false);
-    const deviceId = $("cameraDeviceSelect").value;
-    const video = $("cameraVideo");
+    uvcStop(lane, false);
+    const select = $(lane.select);
+    const deviceId = select ? select.value : "";
+    const video = $(lane.video);
+    const constraints = {audio: false, video: deviceId
+      ? {deviceId: {exact: deviceId}, width: {ideal: 1280}, height: {ideal: 720}}
+      : {width: {ideal: 1280}, height: {ideal: 720}}};
     try {
-      const constraints = {audio: false, video: deviceId
-        ? {deviceId: {exact: deviceId}, width: {ideal: 640}, height: {ideal: 480}}
-        : {width: {ideal: 640}, height: {ideal: 480}}};
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      state.cameraStream = stream;
-      state.cameraActive = true;
-      state.cameraError = "";
+      state.uvc[lane.slot] = {stream, active: true, error: ""};
       if (video) {
         video.srcObject = stream;
         video.hidden = false;
@@ -457,139 +471,288 @@
           if (promise && typeof promise.catch === "function") promise.catch(() => {});
         }
       }
-      const shot = $("cameraShot");
-      if (shot) shot.hidden = true;
-      applyCameraMirror();
-      cameraSetPlaceholder("");
-      cameraSetStatus("预览中：本机浏览器原生采集，画面不会离开本机。");
-      log("已开启浏览器腕部相机预览。");
+      const placeholder = $(lane.placeholder);
+      if (placeholder) placeholder.hidden = true;
+      applyUvcMirror();
+      uvcSetStatus(lane.label + " 预览中：本机浏览器原生采集，画面不会离开本机。");
+      log("已开启 " + lane.label + " UVC 画面预览（仅本机浏览器采集）。");
     } catch (error) {
-      state.cameraActive = false;
-      state.cameraError = error && error.message ? error.message : String(error);
-      cameraSetPlaceholder("无法打开摄像头：" + state.cameraError + "。请检查设备占用与浏览器权限；不影响机械臂控制。");
-      cameraSetStatus("摄像头未开启：" + state.cameraError);
-      log("摄像头未开启：" + state.cameraError, true);
+      const message = error && error.message ? error.message : String(error);
+      state.uvc[lane.slot] = {stream: null, active: false, error: message};
+      uvcSetPlaceholder(lane, "无法打开 " + lane.label + " 摄像头：" + message + "。请检查设备占用与浏览器权限；不影响机械臂控制。");
+      uvcSetStatus(lane.label + " 未开启：" + message);
+      log(lane.label + " 摄像头未开启：" + message, true);
     }
     render();
   }
-  function stopCamera(renderNow = true) {
-    if (state.cameraStream) {
-      try {
-        state.cameraStream.getTracks().forEach((track) => track.stop());
-      } catch (_) {
-        // A stopped or already closed track must not break the page.
+  function uvcStop(lane, renderNow = true) {
+    const slot = uvcSlot(lane);
+    if (slot.stream) {
+      try { slot.stream.getTracks().forEach((track) => track.stop()); }
+      catch (_) { /* 已停止或已关闭的轨道不得影响页面 */ }
+    }
+    state.uvc[lane.slot] = {stream: null, active: false, error: ""};
+    const video = $(lane.video);
+    if (video) { video.srcObject = null; video.hidden = true; }
+    uvcSetPlaceholder(lane, lane.label + " 画面已停止。可重新选择设备并开启预览；无相机时不影响机械臂安全控制。");
+    if (renderNow) {
+      uvcSetStatus(lane.label + " 预览已停止。");
+      render();
+    }
+  }
+
+  // ---------------------------------------------------------------- 工位布局与双摄道具（仅 3D 视口，零网络请求、零串口写入）
+
+  const LAYOUT_STORAGE_KEY = "so101_win11_workcell_layout_v1";
+  const SCENE_GROUPS = ["overhead", "matA", "matB", "wrist"];
+  const SCENE_FIELDS = [
+    ["overheadXInput", "overhead", "xMm", 340, -355, 355],
+    ["overheadYInput", "overhead", "yMm", 70, 45, 555],
+    ["overheadHeightInput", "overhead", "heightMm", 550, 300, 800],
+    ["overheadYawInput", "overhead", "yawDeg", -24, -180, 180],
+    ["overheadPitchInput", "overhead", "pitchDeg", -70, -90, 0],
+    ["matAXInput", "matA", "xMm", 105, -335, 335],
+    ["matAYInput", "matA", "yMm", 350, 55, 545],
+    ["matAYawInput", "matA", "yawDeg", 0, -180, 180],
+    ["matBXInput", "matB", "xMm", 295, -335, 335],
+    ["matBYInput", "matB", "yMm", 350, 55, 545],
+    ["matBYawInput", "matB", "yawDeg", 0, -180, 180],
+    ["wristOffsetAxialInput", "wrist", "offsetAxialMm", 0, -40, 40],
+    ["wristOffsetRadialInput", "wrist", "offsetRadialMm", 0, -40, 40],
+    ["wristPitchInput", "wrist", "pitchDeg", 0, -45, 45],
+  ];
+  const SCENE_TOGGLES = [
+    ["overheadFrustumToggle", "overhead", "frustum", true],
+    ["wristCamToggle", "wrist", "visible", true],
+    ["wristFrustumToggle", "wrist", "frustum", true],
+  ];
+  // 与并行 viewer 的字段别名：读回时 showFrustum 优先于 frustum，下发时两个名字同值。
+  const SCENE_TOGGLE_ALIASES = {frustum: "showFrustum"};
+
+  function defaultSceneLayout() {
+    const layout = {};
+    SCENE_GROUPS.forEach((group) => { layout[group] = {}; });
+    SCENE_FIELDS.forEach(([, group, key, fallback]) => { layout[group][key] = fallback; });
+    SCENE_TOGGLES.forEach(([, group, key, fallback]) => { layout[group][key] = fallback; });
+    return layout;
+  }
+  function clampSceneValue(value, low, high, fallback) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return fallback;
+    return Math.min(high, Math.max(low, numeric));
+  }
+  function sanitizeSceneLayout(raw, base) {
+    const layout = defaultSceneLayout();
+    const fallbackBase = base && typeof base === "object" ? base : null;
+    SCENE_FIELDS.forEach(([, group, key, fallback, low, high]) => {
+      const baseBucket = fallbackBase && fallbackBase[group];
+      if (baseBucket && typeof baseBucket === "object" && baseBucket[key] !== undefined && baseBucket[key] !== null && baseBucket[key] !== "") {
+        layout[group][key] = clampSceneValue(baseBucket[key], low, high, fallback);
       }
-    }
-    state.cameraStream = null;
-    state.cameraActive = false;
-    const video = $("cameraVideo");
-    if (video) video.srcObject = null;
-    const shot = $("cameraShot");
-    if (shot) { shot.hidden = true; shot.src = ""; }
-    cameraSetPlaceholder("摄像头已停止。可重新选择设备并开启预览；无相机时不影响机械臂安全控制。");
-    cameraSetStatus("摄像头预览已停止。");
-    if (renderNow) render();
+      const bucket = raw && typeof raw === "object" ? raw[group] : null;
+      if (!bucket || typeof bucket !== "object") return;
+      const value = bucket[key];
+      if (value === undefined || value === null || value === "") return;
+      layout[group][key] = clampSceneValue(value, low, high, layout[group][key]);
+    });
+    SCENE_TOGGLES.forEach(([, group, key]) => {
+      const baseBucket = fallbackBase && fallbackBase[group];
+      if (baseBucket && typeof baseBucket === "object" && typeof baseBucket[key] === "boolean") {
+        layout[group][key] = baseBucket[key];
+      }
+      const bucket = raw && typeof raw === "object" ? raw[group] : null;
+      if (!bucket || typeof bucket !== "object") return;
+      const alias = SCENE_TOGGLE_ALIASES[key];
+      const value = alias && bucket[alias] !== undefined ? bucket[alias] : bucket[key];
+      if (typeof value === "boolean") layout[group][key] = value;
+    });
+    return layout;
   }
-  function captureCameraShot() {
-    const video = $("cameraVideo");
-    const shot = $("cameraShot");
-    if (!state.cameraActive || !video || !shot) return;
-    const width = video.videoWidth || 640;
-    const height = video.videoHeight || 480;
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext && canvas.getContext("2d");
-    if (!context || typeof video !== "object") {
-      log("当前环境不支持单帧抓拍。", true);
+  function scenePayload() {
+    const payload = {};
+    SCENE_GROUPS.forEach((group) => { payload[group] = Object.assign({}, state.scene[group]); });
+    SCENE_GROUPS.forEach((group) => {
+      if (typeof payload[group].frustum === "boolean") payload[group].showFrustum = payload[group].frustum;
+    });
+    payload.locked = state.sceneLocked;
+    payload.trail = state.trailVisible;
+    payload.trailEnabled = state.trailVisible;
+    return payload;
+  }
+  function lockHintText() {
+    return state.sceneLocked
+      ? "布局已锁定：3D 视口内道具不可拖拽；数值微调仍会实时生效并自动记忆。"
+      : "布局未锁定：可在 3D 视口内拖拽道具，微调会自动记忆到本机浏览器。";
+  }
+  function loadScene() {
+    const text = storageGet(LAYOUT_STORAGE_KEY);
+    let stored = null;
+    if (text) { try { stored = JSON.parse(text); } catch (_) { stored = null; } }
+    state.scene = sanitizeSceneLayout(stored);
+    state.sceneLocked = !!(stored && stored.locked === true);
+    const storedTrail = stored && typeof stored === "object"
+      ? (stored.trailEnabled !== undefined ? stored.trailEnabled : stored.trail)
+      : undefined;
+    state.trailVisible = storedTrail !== false;
+    state.sceneRestored = !!stored;
+  }
+  function persistScene() {
+    const ok = storageSet(LAYOUT_STORAGE_KEY, JSON.stringify(scenePayload()));
+    const node = $("layoutPersistStatus");
+    if (node) node.textContent = ok ? "布局已记忆到本机" : "当前环境不支持本机记忆";
+    return ok;
+  }
+  function syncSceneInputs() {
+    SCENE_FIELDS.forEach(([id, group, key]) => {
+      const node = $(id);
+      if (node && document.activeElement !== node) node.value = String(state.scene[group][key]);
+    });
+    SCENE_TOGGLES.forEach(([id, group, key]) => {
+      const node = $(id);
+      if (node) node.checked = !!state.scene[group][key];
+    });
+    const lock = $("propsLockToggle");
+    if (lock) lock.checked = state.sceneLocked;
+    const trail = $("trailToggle");
+    if (trail) trail.checked = state.trailVisible;
+    const hint = $("layoutLockHint");
+    if (hint) hint.textContent = lockHintText();
+    const status = $("layoutPersistStatus");
+    if (status && state.sceneRestored) status.textContent = "已恢复上次记忆的布局";
+  }
+  function pushSceneLayout() {
+    callViewer("setSceneLayout", scenePayload());
+    callViewer("setPropsLocked", state.sceneLocked);
+    callViewer("setTrailVisible", state.trailVisible);
+    callViewer("setWristCameraVisible", state.scene.wrist.visible);
+    callViewer("setWristFrustumVisible", state.scene.wrist.frustum);
+  }
+  function onSceneField(id) {
+    const field = SCENE_FIELDS.find((row) => row[0] === id);
+    if (!field) return;
+    const [, group, key, , low, high] = field;
+    const node = $(id);
+    const raw = node ? String(node.value || "").trim() : "";
+    const numeric = Number(raw);
+    if (raw === "" || !Number.isFinite(numeric)) {
+      if (node) node.value = String(state.scene[group][key]);
+      log("该输入不是有效数值，已恢复为当前布局值。", true);
       return;
     }
-    try {
-      context.drawImage(video, 0, 0, width, height);
-      shot.src = canvas.toDataURL("image/jpeg", 0.9);
-      shot.hidden = false;
-      if (video) video.hidden = true;
-      applyCameraMirror();
-      cameraSetStatus("已抓拍单帧（仅保存在当前页面）。");
-      log("已抓拍腕部相机单帧，仅保存在本页，未写入磁盘。");
-    } catch (error) {
-      log("抓拍失败：" + (error && error.message ? error.message : String(error)), true);
+    const clamped = Math.min(high, Math.max(low, numeric));
+    state.scene[group][key] = clamped;
+    if (node && clamped !== numeric) {
+      node.value = String(clamped);
+      log("已按允许范围调整为 " + clamped + "（仅 3D 布局，未发送任何指令）。");
     }
+    persistScene();
+    pushSceneLayout();
     render();
   }
-
-  // ---------------------------------------------------------------- 工位 A/B 抓放
-
-  function workcellConfigFromInputs() {
-    const number = (id, fallback) => {
-      const value = Number($(id).value);
-      return Number.isFinite(value) ? value : fallback;
-    };
-    return {
-      ax: number("stationAX", state.workcell.ax),
-      az: number("stationAZ", state.workcell.az),
-      bx: number("stationBX", state.workcell.bx),
-      bz: number("stationBZ", state.workcell.bz),
-      blockX: number("blockOffsetX", state.workcell.blockX),
-      blockZ: number("blockOffsetZ", state.workcell.blockZ),
-      obstacleHeight: number("obstacleHeight", state.workcell.obstacleHeight),
-    };
-  }
-  function updateWorkcell() {
-    state.workcell = workcellConfigFromInputs();
-    state.workcellWaypoints = null;
-    callViewer("setWorkcellConfig", state.workcell);
-    $("workcellStatus").textContent = "工位坐标已更新；请重新生成并预览抓放轨迹。";
+  function onSceneToggle(id) {
+    const row = SCENE_TOGGLES.find((item) => item[0] === id);
+    if (!row) return;
+    const [, group, key] = row;
+    const node = $(id);
+    state.scene[group][key] = !!(node && node.checked);
+    persistScene();
+    pushSceneLayout();
     render();
   }
-  function generateWorkcellPreview() {
-    const api = viewer();
-    if (!api || typeof api.buildWorkcellWaypoints !== "function") {
-      log("当前环境没有可用的 3D 工位规划器。", true);
-      $("workcellStatus").textContent = "3D 视口不可用，无法生成离线轨迹；机械臂控制不受影响。";
+  function onPropsLockChange() {
+    const node = $("propsLockToggle");
+    state.sceneLocked = !!(node && node.checked);
+    persistScene();
+    callViewer("setPropsLocked", state.sceneLocked);
+    const hint = $("layoutLockHint");
+    if (hint) hint.textContent = lockHintText();
+    render();
+  }
+  function onTrailChange() {
+    const node = $("trailToggle");
+    state.trailVisible = !!(node && node.checked);
+    persistScene();
+    callViewer("setTrailVisible", state.trailVisible);
+    render();
+  }
+  function resetSceneLayout() {
+    state.scene = defaultSceneLayout();
+    state.sceneLocked = false;
+    state.trailVisible = true;
+    state.selectedProp = "";
+    callViewer("resetSceneLayout");
+    pushSceneLayout();
+    persistScene();
+    syncSceneInputs();
+    log("已恢复默认工位布局（仅 3D 视口，未发送任何指令）。");
+    render();
+  }
+  function clearTcpTrail() {
+    callViewer("clearTcpTrail");
+    log("已清空 3D TCP 尾迹（仅视口显示，未发送任何指令）。");
+  }
+  function selectProp(propId) {
+    state.selectedProp = propId || "";
+    callViewer("selectProp", propId);
+    render();
+  }
+  // 射线拾取联动：3D 悬停/点击 -> 底部六轴卡片高亮；卡片悬停 -> 反向高亮 3D 关节。
+  function setJointCardFlag(index, name, on) {
+    toggleClass($("joint-card-" + index), name, on);
+  }
+  function onViewerJointHover(index) {
+    const next = Number.isInteger(index) && index >= 0 && index < JOINTS.length ? index : null;
+    if (state.hoveredJoint === next) return;
+    if (state.hoveredJoint !== null) setJointCardFlag(state.hoveredJoint, "is-hovered", false);
+    state.hoveredJoint = next;
+    if (next !== null) setJointCardFlag(next, "is-hovered", true);
+  }
+  function onViewerJointSelect(index) {
+    const next = Number.isInteger(index) && index >= 0 && index < JOINTS.length ? index : null;
+    if (state.selectedJoint === next) return;
+    if (state.selectedJoint !== null) setJointCardFlag(state.selectedJoint, "is-selected", false);
+    state.selectedJoint = next;
+    if (next !== null) {
+      setJointCardFlag(next, "is-selected", true);
+      log("已在 3D 视口选中关节：" + JOINTS[next][1] + "（仅高亮卡片，未发送任何指令）。");
+    }
+  }
+  function onViewerLayoutChange(layout) {
+    if (!layout || typeof layout !== "object") return;
+    state.scene = sanitizeSceneLayout(layout, state.scene);
+    if (typeof layout.locked === "boolean") state.sceneLocked = layout.locked;
+    const incomingTrail = layout.trailEnabled !== undefined ? layout.trailEnabled : layout.trail;
+    if (typeof incomingTrail === "boolean") state.trailVisible = incomingTrail;
+    persistScene();
+    syncSceneInputs();
+    render();
+  }
+  function onViewerPropSelect(propId) {
+    state.selectedProp = typeof propId === "string" ? propId : "";
+    render();
+  }
+  function registerViewerCallbacks() {
+    callViewer("setCallbacks", {
+      onJointHover: onViewerJointHover,
+      onJointSelect: onViewerJointSelect,
+      onLayoutChange: onViewerLayoutChange,
+      onPropSelect: onViewerPropSelect,
+    });
+  }
+  let viewerBindTimer = null;
+  function bindViewer(attempt = 0) {
+    if (viewer()) {
+      if (viewerBindTimer) { clearTimeout(viewerBindTimer); viewerBindTimer = null; }
+      if (!state.viewerBound) {
+        state.viewerBound = true;
+        registerViewerCallbacks();
+        pushSceneLayout();
+      }
       return;
     }
-    const config = workcellConfigFromInputs();
-    const result = api.buildWorkcellWaypoints(config, softLimits());
-    if (!result || !Array.isArray(result.waypoints) || result.waypoints.length < 2) {
-      log("无法生成工位抓放轨迹。", true);
-      $("workcellStatus").textContent = "轨迹生成失败；请检查工位范围与软件限位。";
-      return;
-    }
-    state.workcell = config;
-    state.workcellWaypoints = result.waypoints;
-    state.previewActive = true;
-    const frames = result.waypoints.map((raw, index) => ({t: index * 1.1, raw}));
-    $("workcellStatus").textContent = "已生成 " + result.waypoints.length + " 个关键点（pick → transfer → place），3D 虚影预览中；尚未写串口。";
-    if (typeof api.playPreviewFrames === "function") {
-      api.playPreviewFrames(frames, softLimits(), (index, total) => {
-        $("workcellStatus").textContent = "工位轨迹预览 · " + index + " / " + total + " 段（不写串口）";
-      }, () => {
-        state.previewActive = false;
-        $("workcellStatus").textContent = "预览结束 · " + result.waypoints.length +
-          " 个关键点，逆解最大偏差约 " + (result.maxErrorMm === null ? "未知" : result.maxErrorMm + " mm") +
-          "。确认现场后勾选确认并执行。";
-        render();
-      });
-    } else {
-      state.previewActive = false;
-      $("workcellStatus").textContent = "当前 3D 视口不支持轨迹预览；关键点已生成，但请先确认现场后再执行。";
-    }
-    log("已生成工位 A/B 抓放离线预览：" + result.waypoints.length + " 个关键点。");
-    render();
-  }
-  async function runWorkcell() {
-    if (!mayMove()) { log("执行工位抓放需要先使能动作并确保软限位就绪。", true); return; }
-    if (!$("workcellConfirm").checked) { log("请先确认工位坐标、障碍物与现场活动空间。", true); return; }
-    if (!state.workcellWaypoints) { log("请先生成并预览抓放轨迹。", true); return; }
-    const api = viewer();
-    if (api && typeof api.stopPreview === "function") {
-      try { api.stopPreview(); } catch (_) { /* 预览停止失败不影响安全轨迹队列 */ }
-    }
-    state.previewActive = false;
-    const seconds = state.workcellWaypoints.slice(1).map(() => 0.8);
-    await action("/api/trajectory", {waypoints: state.workcellWaypoints, segment_seconds: seconds},
-      "已提交工位 pick → transfer → place 安全轨迹");
+    // so101_viewer.js 是 ES module，可能晚于 defer 脚本就绪：短轮询保证回调与布局必定注册成功。
+    if (attempt >= 120) return;
+    viewerBindTimer = setTimeout(() => { viewerBindTimer = null; bindViewer(attempt + 1); }, 50);
   }
 
   // ---------------------------------------------------------------- 工单编排
@@ -724,6 +887,9 @@
     JOINTS.forEach(([name, label], index) => {
       const card = document.createElement("article");
       card.className = "joint-card";
+      card.id = "joint-card-" + index;
+      card.addEventListener("mouseenter", () => callViewer("setHighlightedJoint", index));
+      card.addEventListener("mouseleave", () => callViewer("setHighlightedJoint", null));
       // Only fixed labels are interpolated here. All device and user data use textContent below.
       card.innerHTML = '<div class="joint-title"><h3>' + label + '</h3><span id="joint-meta-' + index + '" class="joint-meta">ID — · 型号 —</span></div>' +
         '<div class="joint-readout"><span id="joint-deg-' + index + '" class="degrees">—</span><span id="joint-raw-' + index + '" class="raw">raw —</span></div>' +
@@ -758,7 +924,6 @@
     const teleop = teleopState();
     const gate = followGate();
     const product = state.server.product && typeof state.server.product === "object" ? state.server.product : {};
-    const camera = state.server.camera && typeof state.server.camera === "object" ? state.server.camera : {};
     const leaderMotors = Array.isArray(leader.motors) ? leader.motors : [];
     $("connectionBadge").textContent = state.online ? (connected ? "已连接 " + (s.port || "") : "未连接") : "服务未连接";
     $("connectionBadge").className = "badge" + (connected ? " good" : "");
@@ -824,23 +989,29 @@
     $("previewRecordingBtn").disabled = !$("recordingSelect").value || !!play.active || !!play.paused || state.previewActive;
     $("stopPreviewBtn").disabled = !state.previewActive;
 
-    // 腕部相机
-    const shotVisible = !$("cameraShot").hidden;
-    $("cameraModeBadge").textContent = camera.opencv ? "OpenCV 可选" : "浏览器采集";
-    $("cameraStartBtn").disabled = state.busy || state.cameraActive;
-    $("cameraStopBtn").disabled = !state.cameraActive;
-    $("cameraShotBtn").disabled = !state.cameraActive;
-    $("cameraVideo").hidden = !state.cameraActive || shotVisible;
-    $("cameraPlaceholder").hidden = state.cameraActive || shotVisible;
-    $("cameraRefreshBtn").disabled = state.busy;
-    if (state.cameraActive) $("cameraStatus").textContent = "预览中：本机浏览器原生采集，画面不会离开本机。";
-    else if (state.cameraError) $("cameraStatus").textContent = "摄像头未开启：" + state.cameraError;
-    applyCameraMirror();
+    // UVC 双摄画面预览：这里只同步按钮与画面可见性，绝不主动调用浏览器摄像头接口
+    UVC_LANES.forEach((lane) => {
+      const slot = uvcSlot(lane);
+      const start = $(lane.start);
+      const stop = $(lane.stop);
+      if (start) start.disabled = !!slot.active;
+      if (stop) stop.disabled = !slot.active;
+      const video = $(lane.video);
+      if (video) video.hidden = !slot.active;
+      const placeholder = $(lane.placeholder);
+      if (placeholder) placeholder.hidden = !!slot.active;
+    });
+    applyUvcMirror();
 
-    // 工位 A/B 与工单
-    $("workcellPreviewBtn").disabled = state.busy || state.previewActive;
-    $("workcellConfirm").disabled = !active;
-    $("workcellRunBtn").disabled = !active || !state.workcellWaypoints || !$("workcellConfirm").checked || state.busy;
+    // 工位布局、双摄道具与多动作工单
+    PROP_BUTTONS.forEach(([id, propId]) => {
+      const button = $(id);
+      if (button) button.className = "secondary small-button" + (state.selectedProp === propId ? " active-view" : "");
+    });
+    const trailToggle = $("trailToggle");
+    if (trailToggle) trailToggle.checked = state.trailVisible;
+    const propsLockToggle = $("propsLockToggle");
+    if (propsLockToggle) propsLockToggle.checked = state.sceneLocked;
     rebuildProductSelect();
     renderProductList();
     $("productRunBtn").disabled = !active || !state.productActions.length || state.busy || !!product.active;
@@ -907,6 +1078,8 @@
     VIEW_BUTTONS.forEach(([id, view]) => {
       $(id).className = "secondary small-button" + (state.viewName === view ? " active-view" : "");
     });
+    const cameraMode = $("cameraModeLabel");
+    if (cameraMode) cameraMode.textContent = CAMERA_MODE_LABELS[state.viewName] || "自由视角";
     LAYOUT_BUTTONS.forEach(([id, mode]) => {
       $(id).className = "secondary small-button" + (state.layoutMode === mode ? " active-view" : "");
     });
@@ -951,25 +1124,62 @@
     } finally { state.polling = false; render(); }
   }
 
+  function portRows() {
+    const rows = Array.isArray(state.ports) ? state.ports : [];
+    return rows.map((p) => {
+      if (!p || typeof p !== "object") return null;
+      const device = p.device || p.port || p.name;
+      if (!device) return null;
+      return {
+        device: String(device),
+        description: String(p.description || ""),
+        usbDescription: String(p.usb_description || p.usbDescription || ""),
+        preferred: !!p.preferred,
+        legacy: !!p.legacy,
+      };
+    }).filter(Boolean);
+  }
+  function portLabel(row) {
+    const source = row.preferred ? (row.usbDescription || row.description) : row.description;
+    const cleaned = source.replace(/\s+/g, " ").trim();
+    if (!cleaned) return row.device;
+    const concise = cleaned.length > 40 ? cleaned.slice(0, 39) + "…" : cleaned;
+    return row.device + " · " + concise;
+  }
+  // 传统串口（如 Linux /dev/ttyS*）默认折叠，不进入下拉列表；勾选后才追加到末尾。
+  function renderPortSelects() {
+    const rows = portRows();
+    const active = rows.filter((row) => !row.legacy);
+    const legacy = rows.filter((row) => row.legacy);
+    const visible = state.showLegacyPorts ? active.concat(legacy) : active;
+    [["portSelect", "auto", "自动匹配已配置设备"], ["leaderPortSelect", "", "选择主臂串口"]].forEach(([id, firstValue, firstLabel]) => {
+      const select = $(id);
+      if (!select) return;
+      const old = select.value;
+      select.replaceChildren(new Option(firstLabel, firstValue));
+      visible.forEach((row) => select.append(new Option(portLabel(row), row.device)));
+      if ([...select.options].some((option) => option.value === old)) select.value = old;
+    });
+    const wrap = $("legacyPortsWrap");
+    if (wrap) wrap.hidden = legacy.length === 0;
+    const toggle = $("showLegacyPortsToggle");
+    if (toggle) toggle.checked = !!state.showLegacyPorts;
+    const detail = $("portDetail");
+    if (detail) {
+      detail.textContent = legacy.length
+        ? (state.showLegacyPorts
+          ? "已枚举 " + active.length + " 个活动串口（已展开显示 " + legacy.length + " 个传统串口）"
+          : "已枚举 " + active.length + " 个活动串口（已折叠 " + legacy.length + " 个传统串口）")
+        : active.length
+          ? "已枚举 " + active.length + " 个串口。请选择目标机械臂；枚举本身不发送查询。"
+          : "未发现 COM 口。请检查设备管理器的 CH340 / FTDI 驱动、USB 线及接口。";
+    }
+  }
   async function ports() {
     try {
       const result = await request("/api/ports");
       state.ports = result.ports || [];
-      const old = $("portSelect").value;
-      $("portSelect").replaceChildren(new Option("自动匹配已配置设备", "auto"));
-      state.ports.forEach((p) => {
-        const port = p.device || p.port || p.name;
-        $("portSelect").append(new Option(port + (p.description ? " · " + p.description : ""), port));
-      });
-      if ([...$("portSelect").options].some((o) => o.value === old)) $("portSelect").value = old;
-      $("portDetail").textContent = state.ports.length ? "已枚举 " + state.ports.length + " 个串口。请选择目标机械臂；枚举本身不发送查询。" : "未发现 COM 口。请检查设备管理器的 CH340 / FTDI 驱动、USB 线及接口。";
-      const leaderOld = $("leaderPortSelect").value;
-      $("leaderPortSelect").replaceChildren(new Option("选择主臂串口", ""));
-      state.ports.forEach((p) => {
-        const port = p.device || p.port || p.name;
-        $("leaderPortSelect").append(new Option(port + (p.description ? " · " + p.description : ""), port));
-      });
-      if ([...$("leaderPortSelect").options].some((o) => o.value === leaderOld)) $("leaderPortSelect").value = leaderOld;
+      renderPortSelects();
     } catch (error) { log(error.message, true); }
   }
 
@@ -1063,7 +1273,10 @@
     finally { state.heartbeatPending = false; }
   }
 
+  loadScene();
   buildJoints();
+  syncSceneInputs();
+  bindViewer(0);
   $("portsBtn").addEventListener("click", ports);
   $("connectBtn").addEventListener("click", () => action("/api/connect", {port:$("portSelect").value}, "已请求只读连接"));
   $("disconnectBtn").addEventListener("click", () => { state.motionBlocked = true; stopFollow("从臂断开"); void action("/api/disconnect", {}, "已请求断开连接"); });
@@ -1162,28 +1375,24 @@
   });
   $("followRecordToggle").addEventListener("change", () => void toggleFollowRecording($("followRecordToggle").checked));
 
-  $("cameraRefreshBtn").addEventListener("click", () => void refreshCameraSources());
-  $("cameraStartBtn").addEventListener("click", () => void startCamera());
-  $("cameraStopBtn").addEventListener("click", () => stopCamera());
-  $("cameraShotBtn").addEventListener("click", captureCameraShot);
-  $("cameraMirrorToggle").addEventListener("change", () => { applyCameraMirror(); render(); });
-  $("wristCamToggle").addEventListener("change", () => {
-    state.wristCameraVisible = $("wristCamToggle").checked;
-    callViewer("setWristCameraVisible", state.wristCameraVisible);
-    render();
+  UVC_LANES.forEach((lane) => {
+    $(lane.start).addEventListener("click", () => void uvcStart(lane));
+    $(lane.stop).addEventListener("click", () => uvcStop(lane));
   });
-  $("wristFrustumToggle").addEventListener("change", () => {
-    state.wristFrustumVisible = $("wristFrustumToggle").checked;
-    callViewer("setWristFrustumVisible", state.wristFrustumVisible);
-    render();
-  });
+  $("uvcRefreshBtn").addEventListener("click", () => void uvcRefreshDevices());
+  $("uvcMirrorToggle").addEventListener("change", () => { applyUvcMirror(); render(); });
 
-  ["stationAX", "stationAZ", "stationBX", "stationBZ", "blockOffsetX", "blockOffsetZ", "obstacleHeight"].forEach((id) => {
-    $(id).addEventListener("change", updateWorkcell);
+  SCENE_FIELDS.forEach(([id]) => $(id).addEventListener("change", () => onSceneField(id)));
+  SCENE_TOGGLES.forEach(([id]) => $(id).addEventListener("change", () => onSceneToggle(id)));
+  $("propsLockToggle").addEventListener("change", onPropsLockChange);
+  $("trailToggle").addEventListener("change", onTrailChange);
+  $("resetLayoutBtn").addEventListener("click", resetSceneLayout);
+  $("clearTrailBtn").addEventListener("click", clearTcpTrail);
+  PROP_BUTTONS.forEach(([id, propId]) => $(id).addEventListener("click", () => selectProp(propId)));
+  $("showLegacyPortsToggle").addEventListener("change", () => {
+    state.showLegacyPorts = !!$("showLegacyPortsToggle").checked;
+    renderPortSelects();
   });
-  $("workcellConfirm").addEventListener("change", render);
-  $("workcellPreviewBtn").addEventListener("click", generateWorkcellPreview);
-  $("workcellRunBtn").addEventListener("click", () => void runWorkcell());
 
   $("productActionType").addEventListener("change", () => { state.productSelectSignature = ""; rebuildProductSelect(); render(); });
   $("productAddBtn").addEventListener("click", addProductAction);
@@ -1255,11 +1464,11 @@
     render();
   });
   // ---------------------------------------------------------------- 顶部标签页
-  // 桌面单屏下四个面板共用一个区域，只切换可见性，不改变任何控制语义或网络行为。
+  // 桌面单屏下五个面板共用一个区域，只切换可见性，不改变任何控制语义或网络行为。
   const TAB_PANELS = {serial:"panelSerial", control:"panelControl", record:"panelRecord",
-    camera:"panelCamera", workcell:"panelWorkcell", log:"panelLog"};
+    scene:"panelScene", log:"panelLog"};
   const TAB_BUTTONS = {serial:"tabSerialBtn", control:"tabControlBtn", record:"tabRecordBtn",
-    camera:"tabCameraBtn", workcell:"tabWorkcellBtn", log:"tabLogBtn"};
+    scene:"tabSceneBtn", log:"tabLogBtn"};
   function showTab(name) {
     const target = TAB_PANELS[name] ? name : "serial";
     Object.entries(TAB_PANELS).forEach(([key, id]) => {

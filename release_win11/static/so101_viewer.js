@@ -8,6 +8,10 @@
 //
 // 姿态来源如实说明：后端 raw 是单圈编码器计数（4096 计数/圈），不是 URDF 机械零位。
 // 这里的 raw -> 关节弧度映射是“编码器中位 2048 对应关节偏移”的估计，仅用于 3D 预览。
+//
+// 工位只做真实硬件空间的 1:1 几何孪生：800mm x 600mm 实验台面（顶面 y=0，Three.js Y-up 米制）、
+// 后缘 4 寸夹具安装位、可摆放的顶视相机支架与 A/B 标定垫、腕部随动相机。
+// 台面上不存在任何虚拟工件，前端也不做抓放或绕障规划。
 
 import * as THREE from "./vendor/three.module.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
@@ -16,6 +20,7 @@ const JOINT_ORDER = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"
 const COUNTS_PER_REV = 4096;
 const RAW_CENTER = 2048;
 const TWO_PI = Math.PI * 2;
+const DEG = Math.PI / 180;
 
 // 按 so101.xml 运动学核验的关节方向符号与零位偏移（raw=2048 对应 SO-101 标准 L 姿）。
 const JOINT_SIGN = {shoulder_pan: -1, shoulder_lift: 1, elbow_flex: 1, wrist_flex: 1, wrist_roll: 1, gripper: 1};
@@ -32,6 +37,9 @@ const JOINT_RANGE_RAD = {
   wrist_roll: [-2.7438472969992493, 2.841206309382605],
   gripper: [-0.17453297762778586, 1.7453291995659765],
 };
+// 连杆 -> 六轴序号（与底部六轴卡片一致）：底座/肩 0，大臂 1，小臂 2，腕俯仰 3，腕滚转 4，夹爪 5。
+const LINK_JOINT_INDEX = {base: 0, shoulder: 0, upper_arm: 1, lower_arm: 2, wrist: 3, gripper: 4, moving_jaw_so101_v1: 5};
+const JOINT_HIGHLIGHT_INTENSITY = 0.24;
 
 // 逐连杆 pos / quat（MuJoCo 顺序 w,x,y,z）与视觉 geom，全部取自 so101.xml。
 const LINKS = [
@@ -104,21 +112,78 @@ const MESH_NAMES = [
   "wrist_roll_follower_so101_v1", "moving_jaw_so101_v1",
 ];
 const MESH_BASE_URL = "/static/meshes/";
-const DUAL_HALF_GAP_M = 0.24;
+// 并排待机时两台底座中心距 400mm：7.4V 主臂在 +Z（屏幕左侧），12V 从臂在 -Z（屏幕右侧）。
+const DUAL_HALF_GAP_M = 0.20;
 
-// 真实米制相机预设（单臂居中 / 双臂并排；整臂高约 0.40 m）。
+// 800mm x 600mm 标准实验台面：宽沿 Z、深沿 X，台面顶面严格落在 y=0。
+const BENCH = {
+  widthMm: 800, depthMm: 600, thicknessM: 0.024, gridStepMm: 50,
+  minX: -0.10, minZ: -0.40, trimM: 0.0016, gridY: 0.0005,
+};
+// 12V 从臂扇形可达工作域包络（随并排/叠合切换跟随底座）。
+const REACH = {innerM: 0.11, outerM: 0.38, halfAngleDeg: 105, marginM: 0.005, y: 0.0009, opacity: 0.045};
+
+// 相机预设：position/target 给出观察方向与锚点；实际应用时按视口宽高比对整张台面自适应取景，
+// 保证 800x600 台面、双臂与顶视支架（最高 800mm 立柱）完整落在画面内。
 const SINGLE_VIEW_PRESETS = {
-  iso: {position: [0.52, 0.36, 0.52], target: [0.10, 0.14, 0.0]},
-  front: {position: [0.68, 0.20, 0.0], target: [0.10, 0.14, 0.0]},
-  side: {position: [0.10, 0.20, 0.62], target: [0.10, 0.14, 0.0]},
-  top: {position: [0.10, 0.72, 0.01], target: [0.10, 0.14, 0.0]},
+  iso: {position: [1.00, 0.66, 0.46], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  front: {position: [1.17, 0.42, 0.0], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  side: {position: [0.20, 0.46, 1.16], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  top: {position: [0.212, 1.16, 0.0], target: [0.20, 0.16, 0.0], minDistance: 0.40},
 };
 const DUAL_VIEW_PRESETS = {
-  iso: {position: [0.94, 0.51, 0.34], target: [0.14, 0.13, -0.02]},
-  front: {position: [0.96, 0.28, 0.0], target: [0.10, 0.14, 0.0]},
-  side: {position: [0.12, 0.26, 0.98], target: [0.12, 0.14, 0.0]},
-  top: {position: [0.12, 1.02, 0.01], target: [0.12, 0.12, 0.0]},
+  iso: {position: [0.98, 0.68, 0.56], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  front: {position: [1.17, 0.42, 0.0], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  side: {position: [0.20, 0.46, 1.16], target: [0.20, 0.16, 0.0], minDistance: 0.55},
+  top: {position: [0.212, 1.16, 0.0], target: [0.20, 0.16, 0.0], minDistance: 0.40},
 };
+const CAMERA_FOV_DEG = 38;
+const VIEW_FIT_MARGIN = 0.94;
+const POV_CAMERA_FOV = {overhead_pov: 42, wrist_pov: 58};
+
+// 顶视 200W UVC 工业相机（垂直视场角 42 度，4:3）与腕部 100W 相机（垂直视场角 58 度）。
+const OVERHEAD_CAMERA = {vFovDeg: 42, aspect: 4 / 3, farM: 1.2, footprintY: 0.0018};
+const WRIST_CAMERA = {vFovDeg: 58, aspect: 4 / 3, frustumFarM: 0.14};
+// 腕部相机光心在 wrist_roll 局部系中的默认安装位（米）。该局部系里指尖指向 -Z，
+// 标准 L 姿下局部 +X 竖直向上、局部 -Y 指向从臂外侧；定爪在 -X 侧，动爪在 +X 半平面内摆动，
+// 两指厚度沿 Y 约 +/-8mm、夹爪基座 y 范围 [-28, 24]mm、腕滚舵机占 z ∈ [-36, -11]mm，
+// 因此把紧凑机身贴在基座前外侧（y <= -15mm、z ∈ [-56, -38]mm），避开舵机与两指扫掠，
+// 同时让腕部第一视角下方前景清晰带出定爪与动爪。
+const WRIST_LENS_Y_M = -0.0275;
+const WRIST_LENS_Z_M = -0.056;
+
+// 台面可摆放道具与腕部相机安装偏置的参数范围（单位为毫米 / 度）。
+const PROP_SPECS = {
+  overhead: {
+    xMm: {min: -355, max: 355, fallback: 340},
+    yMm: {min: 45, max: 555, fallback: 70},
+    heightMm: {min: 300, max: 800, fallback: 550},
+    yawDeg: {min: -180, max: 180, fallback: -24},
+    pitchDeg: {min: -90, max: 0, fallback: -70},
+    showFrustum: {fallback: true},
+  },
+  matA: {
+    xMm: {min: -335, max: 335, fallback: 105},
+    yMm: {min: 55, max: 545, fallback: 350},
+    yawDeg: {min: -180, max: 180, fallback: 0},
+  },
+  matB: {
+    xMm: {min: -335, max: 335, fallback: 295},
+    yMm: {min: 55, max: 545, fallback: 350},
+    yawDeg: {min: -180, max: 180, fallback: 0},
+  },
+  wrist: {
+    visible: {fallback: true},
+    showFrustum: {fallback: true},
+    offsetAxialMm: {min: -40, max: 40, fallback: 0},
+    offsetRadialMm: {min: -40, max: 40, fallback: 0},
+    pitchDeg: {min: -45, max: 45, fallback: 0},
+  },
+};
+
+// TCP 尾迹：相邻采样点位移超过 1.5mm 才追加，环形缓冲最多 600 点。
+const TRAIL_MAX_POINTS = 600;
+const TRAIL_MIN_STEP_M = 0.0015;
 
 const COLORS = {
   background: "#e8edf2",
@@ -127,13 +192,19 @@ const COLORS = {
   servo: "#252a32",
   ghost: "#1d4ed8",
   leader: "#0f766e",
-  gridMajor: "#9aa7b2",
-  gridMinor: "#c6d0d8",
-  table: "#f4f6f8",
+  accent: "#145c85",
+  matB: "#1b6e49",
+  gridMajor: "#96a6b4",
+  gridMinor: "#cdd7df",
+  table: "#f2f5f8",
+  tableEdge: "#b8c5d0",
+  tableFrame: "#3f474f",
+  ringHover: "#5f8dab",
   labelBg: "#f8fafc",
   labelInk: "#172b38",
   trajectory: "#1d4ed8",
 };
+const UI_FONT = 'system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
 
 const doc = typeof document !== "undefined" ? document : null;
 const root = typeof window !== "undefined" ? window : globalThis;
@@ -268,6 +339,13 @@ function clampNumber(value, low, high) {
   return Math.min(high, Math.max(low, value));
 }
 
+function finiteNumber(value) {
+  if (value === undefined || value === null || typeof value === "boolean") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function sanitizeRaw6(raw) {
   if (!raw) return null;
   let values = null;
@@ -300,7 +378,7 @@ function rawToJointRad(index, raw) {
 
 // ---------------------------------------------------------------- 机械臂装配
 
-function createArmRig() {
+function createArmRig(rigId) {
   const armRoot = new THREE.Group();
   armRoot.name = "so101-arm-root";
   // MuJoCo Z-up -> Three.js Y-up。
@@ -328,7 +406,7 @@ function createArmRig() {
       container = jointPivot;
     }
     link.geoms.forEach((geom) => {
-      slots.push({geom, container, isBase: link.name === "base"});
+      slots.push({geom, container, linkName: link.name, isBase: link.name === "base"});
     });
     link.sites.forEach((site) => {
       const node = new THREE.Group();
@@ -342,7 +420,7 @@ function createArmRig() {
   });
 
   const rig = {
-    armRoot, pivots, frames, slots, baseMeshes, tcpNode, meshes: [], mode: "solid",
+    armRoot, pivots, frames, slots, baseMeshes, tcpNode, meshes: [], mode: "hidden", id: rigId, highlight: new Set(),
     setPose(rad6) {
       JOINT_ORDER.forEach((name, index) => {
         const pivot = pivots[name];
@@ -352,7 +430,7 @@ function createArmRig() {
     setMode(mode) {
       rig.mode = mode;
       armRoot.visible = mode !== "hidden";
-      rig.meshes.forEach((mesh) => applyMeshMaterial(mesh, mode));
+      rig.meshes.forEach((mesh) => applyMeshMaterial(mesh, mode, rig.highlight.has(mesh.userData.jointIndex)));
     },
     tcpWorld(target) {
       armRoot.updateMatrixWorld(true);
@@ -360,288 +438,6 @@ function createArmRig() {
     },
   };
   return rig;
-}
-
-// ---------------------------------------------------------------- 腕部相机与工位
-
-function buildWristCamera(rig) {
-  const parent = rig.frames.gripper || rig.frames.wrist;
-  if (!parent) return null;
-  const group = new THREE.Group();
-  group.name = "so101-wrist-camera";
-  const bodyMat = new THREE.MeshStandardMaterial({color: "#34404d", roughness: 0.48, metalness: 0.36});
-  const lensMat = new THREE.MeshStandardMaterial({color: "#151a20", roughness: 0.28, metalness: 0.55});
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.024, 0.022), bodyMat);
-  body.position.set(0, -0.018, -0.036);
-  group.add(body);
-  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.012, 16), lensMat);
-  lens.rotation.x = Math.PI / 2;
-  lens.position.set(0, -0.018, -0.050);
-  group.add(lens);
-  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.018, 0.010), bodyMat);
-  mount.position.set(0, -0.004, -0.030);
-  group.add(mount);
-
-  const frustumGeometry = new THREE.BufferGeometry();
-  const near = 0.012;
-  const far = 0.085;
-  const spread = 0.032;
-  const corners = [
-    [-spread, -spread, far], [spread, -spread, far],
-    [spread, spread, far], [-spread, spread, far],
-  ];
-  const vertices = [];
-  corners.forEach((corner) => {
-    vertices.push(0, 0, near, corner[0], corner[1], corner[2]);
-  });
-  for (let index = 0; index < 4; index += 1) {
-    const a = corners[index];
-    const b = corners[(index + 1) % 4];
-    vertices.push(a[0], a[1], a[2], b[0], b[1], b[2]);
-  }
-  frustumGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(vertices), 3));
-  const frustum = new THREE.LineSegments(
-    frustumGeometry,
-    new THREE.LineBasicMaterial({color: COLORS.ghost, transparent: true, opacity: 0.75}),
-  );
-  frustum.position.set(0, -0.018, -0.050);
-  frustum.name = "so101-wrist-camera-frustum";
-  group.add(frustum);
-  group.visible = true;
-  frustum.visible = true;
-  parent.add(group);
-  return {group, frustum};
-}
-
-function makeWorkcellLabel(text, color) {
-  if (!doc || !doc.createElement) return null;
-  const canvas = doc.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 64;
-  const ctx = canvas.getContext && canvas.getContext("2d");
-  if (!ctx) return null;
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillRect(0, 0, 128, 64);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 122, 58);
-  ctx.fillStyle = "#172b38";
-  ctx.font = '700 34px system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, 64, 34);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: texture, transparent: true, depthWrite: false}));
-  sprite.scale.set(0.055, 0.0275, 1);
-  return sprite;
-}
-
-function buildWorkcell() {
-  const group = new THREE.Group();
-  group.name = "so101-workcell";
-  const trayMat = new THREE.MeshStandardMaterial({color: "#dfe6ec", roughness: 0.86, metalness: 0.0});
-  const rimMat = new THREE.MeshStandardMaterial({color: "#8fa0ad", roughness: 0.7, metalness: 0.1});
-  const blockMat = new THREE.MeshStandardMaterial({color: "#b8792b", roughness: 0.72, metalness: 0.05});
-  const obstacleMat = new THREE.MeshStandardMaterial({color: "#9aa8b3", roughness: 0.8, metalness: 0.05});
-  const makeTray = (labelText, color) => {
-    const tray = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.11), trayMat);
-    base.position.y = 0.003;
-    base.receiveShadow = true;
-    tray.add(base);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.010, 0.116), rimMat);
-    rim.position.y = 0.006;
-    tray.add(rim);
-    const cut = new THREE.Mesh(new THREE.BoxGeometry(0.100, 0.012, 0.100), trayMat);
-    cut.position.y = 0.009;
-    tray.add(cut);
-    const label = makeWorkcellLabel(labelText, color);
-    if (label) {
-      label.position.set(0, 0.052, -0.042);
-      tray.add(label);
-    }
-    return tray;
-  };
-  const trayA = makeTray("A", "#145c85");
-  const trayB = makeTray("B", "#1b6e49");
-  const block = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), blockMat);
-  block.castShadow = true;
-  const obstacle = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.060, 0.085), obstacleMat);
-  obstacle.castShadow = true;
-  obstacle.receiveShadow = true;
-  group.add(trayA, trayB, block, obstacle);
-  scene.add(group);
-  return {group, trayA, trayB, block, obstacle};
-}
-
-function positionWorkcell() {
-  if (!workcell || !rigs) return;
-  const cfg = state.workcell;
-  const base = rigs.follower.armRoot.position;
-  const tableY = state.baseLiftM;
-  workcell.trayA.position.set(base.x + cfg.ax, tableY, base.z + cfg.az);
-  workcell.trayB.position.set(base.x + cfg.bx, tableY, base.z + cfg.bz);
-  workcell.block.position.set(
-    base.x + cfg.ax + cfg.blockX,
-    tableY + 0.006 + 0.011,
-    base.z + cfg.az + cfg.blockZ,
-  );
-  workcell.obstacle.position.set(
-    base.x + (cfg.ax + cfg.bx) / 2,
-    tableY + Math.max(0.01, cfg.obstacleHeight) / 2,
-    base.z + (cfg.az + cfg.bz) / 2,
-  );
-  workcell.obstacle.scale.y = Math.max(0.01, cfg.obstacleHeight) / 0.060;
-}
-
-function workcellNumber(value, fallback) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : fallback;
-}
-
-function applyWorkcellConfig(cfg) {
-  if (!cfg || typeof cfg !== "object") return;
-  state.workcell = {
-    ax: clampNumber(workcellNumber(cfg.ax, 0.22), 0.10, 0.34),
-    az: clampNumber(workcellNumber(cfg.az, -0.11), -0.18, 0.18),
-    bx: clampNumber(workcellNumber(cfg.bx, 0.22), 0.10, 0.34),
-    bz: clampNumber(workcellNumber(cfg.bz, 0.11), -0.18, 0.18),
-    blockX: clampNumber(workcellNumber(cfg.blockX, 0), -0.03, 0.03),
-    blockZ: clampNumber(workcellNumber(cfg.blockZ, 0), -0.03, 0.03),
-    obstacleHeight: clampNumber(workcellNumber(cfg.obstacleHeight, 0.06), 0.01, 0.18),
-  };
-  positionWorkcell();
-}
-
-function invert3(m) {
-  const a = m[0][0], b = m[0][1], c = m[0][2];
-  const d = m[1][0], e = m[1][1], f = m[1][2];
-  const g = m[2][0], h = m[2][1], i = m[2][2];
-  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  if (!Number.isFinite(det) || Math.abs(det) < 1e-14) return null;
-  const inv = 1 / det;
-  return [
-    [(e * i - f * h) * inv, (c * h - b * i) * inv, (b * f - c * e) * inv],
-    [(f * g - d * i) * inv, (a * i - c * g) * inv, (c * d - a * f) * inv],
-    [(d * h - e * g) * inv, (b * g - a * h) * inv, (a * e - b * d) * inv],
-  ];
-}
-
-function solveWorkcellIK(worldPoint, seedRaw, limitsJoints) {
-  if (!rigs || !rigs.fk) return {raw: seedRaw.slice(), error: Infinity};
-  const rig = rigs.fk;
-  rig.armRoot.position.copy(rigs.follower.armRoot.position);
-  rig.armRoot.visible = false;
-  const root = rig.armRoot.position;
-  // Three.js world (x, y, z) -> MuJoCo local (x, y, z) with armRoot rotated -90deg about X.
-  const target = new THREE.Vector3(
-    worldPoint.x - root.x,
-    -(worldPoint.z - root.z),
-    worldPoint.y - root.y,
-  );
-  let raw = seedRaw.map((value) => clampNumber(Number(value), 0, 4095));
-  const clampAll = () => raw.map((value, index) => {
-    const limit = softLimitFor(limitsJoints, index);
-    return limit ? clampNumber(value, limit.low, limit.high) : clampNumber(value, 0, 4095);
-  });
-  raw = clampAll();
-  const point = new THREE.Vector3();
-  const probe = new THREE.Vector3();
-  const gain = 0.55;
-  const damping = 1e-4;
-  for (let iteration = 0; iteration < 90; iteration += 1) {
-    rig.setPose(raw.map((value, index) => rawToJointRad(index, value)));
-    rig.tcpWorld(point);
-    const error = new THREE.Vector3().subVectors(target, point);
-    if (error.length() < 0.0008) break;
-    const jacobian = [[], [], []];
-    for (let joint = 0; joint < 4; joint += 1) {
-      const original = raw[joint];
-      const nudged = raw.slice();
-      nudged[joint] = clampNumber(original + 8, 0, 4095);
-      rig.setPose(nudged.map((value, index) => rawToJointRad(index, value)));
-      rig.tcpWorld(probe);
-      const delta = nudged[joint] - original;
-      jacobian[0].push((probe.x - point.x) / delta);
-      jacobian[1].push((probe.y - point.y) / delta);
-      jacobian[2].push((probe.z - point.z) / delta);
-    }
-    const jjt = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    for (let row = 0; row < 3; row += 1) {
-      for (let col = 0; col < 3; col += 1) {
-        let sum = row === col ? damping * damping : 0;
-        for (let k = 0; k < 4; k += 1) sum += jacobian[row][k] * jacobian[col][k];
-        jjt[row][col] = sum;
-      }
-    }
-    const inverse = invert3(jjt);
-    if (!inverse) break;
-    const e = [error.x, error.y, error.z];
-    const w = [0, 0, 0];
-    for (let row = 0; row < 3; row += 1) {
-      w[row] = inverse[row][0] * e[0] + inverse[row][1] * e[1] + inverse[row][2] * e[2];
-    }
-    for (let joint = 0; joint < 4; joint += 1) {
-      const dq = jacobian[0][joint] * w[0] + jacobian[1][joint] * w[1] + jacobian[2][joint] * w[2];
-      raw[joint] += clampNumber(dq * gain, -90, 90);
-    }
-    raw = clampAll();
-  }
-  rig.setPose(raw.map((value, index) => rawToJointRad(index, value)));
-  rig.tcpWorld(point);
-  return {raw: raw.map((value) => Math.round(value)), error: point.distanceTo(target)};
-}
-
-function buildWorkcellWaypoints(cfg, limitsJoints) {
-  if (!rigs) return {waypoints: [], reached: [], maxErrorMm: null};
-  applyWorkcellConfig(cfg);
-  const base = rigs.follower.armRoot.position;
-  const tableY = state.baseLiftM;
-  const settings = state.workcell;
-  const stationA = {x: base.x + settings.ax, z: base.z + settings.az};
-  const stationB = {x: base.x + settings.bx, z: base.z + settings.bz};
-  const blockY = tableY + 0.006 + 0.011;
-  const above = Math.max(0.10, 0.07 + settings.obstacleHeight);
-  const transfer = {
-    x: (stationA.x + stationB.x) / 2,
-    y: tableY + above,
-    z: (stationA.z + stationB.z) / 2,
-  };
-  const gripOpen = 2500;
-  const gripClose = 1850;
-  const moveRaw = [
-    {x: stationA.x, y: tableY + 0.085, z: stationA.z, grip: gripOpen, phase: "pick"},
-    {x: stationA.x, y: blockY, z: stationA.z, grip: gripOpen, phase: "pick"},
-    {x: stationA.x, y: blockY, z: stationA.z, grip: gripClose, phase: "pick"},
-    {x: stationA.x, y: tableY + 0.120, z: stationA.z, grip: gripClose, phase: "transfer"},
-    {x: transfer.x, y: transfer.y, z: transfer.z, grip: gripClose, phase: "transfer"},
-    {x: stationB.x, y: tableY + 0.100, z: stationB.z, grip: gripClose, phase: "place"},
-    {x: stationB.x, y: blockY, z: stationB.z, grip: gripClose, phase: "place"},
-    {x: stationB.x, y: blockY, z: stationB.z, grip: gripOpen, phase: "place"},
-    {x: stationB.x, y: tableY + 0.085, z: stationB.z, grip: gripOpen, phase: "place"},
-  ];
-  const move = [];
-  moveRaw.forEach((point) => {
-    const last = move[move.length - 1];
-    if (last && last.grip === point.grip &&
-        Math.hypot(point.x - last.x, point.y - last.y, point.z - last.z) < 0.004) return;
-    move.push(point);
-  });
-  let seed = (state.liveRaw || STANDBY_RAW).slice();
-  const waypoints = [];
-  const reached = [];
-  let maxError = 0;
-  move.forEach((point) => {
-    const result = solveWorkcellIK(point, seed, limitsJoints);
-    const raw = result.raw.slice();
-    raw[5] = point.grip;
-    waypoints.push(raw);
-    reached.push(result.error < 0.035);
-    maxError = Math.max(maxError, result.error);
-    seed = raw;
-  });
-  return {waypoints, reached, maxErrorMm: Number.isFinite(maxError) ? Math.round(maxError * 1000) : null};
 }
 
 let materials = null;
@@ -658,22 +454,34 @@ function buildMaterials() {
     leader: new THREE.MeshStandardMaterial({
       color: COLORS.leader, roughness: 0.6, metalness: 0.05, transparent: true, opacity: 0.30, depthWrite: false,
     }),
+    // 关节高亮材质按 (模式, 舵机/打印件) 独立克隆，避免高亮单个关节时整臂一起变色。
+    jointLit: new Map(),
   };
   return materials;
 }
 
-function applyMeshMaterial(mesh, mode) {
+function meshMaterial(mode, isServo, highlight) {
   const set = buildMaterials();
-  const isSolid = mode === "solid" || mode === "leaderSolid";
-  if (mode === "solid") {
-    mesh.material = isServoMesh(mesh.userData.meshName) ? set.solidServo : set.solidPrint;
-  } else if (mode === "leaderSolid") {
-    mesh.material = isServoMesh(mesh.userData.meshName) ? set.solidServo : set.leaderSolidPrint;
-  } else if (mode === "leader") {
-    mesh.material = set.leader;
-  } else {
-    mesh.material = set.ghost;
+  let base = null;
+  if (mode === "solid") base = isServo ? set.solidServo : set.solidPrint;
+  else if (mode === "leaderSolid") base = isServo ? set.solidServo : set.leaderSolidPrint;
+  else if (mode === "leader") base = set.leader;
+  else base = set.ghost;
+  if (!highlight || (mode !== "solid" && mode !== "leaderSolid")) return base;
+  const key = mode + (isServo ? "|servo" : "|print");
+  let lit = set.jointLit.get(key);
+  if (!lit) {
+    lit = base.clone();
+    lit.emissive = new THREE.Color(COLORS.accent);
+    lit.emissiveIntensity = JOINT_HIGHLIGHT_INTENSITY;
+    set.jointLit.set(key, lit);
   }
+  return lit;
+}
+
+function applyMeshMaterial(mesh, mode, highlight) {
+  const isSolid = mode === "solid" || mode === "leaderSolid";
+  mesh.material = meshMaterial(mode, isServoMesh(mesh.userData.meshName), !!highlight);
   mesh.castShadow = isSolid;
   mesh.receiveShadow = isSolid;
   mesh.renderOrder = isSolid ? 0 : 2;
@@ -702,9 +510,19 @@ const state = {
   tcpMm: null,
   previewActive: false,
   viewName: "iso",
-  wristCameraVisible: true,
-  wristFrustumVisible: true,
-  workcell: {ax: 0.22, az: -0.11, bx: 0.22, bz: 0.11, blockX: 0, blockZ: 0, obstacleHeight: 0.06},
+  activeCameraMode: "orbit",
+  cameraAtPreset: true,
+  sceneLayout: defaultSceneLayout(),
+  propsLocked: false,
+  selectedProp: null,
+  hoveredProp: null,
+  hoveredJoint: null,
+  hoveredRig: null,
+  selectedJoint: null,
+  selectedRig: null,
+  highlightedJoint: null,
+  overheadFootprintCorners: [],
+  trailVisible: true,
 };
 
 let renderer = null;
@@ -712,20 +530,1211 @@ let scene = null;
 let camera = null;
 let controls = null;
 let rigs = null;
-let singlePadGroup = null;
-let dualStageGroup = null;
-let previewLine = null;
+let overheadPovCamera = null;
+let wristPovCamera = null;
+let bench = null;
+let props = null;
 let wristCamera = null;
-let workcell = null;
+let trail = null;
+let previewLine = null;
 let previewRaf = 0;
 let previewRestoreGhost = null;
 let rafId = 0;
+let drag = null;
+let pressInfo = null;
 
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const tcpVector = new THREE.Vector3();
+const hitPoint = new THREE.Vector3();
+const fitVector = new THREE.Vector3();
+const poseVector = new THREE.Vector3();
+const raycaster = new THREE.Raycaster();
+const pointerNdc = {x: 0, y: 0};
+const dragPlane = new THREE.Plane(WORLD_UP, 0);
+const callbacks = {
+  onLayoutChange: null,
+  onPropSelect: null,
+  onJointHover: null,
+  onJointSelect: null,
+};
+const callbackErrors = new Set();
+
+function emit(name, ...args) {
+  const handler = callbacks[name];
+  if (typeof handler !== "function") return;
+  try {
+    handler(...args);
+  } catch (error) {
+    // 前端回调异常不反灌进 3D 循环；每个回调只报告一次，避免逐帧刷屏。
+    if (!callbackErrors.has(name)) {
+      callbackErrors.add(name);
+      if (root.console && root.console.error) {
+        root.console.error("SO101Viewer 回调 " + name + " 异常: " + (error && error.message ? error.message : String(error)));
+      }
+    }
+  }
+}
 
 function formatMm(value) {
   return (value * 1000).toFixed(1);
 }
+
+// ---------------------------------------------------------------- 场景布局（道具与腕部相机参数）
+
+function defaultSceneLayout() {
+  const layout = {};
+  Object.keys(PROP_SPECS).forEach((key) => {
+    const spec = PROP_SPECS[key];
+    const entry = {};
+    Object.keys(spec).forEach((field) => { entry[field] = spec[field].fallback; });
+    layout[key] = entry;
+  });
+  return layout;
+}
+
+// 只接收传入的字段，未传入或非法的字段保留当前值；数值一律钳制到对应范围。
+// 同时兼容 app.js 的别名字段：overhead.frustum / wrist.frustum、顶层 locked 与 trailEnabled / trail。
+function mergeSceneLayout(current, input) {
+  const hasInput = input && typeof input === "object";
+  if (hasInput) {
+    if (typeof input.locked === "boolean") state.propsLocked = input.locked;
+    const incomingTrail = input.trailEnabled !== undefined ? input.trailEnabled : input.trail;
+    if (typeof incomingTrail === "boolean") state.trailVisible = incomingTrail;
+  }
+  const next = {};
+  Object.keys(PROP_SPECS).forEach((key) => {
+    const spec = PROP_SPECS[key];
+    const source = hasInput && input[key] && typeof input[key] === "object" ? input[key] : {};
+    const entry = {};
+    Object.keys(spec).forEach((field) => {
+      const rule = spec[field];
+      let value = source[field];
+      if (field === "showFrustum" && value === undefined && source.frustum !== undefined) {
+        value = source.frustum;
+      }
+      if (typeof rule.fallback === "boolean") {
+        entry[field] = value === undefined ? current[key][field] : !!value;
+      } else {
+        const number = finiteNumber(value);
+        entry[field] = number === null ? current[key][field] : clampNumber(number, rule.min, rule.max);
+      }
+    });
+    next[key] = entry;
+  });
+  return next;
+}
+
+function round1(value) {
+  return Math.round(Number(value) * 10) / 10;
+}
+
+function copySceneLayout() {
+  const layout = state.sceneLayout;
+  const overheadFrustum = !!layout.overhead.showFrustum;
+  const wristFrustum = !!layout.wrist.showFrustum;
+  return {
+    overhead: {
+      xMm: round1(layout.overhead.xMm),
+      yMm: round1(layout.overhead.yMm),
+      heightMm: round1(layout.overhead.heightMm),
+      yawDeg: round1(layout.overhead.yawDeg),
+      pitchDeg: round1(layout.overhead.pitchDeg),
+      showFrustum: overheadFrustum,
+      frustum: overheadFrustum,
+    },
+    matA: {
+      xMm: round1(layout.matA.xMm),
+      yMm: round1(layout.matA.yMm),
+      yawDeg: round1(layout.matA.yawDeg),
+    },
+    matB: {
+      xMm: round1(layout.matB.xMm),
+      yMm: round1(layout.matB.yMm),
+      yawDeg: round1(layout.matB.yawDeg),
+    },
+    wrist: {
+      visible: !!layout.wrist.visible,
+      showFrustum: wristFrustum,
+      frustum: wristFrustum,
+      offsetAxialMm: round1(layout.wrist.offsetAxialMm),
+      offsetRadialMm: round1(layout.wrist.offsetRadialMm),
+      pitchDeg: round1(layout.wrist.pitchDeg),
+    },
+    locked: !!state.propsLocked,
+    trailEnabled: !!state.trailVisible,
+    trail: !!state.trailVisible,
+  };
+}
+
+// ---------------------------------------------------------------- 台面坐标换算
+
+function benchToWorld(xMm, yMm) {
+  return {x: BENCH.minX + yMm / 1000, z: -xMm / 1000};
+}
+
+function worldToBench(worldX, worldZ) {
+  return {xMm: -worldZ * 1000, yMm: (worldX - BENCH.minX) * 1000};
+}
+
+// ---------------------------------------------------------------- Canvas 纹理工具
+
+function makeCanvasTexture(width, height, draw) {
+  if (!doc || !doc.createElement) return null;
+  const canvas = doc.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext && canvas.getContext("2d");
+  if (!ctx) return null;
+  draw(ctx, width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  if (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  return texture;
+}
+
+// ---------------------------------------------------------------- 800x600 标准实验台面与夹具位
+
+function createGroundLabelPlate(text, accentColor, xPos, zOffset) {
+  const texture = makeCanvasTexture(512, 112, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = COLORS.labelBg;
+    ctx.fillRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(4, 4, 18, h - 8);
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = COLORS.labelInk;
+    ctx.font = "700 40px " + UI_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, w / 2 + 8, h / 2 + 2);
+  });
+  if (!texture) return null;
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.22, 0.048),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  plate.rotation.order = "YXZ";
+  plate.rotation.x = -Math.PI / 2;
+  plate.rotation.y = Math.PI / 2;
+  plate.position.set(xPos, 0.0016, zOffset);
+  plate.renderOrder = 2;
+  return plate;
+}
+
+function createFrontRulerStrip() {
+  const texture = makeCanvasTexture(1600, 76, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(242, 245, 248, 0.88)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COLORS.gridMajor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, h - 2);
+    ctx.lineTo(w, h - 2);
+    ctx.stroke();
+
+    const pxPerMm = w / BENCH.widthMm;
+    for (let mm = 0; mm <= BENCH.widthMm; mm += 10) {
+      const x = mm * pxPerMm;
+      const major = mm % 100 === 0;
+      const mid = mm % 50 === 0;
+      const tickH = major ? 22 : mid ? 14 : 8;
+      ctx.strokeStyle = major ? "#5b6d7c" : "#8fa0ad";
+      ctx.lineWidth = major ? 2.4 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, h - 2);
+      ctx.lineTo(x, h - 2 - tickH);
+      ctx.stroke();
+      if (major && mm > 0 && mm < BENCH.widthMm) {
+        ctx.fillStyle = "#485966";
+        ctx.font = "600 18px " + UI_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(String(mm), x, h - 25);
+      }
+    }
+    ctx.fillStyle = "#485966";
+    ctx.font = "600 18px " + UI_FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("0", 6, h - 25);
+    ctx.textAlign = "right";
+    ctx.fillText("800 mm", w - 6, h - 25);
+
+    ctx.fillStyle = "#364958";
+    ctx.font = "700 20px " + UI_FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("800 × 600 mm 标准实验台面 · 50mm 刻度", 16, 6);
+  });
+  if (!texture) return null;
+  const strip = new THREE.Mesh(
+    new THREE.PlaneGeometry(BENCH.widthMm / 1000, 0.036),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  strip.rotation.order = "YXZ";
+  strip.rotation.x = -Math.PI / 2;
+  strip.rotation.y = Math.PI / 2;
+  strip.position.set(BENCH.minX + BENCH.depthMm / 1000 - 0.018, 0.0007, 0);
+  strip.renderOrder = 1;
+  return strip;
+}
+
+function createSideRulerStrip() {
+  const texture = makeCanvasTexture(1200, 60, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const pxPerMm = w / BENCH.depthMm;
+    for (let mm = 0; mm <= BENCH.depthMm; mm += 10) {
+      const x = mm * pxPerMm;
+      const major = mm % 100 === 0;
+      const mid = mm % 50 === 0;
+      const tickH = major ? 20 : mid ? 12 : 7;
+      ctx.strokeStyle = major ? "#5b6d7c" : "#8fa0ad";
+      ctx.lineWidth = major ? 2.2 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x, h - 2);
+      ctx.lineTo(x, h - 2 - tickH);
+      ctx.stroke();
+      if (major && mm > 0 && mm < BENCH.depthMm) {
+        ctx.fillStyle = "#485966";
+        ctx.font = "600 18px " + UI_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(String(mm), x, h - 24);
+      }
+    }
+    ctx.fillStyle = "#485966";
+    ctx.font = "600 17px " + UI_FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("0", 6, h - 24);
+    ctx.textAlign = "right";
+    ctx.fillText("600 mm", w - 6, h - 24);
+  });
+  if (!texture) return null;
+  const depthM = BENCH.depthMm / 1000;
+  const strip = new THREE.Mesh(
+    new THREE.PlaneGeometry(depthM, 0.030),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  strip.rotation.x = -Math.PI / 2;
+  strip.position.set(BENCH.minX + depthM / 2, 0.0007, -BENCH.minZ - 0.015);
+  strip.renderOrder = 1;
+  return strip;
+}
+
+// 边缘 4 寸木工夹安装位标识与工业 F 夹几何体（严格位于台面后缘 x <= -0.068m，与底座零干涉）。
+function createClampFixture(zPos, mats) {
+  const group = new THREE.Group();
+  group.name = "so101-clamp-fixture";
+  group.position.set(0, 0, zPos);
+
+  const rearX = BENCH.minX;
+  // 台面印刷夹具区方框（x ∈ [-0.098, -0.056], z ∈ [-0.034, +0.034]）。
+  const decalTex = makeCanvasTexture(256, 160, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(20, 92, 133, 0.06)";
+    ctx.fillRect(6, 6, w - 12, h - 12);
+    ctx.strokeStyle = COLORS.accent;
+    ctx.lineWidth = 5;
+    ctx.setLineDash([14, 8]);
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.accent;
+    ctx.font = '700 32px ' + UI_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText('4" 夹具位', w / 2, h - 14);
+  });
+  if (decalTex) {
+    const decal = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.072, 0.052),
+      new THREE.MeshBasicMaterial({map: decalTex, transparent: true, depthWrite: false}),
+    );
+    decal.rotation.order = "YXZ";
+    decal.rotation.x = -Math.PI / 2;
+    decal.rotation.y = Math.PI / 2;
+    decal.position.set(rearX + 0.028, 0.0011, 0);
+    decal.renderOrder = 1;
+    group.add(decal);
+  }
+
+  // 垂直钢轨（位于台面后缘外侧 x = -0.112）。
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.082, 0.016), mats.steel);
+  rail.position.set(rearX - 0.012, -0.016, 0);
+  rail.castShadow = true;
+  group.add(rail);
+
+  // 上压臂与防滑压垫（压垫落在 x ∈ [-0.092, -0.068]、y = 0.004，严格贴合 y=0 台面）。
+  const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.008, 0.016), mats.body);
+  upperArm.position.set(rearX + 0.009, 0.014, 0);
+  upperArm.castShadow = true;
+  group.add(upperArm);
+
+  const upperPad = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.008, 0.022), mats.pad);
+  upperPad.position.set(rearX + 0.020, 0.004, 0);
+  upperPad.castShadow = true;
+  group.add(upperPad);
+
+  // 下滑块、丝杆与拧紧旋钮（位于台面底面 y = -BENCH.thicknessM 下方）。
+  const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.010, 0.018), mats.body);
+  lowerJaw.position.set(rearX + 0.008, -BENCH.thicknessM - 0.014, 0);
+  group.add(lowerJaw);
+
+  const lowerPad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.020), mats.pad);
+  lowerPad.position.set(rearX + 0.020, -BENCH.thicknessM - 0.003, 0);
+  group.add(lowerPad);
+
+  const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.028, 12), mats.steel);
+  screw.position.set(rearX + 0.020, -BENCH.thicknessM - 0.022, 0);
+  group.add(screw);
+
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.008, 0.016, 16), mats.knob);
+  knob.position.set(rearX + 0.020, -BENCH.thicknessM - 0.042, 0);
+  group.add(knob);
+
+  return group;
+}
+
+// 扇形可达工作域包络（按从臂底座位置生成，并将每条径向射线严格裁剪在台面矩形内）。
+function buildReachEnvelope(followerZ) {
+  const group = new THREE.Group();
+  group.name = "so101-reach-envelope";
+  const minX = BENCH.minX + REACH.marginM;
+  const maxX = BENCH.minX + BENCH.depthMm / 1000 - REACH.marginM;
+  const minZ = BENCH.minZ + REACH.marginM;
+  const maxZ = BENCH.minZ + BENCH.widthMm / 1000 - REACH.marginM;
+  const steps = 84;
+  const halfRad = REACH.halfAngleDeg * DEG;
+  const innerPts = [];
+  const outerPts = [];
+
+  for (let i = 0; i <= steps; i += 1) {
+    const theta = -halfRad + (2 * halfRad * i) / steps;
+    const dx = Math.cos(theta);
+    const dz = Math.sin(theta);
+    let tX = Infinity;
+    if (dx > 1e-6) tX = (maxX - 0) / dx;
+    else if (dx < -1e-6) tX = (minX - 0) / dx;
+    let tZ = Infinity;
+    if (dz > 1e-6) tZ = (maxZ - followerZ) / dz;
+    else if (dz < -1e-6) tZ = (minZ - followerZ) / dz;
+    const rMax = Math.max(0, Math.min(tX, tZ));
+    const rOut = Math.min(REACH.outerM, rMax);
+    const rIn = Math.min(REACH.innerM, rOut);
+    outerPts.push([rOut * dx, followerZ + rOut * dz]);
+    innerPts.push([rIn * dx, followerZ + rIn * dz]);
+  }
+
+  const fillPositions = [];
+  for (let i = 0; i < steps; i += 1) {
+    const aIn = innerPts[i];
+    const bIn = innerPts[i + 1];
+    const aOut = outerPts[i];
+    const bOut = outerPts[i + 1];
+    fillPositions.push(
+      aIn[0], REACH.y, aIn[1],
+      aOut[0], REACH.y, aOut[1],
+      bOut[0], REACH.y, bOut[1],
+      aIn[0], REACH.y, aIn[1],
+      bOut[0], REACH.y, bOut[1],
+      bIn[0], REACH.y, bIn[1],
+    );
+  }
+  const fillGeo = new THREE.BufferGeometry();
+  fillGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(fillPositions), 3));
+  const fillMesh = new THREE.Mesh(
+    fillGeo,
+    new THREE.MeshBasicMaterial({
+      color: COLORS.accent,
+      transparent: true,
+      opacity: REACH.opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  fillMesh.renderOrder = 1;
+  group.add(fillMesh);
+
+  const loopPositions = [];
+  for (let i = 0; i <= steps; i += 1) loopPositions.push(outerPts[i][0], REACH.y + 0.0002, outerPts[i][1]);
+  for (let i = steps; i >= 0; i -= 1) loopPositions.push(innerPts[i][0], REACH.y + 0.0002, innerPts[i][1]);
+  const loopGeo = new THREE.BufferGeometry();
+  loopGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(loopPositions), 3));
+  const outline = new THREE.LineLoop(
+    loopGeo,
+    new THREE.LineBasicMaterial({color: COLORS.accent, transparent: true, opacity: 0.62}),
+  );
+  outline.renderOrder = 2;
+  group.add(outline);
+
+  return group;
+}
+
+function buildBench() {
+  const group = new THREE.Group();
+  group.name = "so101-workbench";
+  const widthM = BENCH.widthMm / 1000;
+  const depthM = BENCH.depthMm / 1000;
+  const centerX = BENCH.minX + depthM / 2;
+  const maxX = BENCH.minX + depthM;
+  const maxZ = BENCH.minZ + widthM;
+
+  // 台面板（顶面严格 y=0，冷灰哑光实验台面）。
+  const slabMat = new THREE.MeshStandardMaterial({color: COLORS.table, roughness: 0.88, metalness: 0.02});
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(depthM, BENCH.thicknessM, widthM), slabMat);
+  slab.position.set(centerX, -BENCH.thicknessM / 2, 0);
+  slab.receiveShadow = true;
+  group.add(slab);
+
+  // 拉丝金属包边与深色台下承重框架。
+  const trimMat = new THREE.MeshStandardMaterial({color: COLORS.tableEdge, roughness: 0.42, metalness: 0.36});
+  const trimH = BENCH.thicknessM - 0.002;
+  const trimT = BENCH.trimM;
+  const trimY = -BENCH.thicknessM / 2 - 0.0006;
+  const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(trimT, trimH, widthM + trimT * 2), trimMat);
+  frontTrim.position.set(maxX + trimT / 2, trimY, 0);
+  const rearTrim = new THREE.Mesh(new THREE.BoxGeometry(trimT, trimH, widthM + trimT * 2), trimMat);
+  rearTrim.position.set(BENCH.minX - trimT / 2, trimY, 0);
+  const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(depthM, trimH, trimT), trimMat);
+  leftTrim.position.set(centerX, trimY, maxZ + trimT / 2);
+  const rightTrim = new THREE.Mesh(new THREE.BoxGeometry(depthM, trimH, trimT), trimMat);
+  rightTrim.position.set(centerX, trimY, BENCH.minZ - trimT / 2);
+  group.add(frontTrim, rearTrim, leftTrim, rightTrim);
+
+  const frameMat = new THREE.MeshStandardMaterial({color: COLORS.tableFrame, roughness: 0.72, metalness: 0.24});
+  const underFrame = new THREE.Mesh(new THREE.BoxGeometry(depthM - 0.04, 0.026, widthM - 0.04), frameMat);
+  underFrame.position.set(centerX, -BENCH.thicknessM - 0.013, 0);
+  group.add(underFrame);
+
+  // 50mm 台面刻度网格（16x12，严格限定在台面边界内，每 100mm 为主线）。
+  const majorVerts = [];
+  const minorVerts = [];
+  const stepM = BENCH.gridStepMm / 1000;
+  const xCount = Math.round(BENCH.depthMm / BENCH.gridStepMm);
+  const zCount = Math.round(BENCH.widthMm / BENCH.gridStepMm);
+  for (let i = 0; i <= xCount; i += 1) {
+    const x = BENCH.minX + i * stepM;
+    const target = i % 2 === 0 ? majorVerts : minorVerts;
+    target.push(x, BENCH.gridY, BENCH.minZ, x, BENCH.gridY, maxZ);
+  }
+  for (let j = 0; j <= zCount; j += 1) {
+    const z = BENCH.minZ + j * stepM;
+    const target = j % 2 === 0 ? majorVerts : minorVerts;
+    target.push(BENCH.minX, BENCH.gridY, z, maxX, BENCH.gridY, z);
+  }
+  const makeGridLines = (verts, color) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts), 3));
+    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color}));
+  };
+  group.add(makeGridLines(minorVerts, COLORS.gridMinor));
+  group.add(makeGridLines(majorVerts, COLORS.gridMajor));
+
+  const frontRuler = createFrontRulerStrip();
+  if (frontRuler) group.add(frontRuler);
+  const sideRuler = createSideRulerStrip();
+  if (sideRuler) group.add(sideRuler);
+
+  // 夹具共享材质。
+  const clampMats = {
+    steel: new THREE.MeshStandardMaterial({color: "#697682", roughness: 0.34, metalness: 0.68}),
+    body: new THREE.MeshStandardMaterial({color: "#36414c", roughness: 0.52, metalness: 0.32}),
+    pad: new THREE.MeshStandardMaterial({color: COLORS.servo, roughness: 0.86, metalness: 0.04}),
+    knob: new THREE.MeshStandardMaterial({color: COLORS.print, roughness: 0.62, metalness: 0.08}),
+  };
+
+  // 单臂/叠合底座环 + 居中 4 寸木工夹 + 铭牌（铭牌置于前缘 x=0.432，避开机械臂与标定垫）。
+  const padFillMat = new THREE.MeshStandardMaterial({color: "#eaf0f5", roughness: 0.9, metalness: 0.0});
+  const singleGroup = new THREE.Group();
+  singleGroup.name = "so101-single-pad";
+  const singlePad = new THREE.Mesh(new THREE.CircleGeometry(0.082, 56), padFillMat);
+  singlePad.rotation.x = -Math.PI / 2;
+  singlePad.position.set(0, 0.0006, 0);
+  singlePad.receiveShadow = true;
+  singleGroup.add(singlePad);
+  const singleRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.080, 0.086, 56),
+    new THREE.MeshStandardMaterial({color: COLORS.gridMajor, roughness: 0.8, metalness: 0.05}),
+  );
+  singleRing.rotation.x = -Math.PI / 2;
+  singleRing.position.set(0, 0.0010, 0);
+  singleGroup.add(singleRing);
+  singleGroup.add(createClampFixture(0, clampMats));
+  const singlePlate = createGroundLabelPlate("SO-101 · 居中位", COLORS.accent, 0.432, 0);
+  if (singlePlate) singleGroup.add(singlePlate);
+
+  // 双臂并排底座环 + 双 4 寸木工夹 + 中分线 + 前缘铭牌。
+  const dualGroup = new THREE.Group();
+  dualGroup.name = "so101-dual-stage";
+  const addBay = (zOffset, accentColor, labelText) => {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.080, 56), padFillMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(0, 0.0006, zOffset);
+    pad.receiveShadow = true;
+    dualGroup.add(pad);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.078, 0.085, 56),
+      new THREE.MeshStandardMaterial({color: accentColor, roughness: 0.72, metalness: 0.08}),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.0010, zOffset);
+    dualGroup.add(ring);
+    dualGroup.add(createClampFixture(zOffset, clampMats));
+    const plate = createGroundLabelPlate(labelText, accentColor, 0.432, zOffset);
+    if (plate) dualGroup.add(plate);
+  };
+  addBay(DUAL_HALF_GAP_M, COLORS.leaderSolid, "7.4V 主臂 · 只读");
+  addBay(-DUAL_HALF_GAP_M, COLORS.print, "12V 从臂");
+  const divider = new THREE.Mesh(
+    new THREE.PlaneGeometry(depthM - 0.044, 0.003),
+    new THREE.MeshBasicMaterial({color: COLORS.gridMajor}),
+  );
+  divider.rotation.x = -Math.PI / 2;
+  divider.position.set(BENCH.minX + (depthM - 0.044) / 2 + 0.004, 0.0011, 0);
+  dualGroup.add(divider);
+  dualGroup.visible = false;
+
+  // 预构建单臂/并排两份从臂可达域扇形包络，切换排布时零分配瞬切。
+  const reachSingle = buildReachEnvelope(0);
+  const reachDual = buildReachEnvelope(-DUAL_HALF_GAP_M);
+  reachDual.visible = false;
+
+  group.add(singleGroup, dualGroup, reachSingle, reachDual);
+  scene.add(group);
+  return {group, singleGroup, dualGroup, reachSingle, reachDual};
+}
+
+// ---------------------------------------------------------------- 可拖拽台面道具（顶视支架 + A/B 标定垫）
+
+function createSelectionOutline(widthX, widthZ, colorHex) {
+  const hx = widthX / 2;
+  const hz = widthZ / 2;
+  const y = 0.0020;
+  const pts = new Float32Array([
+    -hx, y, -hz,
+    hx, y, -hz,
+    hx, y, hz,
+    -hx, y, hz,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+  const mat = new THREE.LineBasicMaterial({color: colorHex, transparent: true, opacity: 0.45});
+  const loop = new THREE.LineLoop(geo, mat);
+  loop.renderOrder = 3;
+  return loop;
+}
+
+function buildOverheadProp(pickables) {
+  const rootGroup = new THREE.Group();
+  rootGroup.name = "so101-prop-overhead";
+
+  const baseMat = new THREE.MeshStandardMaterial({color: "#36404a", roughness: 0.46, metalness: 0.44});
+  const aluMat = new THREE.MeshStandardMaterial({color: "#b4c0ca", roughness: 0.34, metalness: 0.56});
+  const clampMat = new THREE.MeshStandardMaterial({color: "#2b323b", roughness: 0.52, metalness: 0.30});
+  const camBodyMat = new THREE.MeshStandardMaterial({color: COLORS.servo, roughness: 0.48, metalness: 0.36});
+  const lensBarrelMat = new THREE.MeshStandardMaterial({color: "#181d22", roughness: 0.32, metalness: 0.52});
+  const lensGlassMat = new THREE.MeshStandardMaterial({color: "#1b4965", roughness: 0.14, metalness: 0.72});
+  const ledMat = new THREE.MeshBasicMaterial({color: "#22c55e"});
+
+  const tagPick = (mesh) => {
+    mesh.userData.propId = "overhead";
+    pickables.push(mesh);
+    return mesh;
+  };
+
+  // 配重阳极氧化铝底座（84 x 10 x 84 mm）。
+  const basePlate = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.010, 0.084), baseMat));
+  basePlate.position.y = 0.005;
+  basePlate.castShadow = true;
+  basePlate.receiveShadow = true;
+  rootGroup.add(basePlate);
+
+  const collar = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.008, 0.036), clampMat));
+  collar.position.y = 0.014;
+  collar.castShadow = true;
+  rootGroup.add(collar);
+
+  // 透明底座拾取扩边，提升鼠标点击容错。
+  const hitPad = tagPick(new THREE.Mesh(
+    new THREE.BoxGeometry(0.106, 0.020, 0.106),
+    new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}),
+  ));
+  hitPad.position.y = 0.010;
+  rootGroup.add(hitPad);
+
+  // 20x20 铝型材立柱（动态按 heightMm 缩放）。
+  const column = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.020, 1.0, 0.020), aluMat));
+  column.castShadow = true;
+  rootGroup.add(column);
+
+  // 顶部转台与 88mm 悬臂。
+  const headGroup = new THREE.Group();
+  headGroup.name = "so101-overhead-head";
+  rootGroup.add(headGroup);
+
+  const topBracket = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.028, 0.030), clampMat));
+  topBracket.castShadow = true;
+  headGroup.add(topBracket);
+
+  const cantilever = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.014, 0.016), aluMat));
+  cantilever.position.set(0.044, 0, 0);
+  cantilever.castShadow = true;
+  headGroup.add(cantilever);
+
+  const yoke = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.024), clampMat));
+  yoke.position.set(0.088, -0.008, 0);
+  headGroup.add(yoke);
+
+  // 云台转轴：rotation.y = -PI/2 使相机局部 -Z 沿悬臂 +X、局部 +Y 竖直向上。
+  const gimbalPivot = new THREE.Group();
+  gimbalPivot.position.set(0.088, -0.014, 0);
+  gimbalPivot.rotation.y = -Math.PI / 2;
+  headGroup.add(gimbalPivot);
+
+  const pitchPivot = new THREE.Group();
+  gimbalPivot.add(pitchPivot);
+
+  const cameraVisual = new THREE.Group();
+  cameraVisual.name = "so101-overhead-camera-visual";
+  pitchPivot.add(cameraVisual);
+
+  const camHousing = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, 0.044), camBodyMat));
+  camHousing.position.set(0, 0, 0.012);
+  camHousing.castShadow = true;
+  cameraVisual.add(camHousing);
+
+  const lensBarrel = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.010, 0.012, 20), lensBarrelMat));
+  lensBarrel.rotation.x = Math.PI / 2;
+  lensBarrel.position.set(0, 0, -0.016);
+  cameraVisual.add(lensBarrel);
+
+  const lensGlass = new THREE.Mesh(new THREE.CircleGeometry(0.0068, 20), lensGlassMat);
+  lensGlass.rotation.y = Math.PI;
+  lensGlass.position.set(0, 0, -0.0222);
+  cameraVisual.add(lensGlass);
+
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 0.002), ledMat);
+  led.position.set(0.009, 0.008, -0.0105);
+  cameraVisual.add(led);
+
+  const lensNode = new THREE.Group();
+  lensNode.name = "so101-overhead-lens-node";
+  lensNode.position.set(0, 0, -0.0225);
+  pitchPivot.add(lensNode);
+
+  // 底座悬停/选中环（锁定时自动隐藏）。
+  const hoverRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.060, 0.067, 48),
+    new THREE.MeshBasicMaterial({color: COLORS.ringHover, transparent: true, opacity: 0.34, depthWrite: false}),
+  );
+  hoverRing.rotation.x = -Math.PI / 2;
+  hoverRing.position.y = 0.0014;
+  hoverRing.renderOrder = 3;
+  rootGroup.add(hoverRing);
+
+  // 实时视锥与台面投影高亮区（世界坐标系动态更新）。
+  const frustumGroup = new THREE.Group();
+  frustumGroup.name = "so101-overhead-frustum";
+
+  const wireGeo = new THREE.BufferGeometry();
+  wireGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+  const wireLines = new THREE.LineSegments(
+    wireGeo,
+    new THREE.LineBasicMaterial({color: COLORS.accent, transparent: true, opacity: 0.55}),
+  );
+  wireLines.renderOrder = 3;
+  frustumGroup.add(wireLines);
+
+  const sidesGeo = new THREE.BufferGeometry();
+  sidesGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
+  const sidesMesh = new THREE.Mesh(
+    sidesGeo,
+    new THREE.MeshBasicMaterial({
+      color: COLORS.accent, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide,
+    }),
+  );
+  sidesMesh.renderOrder = 2;
+  frustumGroup.add(sidesMesh);
+
+  const footprintFillGeo = new THREE.BufferGeometry();
+  footprintFillGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6 * 3), 3));
+  const footprintFill = new THREE.Mesh(
+    footprintFillGeo,
+    new THREE.MeshBasicMaterial({
+      color: COLORS.accent, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide,
+    }),
+  );
+  footprintFill.renderOrder = 2;
+  frustumGroup.add(footprintFill);
+
+  const footprintBorderGeo = new THREE.BufferGeometry();
+  footprintBorderGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(4 * 3), 3));
+  const footprintBorder = new THREE.LineLoop(
+    footprintBorderGeo,
+    new THREE.LineBasicMaterial({color: COLORS.accent, transparent: true, opacity: 0.85}),
+  );
+  footprintBorder.renderOrder = 3;
+  frustumGroup.add(footprintBorder);
+
+  scene.add(rootGroup, frustumGroup);
+  return {
+    root: rootGroup,
+    column,
+    headGroup,
+    pitchPivot,
+    cameraVisual,
+    lensNode,
+    hoverRing,
+    frustumGroup,
+    wireGeo,
+    sidesGeo,
+    footprintFillGeo,
+    footprintBorderGeo,
+  };
+}
+
+function buildMatProp(propId, titleText, accentColor, pickables) {
+  const group = new THREE.Group();
+  group.name = "so101-prop-" + propId;
+
+  const thickness = 0.0016;
+  const depthX = 0.100;
+  const widthZ = 0.120;
+  const bodyMat = new THREE.MeshStandardMaterial({color: "#e6ecf1", roughness: 0.86, metalness: 0.02});
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(depthX, thickness, widthZ), bodyMat);
+  slab.position.y = thickness / 2;
+  slab.receiveShadow = true;
+  slab.userData.propId = propId;
+  pickables.push(slab);
+  group.add(slab);
+
+  const texture = makeCanvasTexture(640, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#fbfcfd";
+    ctx.fillRect(0, 0, w, h);
+
+    // 10mm 边缘刻度（横 12 格、纵 10 格）。
+    ctx.strokeStyle = "#bcc8d2";
+    ctx.lineWidth = 2;
+    for (let i = 1; i < 12; i += 1) {
+      const x = (w * i) / 12;
+      ctx.beginPath();
+      ctx.moveTo(x, 12); ctx.lineTo(x, 26);
+      ctx.moveTo(x, h - 12); ctx.lineTo(x, h - 26);
+      ctx.stroke();
+    }
+    for (let j = 1; j < 10; j += 1) {
+      const y = (h * j) / 10;
+      ctx.beginPath();
+      ctx.moveTo(12, y); ctx.lineTo(26, y);
+      ctx.moveTo(w - 12, y); ctx.lineTo(w - 26, y);
+      ctx.stroke();
+    }
+
+    // 外框与四角 L 型标定靶标。
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+
+    ctx.lineWidth = 10;
+    const arm = 46;
+    const pad = 32;
+    const corners = [
+      [pad, pad, 1, 1], [w - pad, pad, -1, 1],
+      [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1],
+    ];
+    corners.forEach(([cx, cy, sx, sy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + sx * arm, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + sy * arm);
+      ctx.stroke();
+    });
+
+    // 中心十字与标定圆。
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2 + 12, 42, 0, TWO_PI);
+    ctx.moveTo(w / 2 - 64, h / 2 + 12);
+    ctx.lineTo(w / 2 + 64, h / 2 + 12);
+    ctx.moveTo(w / 2, h / 2 - 52);
+    ctx.lineTo(w / 2, h / 2 + 76);
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.labelInk;
+    ctx.font = "700 66px " + UI_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(titleText, w / 2, 118);
+
+    ctx.fillStyle = "#526575";
+    ctx.font = "600 28px " + UI_FONT;
+    ctx.fillText("120×100mm 标定垫", w / 2, h - 56);
+  });
+
+  if (texture) {
+    const topPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(widthZ, depthX),
+      new THREE.MeshBasicMaterial({map: texture, depthWrite: false}),
+    );
+    topPlane.rotation.order = "YXZ";
+    topPlane.rotation.x = -Math.PI / 2;
+    topPlane.rotation.y = Math.PI / 2;
+    topPlane.position.y = thickness + 0.0001;
+    topPlane.renderOrder = 1;
+    topPlane.userData.propId = propId;
+    pickables.push(topPlane);
+    group.add(topPlane);
+  }
+
+  const outline = createSelectionOutline(depthX + 0.012, widthZ + 0.012, accentColor);
+  group.add(outline);
+
+  scene.add(group);
+  return {root: group, outline, accentColor};
+}
+
+function buildProps() {
+  const pickables = [];
+  const overhead = buildOverheadProp(pickables);
+  const matA = buildMatProp("matA", "工位 A", COLORS.accent, pickables);
+  const matB = buildMatProp("matB", "工位 B", COLORS.matB, pickables);
+  return {overhead, matA, matB, pickables};
+}
+
+const overheadOriginVec = new THREE.Vector3();
+const overheadQuat = new THREE.Quaternion();
+const overheadRayDir = new THREE.Vector3();
+const overheadCorners = [
+  new THREE.Vector3(), new THREE.Vector3(),
+  new THREE.Vector3(), new THREE.Vector3(),
+];
+
+function updateOverheadFrustum() {
+  if (!props || !props.overhead) return;
+  const oh = props.overhead;
+  const visible = !!state.sceneLayout.overhead.showFrustum;
+  oh.frustumGroup.visible = visible;
+
+  oh.root.updateMatrixWorld(true);
+  oh.lensNode.getWorldPosition(overheadOriginVec);
+  oh.lensNode.getWorldQuaternion(overheadQuat);
+
+  const tanV = Math.tan((OVERHEAD_CAMERA.vFovDeg / 2) * DEG);
+  const tanH = tanV * OVERHEAD_CAMERA.aspect;
+  const localDirs = [
+    [-tanH, tanV, -1],
+    [tanH, tanV, -1],
+    [tanH, -tanV, -1],
+    [-tanH, -tanV, -1],
+  ];
+
+  const cornersOut = [];
+  for (let i = 0; i < 4; i += 1) {
+    overheadRayDir.set(localDirs[i][0], localDirs[i][1], localDirs[i][2]).normalize().applyQuaternion(overheadQuat);
+    let t = OVERHEAD_CAMERA.farM;
+    if (overheadRayDir.y < -0.05 && overheadOriginVec.y > 0) {
+      const hitT = -overheadOriginVec.y / overheadRayDir.y;
+      if (hitT > 0 && hitT < OVERHEAD_CAMERA.farM) t = hitT;
+    }
+    overheadCorners[i].copy(overheadOriginVec).addScaledVector(overheadRayDir, t);
+    cornersOut.push([
+      Math.round(overheadCorners[i].x * 10000) / 10000,
+      Math.round(overheadCorners[i].z * 10000) / 10000,
+    ]);
+  }
+  state.overheadFootprintCorners = cornersOut;
+
+  // 更新视锥 8 条棱线（4 条射线 + 4 条底边）。
+  const wireArr = oh.wireGeo.attributes.position.array;
+  let wi = 0;
+  for (let i = 0; i < 4; i += 1) {
+    wireArr[wi++] = overheadOriginVec.x;
+    wireArr[wi++] = overheadOriginVec.y;
+    wireArr[wi++] = overheadOriginVec.z;
+    wireArr[wi++] = overheadCorners[i].x;
+    wireArr[wi++] = overheadCorners[i].y;
+    wireArr[wi++] = overheadCorners[i].z;
+  }
+  for (let i = 0; i < 4; i += 1) {
+    const a = overheadCorners[i];
+    const b = overheadCorners[(i + 1) % 4];
+    wireArr[wi++] = a.x; wireArr[wi++] = a.y; wireArr[wi++] = a.z;
+    wireArr[wi++] = b.x; wireArr[wi++] = b.y; wireArr[wi++] = b.z;
+  }
+  oh.wireGeo.attributes.position.needsUpdate = true;
+  oh.wireGeo.computeBoundingSphere();
+
+  // 更新视锥 4 个半透明侧面。
+  const sideArr = oh.sidesGeo.attributes.position.array;
+  let si = 0;
+  for (let i = 0; i < 4; i += 1) {
+    const a = overheadCorners[i];
+    const b = overheadCorners[(i + 1) % 4];
+    sideArr[si++] = overheadOriginVec.x; sideArr[si++] = overheadOriginVec.y; sideArr[si++] = overheadOriginVec.z;
+    sideArr[si++] = a.x; sideArr[si++] = a.y; sideArr[si++] = a.z;
+    sideArr[si++] = b.x; sideArr[si++] = b.y; sideArr[si++] = b.z;
+  }
+  oh.sidesGeo.attributes.position.needsUpdate = true;
+  oh.sidesGeo.computeBoundingSphere();
+
+  // 更新台面投影四边形（y = OVERHEAD_CAMERA.footprintY）。
+  const fy = OVERHEAD_CAMERA.footprintY;
+  const fillArr = oh.footprintFillGeo.attributes.position.array;
+  const triOrder = [0, 1, 2, 0, 2, 3];
+  for (let k = 0; k < 6; k += 1) {
+    const c = overheadCorners[triOrder[k]];
+    fillArr[k * 3] = c.x;
+    fillArr[k * 3 + 1] = fy;
+    fillArr[k * 3 + 2] = c.z;
+  }
+  oh.footprintFillGeo.attributes.position.needsUpdate = true;
+  oh.footprintFillGeo.computeBoundingSphere();
+
+  const borderArr = oh.footprintBorderGeo.attributes.position.array;
+  for (let i = 0; i < 4; i += 1) {
+    borderArr[i * 3] = overheadCorners[i].x;
+    borderArr[i * 3 + 1] = fy + 0.0002;
+    borderArr[i * 3 + 2] = overheadCorners[i].z;
+  }
+  oh.footprintBorderGeo.attributes.position.needsUpdate = true;
+  oh.footprintBorderGeo.computeBoundingSphere();
+}
+
+function updatePropHighlights() {
+  if (!props) return;
+  const locked = state.propsLocked;
+
+  const ohSelected = state.selectedProp === "overhead";
+  const ohHovered = !locked && state.hoveredProp === "overhead";
+  props.overhead.hoverRing.visible = !locked;
+  props.overhead.hoverRing.material.color.set(ohSelected ? COLORS.accent : COLORS.ringHover);
+  props.overhead.hoverRing.material.opacity = ohSelected ? 0.88 : ohHovered ? 0.68 : 0.24;
+
+  [["matA", props.matA], ["matB", props.matB]].forEach(([id, item]) => {
+    const selected = state.selectedProp === id;
+    const hovered = !locked && state.hoveredProp === id;
+    item.outline.visible = !locked && (selected || hovered);
+    item.outline.material.color.set(selected ? item.accentColor : COLORS.ringHover);
+    item.outline.material.opacity = selected ? 0.92 : 0.65;
+  });
+}
+
+function updateProps() {
+  if (!props) return;
+  const layout = state.sceneLayout;
+
+  const ohCfg = layout.overhead;
+  const ohPos = benchToWorld(ohCfg.xMm, ohCfg.yMm);
+  const heightM = ohCfg.heightMm / 1000;
+  const colH = Math.max(0.05, heightM - 0.010);
+  props.overhead.root.position.set(ohPos.x, 0, ohPos.z);
+  props.overhead.column.scale.y = colH;
+  props.overhead.column.position.y = 0.010 + colH / 2;
+  props.overhead.headGroup.position.y = heightM;
+  props.overhead.headGroup.rotation.y = ohCfg.yawDeg * DEG;
+  props.overhead.pitchPivot.rotation.x = ohCfg.pitchDeg * DEG;
+
+  [["matA", props.matA], ["matB", props.matB]].forEach(([id, item]) => {
+    const cfg = layout[id];
+    const world = benchToWorld(cfg.xMm, cfg.yMm);
+    item.root.position.set(world.x, 0, world.z);
+    item.root.rotation.y = cfg.yawDeg * DEG;
+  });
+
+  updateOverheadFrustum();
+  updatePropHighlights();
+  if (overheadPovCamera && props.overhead) syncPovCamera(overheadPovCamera, props.overhead.lensNode);
+}
+
+// ---------------------------------------------------------------- 100W 腕部随动相机（骨骼绑定 wrist_roll）
+
+const WRIST_HOUSING_CENTER_Z_M = -0.045;
+
+function buildWristCamera(followerRig) {
+  const parent = followerRig && followerRig.pivots ? followerRig.pivots.wrist_roll : null;
+  if (!parent) return null;
+
+  const wristRoot = new THREE.Group();
+  wristRoot.name = "so101-wrist-camera-root";
+  parent.add(wristRoot);
+
+  const bracketMat = new THREE.MeshStandardMaterial({color: "#2d353e", roughness: 0.56, metalness: 0.30});
+  const bodyMat = new THREE.MeshStandardMaterial({color: COLORS.servo, roughness: 0.46, metalness: 0.36});
+  const barrelMat = new THREE.MeshStandardMaterial({color: "#161b20", roughness: 0.32, metalness: 0.50});
+  const glassMat = new THREE.MeshStandardMaterial({color: "#164e63", roughness: 0.14, metalness: 0.72});
+  const ledMat = new THREE.MeshBasicMaterial({color: "#14b8a6"});
+
+  // 贴附在腕部基座外侧的紧凑支架（z ∈ [-51, -39]mm，严格避开舵机 [-36, -11]mm 与夹爪行程）。
+  const mountBracket = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.012), bracketMat);
+  mountBracket.position.set(0, -0.019, WRIST_HOUSING_CENTER_Z_M);
+  wristRoot.add(mountBracket);
+
+  // 云台转轴：rotation.z = -PI/2 使相机局部 +Y 对应 wrist_roll +X（标准 L 姿竖直向上），局部 -Z 沿指尖前向。
+  const pivotGroup = new THREE.Group();
+  pivotGroup.position.set(0, WRIST_LENS_Y_M, WRIST_HOUSING_CENTER_Z_M);
+  pivotGroup.rotation.z = -Math.PI / 2;
+  wristRoot.add(pivotGroup);
+
+  const tiltGroup = new THREE.Group();
+  pivotGroup.add(tiltGroup);
+
+  const cameraVisual = new THREE.Group();
+  cameraVisual.name = "so101-wrist-camera-visual";
+  tiltGroup.add(cameraVisual);
+
+  // 紧凑机身 + 镜头筒合计占 z ∈ [-56, -38]mm，完全在舵机前方且不挡两指开合。
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.014), bodyMat);
+  housing.castShadow = true;
+  cameraVisual.add(housing);
+
+  const lensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0072, 0.004, 18), barrelMat);
+  lensBarrel.rotation.x = Math.PI / 2;
+  lensBarrel.position.set(0, 0, -0.009);
+  cameraVisual.add(lensBarrel);
+
+  const lensGlass = new THREE.Mesh(new THREE.CircleGeometry(0.0052, 18), glassMat);
+  lensGlass.rotation.y = Math.PI;
+  lensGlass.position.set(0, 0, -0.0111);
+  cameraVisual.add(lensGlass);
+
+  const statusDot = new THREE.Mesh(new THREE.BoxGeometry(0.0024, 0.0024, 0.0016), ledMat);
+  statusDot.position.set(0.0068, 0.0078, -0.0072);
+  cameraVisual.add(statusDot);
+
+  // 光心节点：pitch=0 时在 wrist_roll 中恰好位于 (0, WRIST_LENS_Y_M, WRIST_LENS_Z_M)。
+  const lensNode = new THREE.Group();
+  lensNode.name = "so101-wrist-lens-node";
+  lensNode.position.set(0, 0, WRIST_LENS_Z_M - WRIST_HOUSING_CENTER_Z_M);
+  tiltGroup.add(lensNode);
+
+  // 严格沿局部 -Z 向指尖方向展开的视锥线框（58° 垂直视场角，4:3，远端 0.14m）。
+  const near = 0.012;
+  const far = WRIST_CAMERA.frustumFarM;
+  const tanV = Math.tan((WRIST_CAMERA.vFovDeg / 2) * DEG);
+  const tanH = tanV * WRIST_CAMERA.aspect;
+  const nX = near * tanH;
+  const nY = near * tanV;
+  const fX = far * tanH;
+  const fY = far * tanV;
+  const nCorners = [[-nX, nY, -near], [nX, nY, -near], [nX, -nY, -near], [-nX, -nY, -near]];
+  const fCorners = [[-fX, fY, -far], [fX, fY, -far], [fX, -fY, -far], [-fX, -fY, -far]];
+  const verts = [];
+  for (let i = 0; i < 4; i += 1) {
+    const nc = nCorners[i];
+    const ncNext = nCorners[(i + 1) % 4];
+    const fc = fCorners[i];
+    const fcNext = fCorners[(i + 1) % 4];
+    verts.push(0, 0, 0, nc[0], nc[1], nc[2]);
+    verts.push(nc[0], nc[1], nc[2], fc[0], fc[1], fc[2]);
+    verts.push(nc[0], nc[1], nc[2], ncNext[0], ncNext[1], ncNext[2]);
+    verts.push(fc[0], fc[1], fc[2], fcNext[0], fcNext[1], fcNext[2]);
+  }
+  const frustumGeo = new THREE.BufferGeometry();
+  frustumGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts), 3));
+  const frustum = new THREE.LineSegments(
+    frustumGeo,
+    new THREE.LineBasicMaterial({color: COLORS.leader, transparent: true, opacity: 0.72}),
+  );
+  frustum.name = "so101-wrist-camera-frustum";
+  frustum.renderOrder = 3;
+  lensNode.add(frustum);
+
+  return {root: wristRoot, mountBracket, tiltGroup, cameraVisual, lensNode, frustum};
+}
+
+function updateWristCamera() {
+  if (!wristCamera) return;
+  const cfg = state.sceneLayout.wrist;
+  wristCamera.root.visible = !!cfg.visible;
+  wristCamera.frustum.visible = !!cfg.showFrustum;
+  // 正轴向偏移沿指尖方向（-Z），正径向偏移沿腕部外侧（-Y）。
+  wristCamera.root.position.set(0, -cfg.offsetRadialMm / 1000, -cfg.offsetAxialMm / 1000);
+  wristCamera.tiltGroup.rotation.x = cfg.pitchDeg * DEG;
+  if (wristPovCamera && rigs) {
+    rigs.follower.armRoot.updateMatrixWorld(true);
+    syncPovCamera(wristPovCamera, wristCamera.lensNode);
+  }
+}
+
+// ---------------------------------------------------------------- TCP 3D 尾迹
+
+function buildTrail() {
+  const positions = new Float32Array(TRAIL_MAX_POINTS * 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setDrawRange(0, 0);
+  const line = new THREE.Line(
+    geometry,
+    new THREE.LineBasicMaterial({color: COLORS.trajectory, transparent: true, opacity: 0.78}),
+  );
+  line.name = "so101-tcp-trail";
+  line.frustumCulled = false;
+  line.renderOrder = 2;
+  scene.add(line);
+  return {line, geometry, positions, count: 0};
+}
+
+function syncTrailPlacement() {
+  if (!trail) return;
+  trail.line.position.y = state.baseLiftM;
+  trail.line.position.z = state.sideBySideActive ? -DUAL_HALF_GAP_M : 0;
+  trail.line.visible = state.trailVisible && trail.count >= 2;
+}
+
+function appendTrailPoint(localX, localY, localZ) {
+  if (!trail) return;
+  if (!Number.isFinite(localX) || !Number.isFinite(localY) || !Number.isFinite(localZ)) return;
+  const arr = trail.positions;
+  if (trail.count > 0) {
+    const last = (trail.count - 1) * 3;
+    const dx = localX - arr[last];
+    const dy = localY - arr[last + 1];
+    const dz = localZ - arr[last + 2];
+    if (dx * dx + dy * dy + dz * dz < TRAIL_MIN_STEP_M * TRAIL_MIN_STEP_M) return;
+  }
+  if (trail.count < TRAIL_MAX_POINTS) {
+    const idx = trail.count * 3;
+    arr[idx] = localX;
+    arr[idx + 1] = localY;
+    arr[idx + 2] = localZ;
+    trail.count += 1;
+  } else {
+    arr.copyWithin(0, 3);
+    const idx = (TRAIL_MAX_POINTS - 1) * 3;
+    arr[idx] = localX;
+    arr[idx + 1] = localY;
+    arr[idx + 2] = localZ;
+  }
+  trail.geometry.setDrawRange(0, trail.count);
+  trail.geometry.attributes.position.needsUpdate = true;
+  syncTrailPlacement();
+}
+
+function appendTrailFromRig(rig) {
+  if (!rig || !rig.tcpNode) return;
+  rig.tcpWorld(tcpVector);
+  appendTrailPoint(
+    tcpVector.x - rig.armRoot.position.x,
+    tcpVector.y - rig.armRoot.position.y,
+    tcpVector.z - rig.armRoot.position.z,
+  );
+}
+
+function clearTrail() {
+  if (!trail) return;
+  trail.count = 0;
+  trail.geometry.setDrawRange(0, 0);
+  trail.geometry.attributes.position.needsUpdate = true;
+  syncTrailPlacement();
+}
+
+// ---------------------------------------------------------------- 姿态与双臂排布同步
 
 function refreshTcpReadout() {
   if (!rigs) return;
@@ -754,13 +1763,31 @@ function applyRawToRig(rig, raw6) {
   rig.setPose(JOINT_ORDER.map((_, index) => rawToJointRad(index, raw6[index])));
 }
 
+function refreshJointHighlights() {
+  if (!rigs) return;
+  const followerSet = rigs.follower.highlight;
+  followerSet.clear();
+  if (state.highlightedJoint !== null) followerSet.add(state.highlightedJoint);
+  if (state.hoveredRig === "follower" && state.hoveredJoint !== null) followerSet.add(state.hoveredJoint);
+  if (state.selectedRig === "follower" && state.selectedJoint !== null) followerSet.add(state.selectedJoint);
+  rigs.follower.meshes.forEach((mesh) => {
+    applyMeshMaterial(mesh, rigs.follower.mode, followerSet.has(mesh.userData.jointIndex));
+  });
+
+  const leaderSet = rigs.leader.highlight;
+  leaderSet.clear();
+  if (state.highlightedJoint !== null && rigs.leader.armRoot.visible) leaderSet.add(state.highlightedJoint);
+  if (state.hoveredRig === "leader" && state.hoveredJoint !== null) leaderSet.add(state.hoveredJoint);
+  if (state.selectedRig === "leader" && state.selectedJoint !== null) leaderSet.add(state.selectedJoint);
+  rigs.leader.meshes.forEach((mesh) => {
+    applyMeshMaterial(mesh, rigs.leader.mode, leaderSet.has(mesh.userData.jointIndex));
+  });
+}
+
 function refreshSourceModes() {
   if (!rigs) return;
   const prevSideBySide = state.sideBySideActive;
-  // 显式选择主臂但主臂尚未挂载时回退到自动源，避免视口里什么都没有。
   const effectiveSource = state.sourceMode === "leader" && !state.leaderRaw ? "auto" : state.sourceMode;
-  // 并排模式下即使尚未连接任何真实串口（待机），也默认左右并排展示两台 SO-101：
-  // 左 7.4V 主臂（只读参考）+ 右 12V 从臂（待机/实时）。仅叠合或显示源=12V 从臂时回单臂。
   const sideBySideActive = state.layoutMode === "side_by_side" && effectiveSource === "auto";
   state.sideBySideActive = sideBySideActive;
 
@@ -774,15 +1801,23 @@ function refreshSourceModes() {
     rigs.leader.setMode("leaderSolid");
     applyRawToRig(rigs.follower, state.liveRaw || STANDBY_RAW);
     rigs.follower.setMode("solid");
-    if (dualStageGroup) dualStageGroup.visible = true;
-    if (singlePadGroup) singlePadGroup.visible = false;
+    if (bench) {
+      bench.dualGroup.visible = true;
+      bench.singleGroup.visible = false;
+      bench.reachDual.visible = true;
+      bench.reachSingle.visible = false;
+    }
   } else {
     rigs.leader.armRoot.position.z = 0;
     rigs.follower.armRoot.position.z = 0;
     rigs.ghost.armRoot.position.z = 0;
     rigs.fk.armRoot.position.z = 0;
-    if (dualStageGroup) dualStageGroup.visible = false;
-    if (singlePadGroup) singlePadGroup.visible = true;
+    if (bench) {
+      bench.dualGroup.visible = false;
+      bench.singleGroup.visible = true;
+      bench.reachDual.visible = false;
+      bench.reachSingle.visible = true;
+    }
 
     state.standbyActive = !state.liveRaw && !state.leaderRaw;
     if (state.standbyActive) {
@@ -802,7 +1837,6 @@ function refreshSourceModes() {
       rigs.follower.setMode("solid");
       rigs.leader.setMode("hidden");
     } else if (state.liveRaw && state.leaderRaw) {
-      // 同轴叠合模式：12V 从臂实体 + 7.4V 主臂半透明参考。
       applyRawToRig(rigs.follower, state.liveRaw);
       rigs.follower.setMode("solid");
       rigs.leader.setMode("leader");
@@ -817,15 +1851,36 @@ function refreshSourceModes() {
   }
 
   if (previewLine) previewLine.position.z = sideBySideActive ? -DUAL_HALF_GAP_M : 0;
+  syncTrailPlacement();
   if (state.ghostRaw && state.ghostVisible) rigs.ghost.setMode("ghost");
   else rigs.ghost.setMode("hidden");
-  if (prevSideBySide !== sideBySideActive) applyView(state.viewName);
-  positionWorkcell();
+  refreshJointHighlights();
+  if (prevSideBySide !== sideBySideActive && state.activeCameraMode === "orbit" && state.cameraAtPreset) {
+    applyView(state.viewName);
+  }
   refreshTcpReadout();
 }
 
+// ---------------------------------------------------------------- STL 挂载与底座着地
+
 function updateMeshProgress() {
   setText("stlProgress", state.meshesLoaded + "/" + state.meshesTotal);
+}
+
+function settleBaseOnTable() {
+  if (!rigs || state.baseLiftM !== 0) return;
+  const base = rigs.follower;
+  if (!base.baseMeshes.length) return;
+  base.armRoot.position.y = 0;
+  base.armRoot.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  base.baseMeshes.forEach((mesh) => box.expandByObject(mesh));
+  if (!Number.isFinite(box.min.y)) return;
+  state.baseLiftM = -box.min.y;
+  rigs.list.forEach((rig) => { rig.armRoot.position.y = state.baseLiftM; });
+  rigs.fk.armRoot.position.y = state.baseLiftM;
+  syncTrailPlacement();
+  refreshTcpReadout();
 }
 
 function attachGeometries() {
@@ -839,12 +1894,14 @@ function attachGeometries() {
           if (slot.geom.mesh !== name) return;
           const mesh = new THREE.Mesh(geometry, buildMaterials().solidPrint);
           mesh.userData.meshName = name;
+          mesh.userData.jointIndex = LINK_JOINT_INDEX[slot.linkName];
+          mesh.userData.rigId = rig.id;
           mesh.position.set(slot.geom.pos[0], slot.geom.pos[1], slot.geom.pos[2]);
           mesh.quaternion.set(slot.geom.quat[1], slot.geom.quat[2], slot.geom.quat[3], slot.geom.quat[0]);
           slot.container.add(mesh);
           rig.meshes.push(mesh);
           if (slot.isBase) rig.baseMeshes.push(mesh);
-          applyMeshMaterial(mesh, rig.mode);
+          applyMeshMaterial(mesh, rig.mode, rig.highlight.has(mesh.userData.jointIndex));
         });
       });
       updateMeshProgress();
@@ -857,21 +1914,97 @@ function attachGeometries() {
   });
 }
 
-// 让底座平稳落在 y=0 工作台面：按底座连杆网格的最低点整体抬升一次。
-function settleBaseOnTable() {
-  if (!rigs || state.baseLiftM !== 0) return;
-  const base = rigs.follower;
-  if (!base.baseMeshes.length) return;
-  base.armRoot.position.y = 0;
-  base.armRoot.updateMatrixWorld(true);
-  const box = new THREE.Box3();
-  base.baseMeshes.forEach((mesh) => box.expandByObject(mesh));
-  if (!Number.isFinite(box.min.y)) return;
-  state.baseLiftM = -box.min.y;
-  rigs.list.forEach((rig) => { rig.armRoot.position.y = state.baseLiftM; });
-  rigs.fk.armRoot.position.y = state.baseLiftM;
-  positionWorkcell();
-  refreshTcpReadout();
+// ---------------------------------------------------------------- 双摄 POV 切镜与自适应取景
+
+const fitTargetVec = new THREE.Vector3();
+const fitDirVec = new THREE.Vector3();
+const fitRightVec = new THREE.Vector3();
+const fitUpVec = new THREE.Vector3();
+
+function computeFitDistance(preset) {
+  const aspect = camera && Number.isFinite(camera.aspect) && camera.aspect > 0 ? camera.aspect : 16 / 9;
+  const tanHalfV = Math.tan((CAMERA_FOV_DEG / 2) * DEG);
+  const tanHalfH = tanHalfV * aspect;
+
+  fitTargetVec.set(preset.target[0], preset.target[1], preset.target[2]);
+  fitDirVec.set(
+    preset.position[0] - preset.target[0],
+    preset.position[1] - preset.target[1],
+    preset.position[2] - preset.target[2],
+  ).normalize();
+
+  // 相机基向量：forward = -fitDirVec，right = forward x WORLD_UP = WORLD_UP x fitDirVec。
+  fitRightVec.crossVectors(WORLD_UP, fitDirVec);
+  if (fitRightVec.lengthSq() < 1e-6) fitRightVec.set(0, 0, -1);
+  else fitRightVec.normalize();
+  fitUpVec.crossVectors(fitDirVec, fitRightVec).normalize();
+
+  const maxH = Math.max(0.45, state.sceneLayout.overhead.heightMm / 1000 + 0.06);
+  const xs = [BENCH.minX - 0.02, BENCH.minX + BENCH.depthMm / 1000 + 0.01];
+  const ys = [-BENCH.thicknessM, maxH];
+  const zs = [BENCH.minZ - 0.01, BENCH.minZ + BENCH.widthMm / 1000 + 0.01];
+
+  let required = preset.minDistance || 0.45;
+  for (let ix = 0; ix < 2; ix += 1) {
+    for (let iy = 0; iy < 2; iy += 1) {
+      for (let iz = 0; iz < 2; iz += 1) {
+        fitVector.set(xs[ix] - fitTargetVec.x, ys[iy] - fitTargetVec.y, zs[iz] - fitTargetVec.z);
+        const u = Math.abs(fitVector.dot(fitRightVec));
+        const v = Math.abs(fitVector.dot(fitUpVec));
+        const w = fitVector.dot(fitDirVec);
+        const dH = w + (u * VIEW_FIT_MARGIN) / tanHalfH;
+        const dV = w + (v * VIEW_FIT_MARGIN) / tanHalfV;
+        if (dH > required) required = dH;
+        if (dV > required) required = dV;
+      }
+    }
+  }
+  return clampNumber(required, controls ? controls.minDistance : 0.12, controls ? controls.maxDistance : 3.6);
+}
+
+function applyView(viewName) {
+  if (viewName === "overhead_pov" || viewName === "wrist_pov") {
+    state.viewName = viewName;
+    state.activeCameraMode = viewName;
+    if (drag) cancelActiveDrag(false);
+    if (controls) controls.enabled = false;
+    if (renderer && renderer.domElement) renderer.domElement.style.cursor = "";
+    if (viewName === "overhead_pov" && overheadPovCamera && props && props.overhead) {
+      props.overhead.root.updateMatrixWorld(true);
+      syncPovCamera(overheadPovCamera, props.overhead.lensNode);
+    } else if (viewName === "wrist_pov" && wristPovCamera && wristCamera && rigs) {
+      rigs.follower.armRoot.updateMatrixWorld(true);
+      syncPovCamera(wristPovCamera, wristCamera.lensNode);
+    }
+    return;
+  }
+
+  const presets = state.sideBySideActive ? DUAL_VIEW_PRESETS : SINGLE_VIEW_PRESETS;
+  const key = presets[viewName] ? viewName : "iso";
+  const preset = presets[key];
+  state.viewName = key;
+  state.activeCameraMode = "orbit";
+  state.cameraAtPreset = true;
+  if (!camera || !controls) return;
+  const dist = computeFitDistance(preset);
+  camera.position.copy(fitTargetVec).addScaledVector(fitDirVec, dist);
+  controls.target.copy(fitTargetVec);
+  controls.enabled = !drag;
+  controls.update();
+}
+
+function syncPovCamera(povCam, lensNode) {
+  if (!povCam || !lensNode) return;
+  lensNode.getWorldPosition(poseVector);
+  lensNode.getWorldQuaternion(povCam.quaternion);
+  povCam.position.copy(poseVector);
+  povCam.updateMatrixWorld(true);
+}
+
+function activeCamera() {
+  if (state.activeCameraMode === "overhead_pov" && overheadPovCamera) return overheadPovCamera;
+  if (state.activeCameraMode === "wrist_pov" && wristPovCamera) return wristPovCamera;
+  return camera;
 }
 
 function resizeRenderer() {
@@ -880,16 +2013,63 @@ function resizeRenderer() {
   const width = host ? host.clientWidth : 0;
   const height = host ? host.clientHeight : 0;
   if (!width || !height) return;
+  const aspect = width / height;
   renderer.setSize(width, height, false);
-  camera.aspect = width / height;
+  camera.aspect = aspect;
   camera.updateProjectionMatrix();
+  if (overheadPovCamera) {
+    overheadPovCamera.aspect = aspect;
+    overheadPovCamera.updateProjectionMatrix();
+  }
+  if (wristPovCamera) {
+    wristPovCamera.aspect = aspect;
+    wristPovCamera.updateProjectionMatrix();
+  }
+  if (state.activeCameraMode === "orbit" && state.cameraAtPreset) applyView(state.viewName);
 }
 
 function renderFrame() {
   if (!renderer || !scene || !camera) return;
   if (doc && doc.hidden) { rafId = 0; return; }
-  if (controls) controls.update();
-  renderer.render(scene, camera);
+
+  if (state.activeCameraMode === "overhead_pov" && overheadPovCamera && props && props.overhead) {
+    const oh = props.overhead;
+    oh.root.updateMatrixWorld(true);
+    syncPovCamera(overheadPovCamera, oh.lensNode);
+    const prevVis = oh.cameraVisual.visible;
+    const prevFrustum = oh.frustumGroup.visible;
+    const prevRing = oh.hoverRing.visible;
+    oh.cameraVisual.visible = false;
+    oh.frustumGroup.visible = false;
+    oh.hoverRing.visible = false;
+    try {
+      renderer.render(scene, overheadPovCamera);
+    } finally {
+      oh.cameraVisual.visible = prevVis;
+      oh.frustumGroup.visible = prevFrustum;
+      oh.hoverRing.visible = prevRing;
+    }
+  } else if (state.activeCameraMode === "wrist_pov" && wristPovCamera && wristCamera && rigs) {
+    rigs.follower.armRoot.updateMatrixWorld(true);
+    syncPovCamera(wristPovCamera, wristCamera.lensNode);
+    const prevVis = wristCamera.cameraVisual.visible;
+    const prevFrustum = wristCamera.frustum.visible;
+    const prevBracket = wristCamera.mountBracket.visible;
+    wristCamera.cameraVisual.visible = false;
+    wristCamera.frustum.visible = false;
+    wristCamera.mountBracket.visible = false;
+    try {
+      renderer.render(scene, wristPovCamera);
+    } finally {
+      wristCamera.cameraVisual.visible = prevVis;
+      wristCamera.frustum.visible = prevFrustum;
+      wristCamera.mountBracket.visible = prevBracket;
+    }
+  } else {
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
   state.framesRendered += 1;
   rafId = root.requestAnimationFrame ? root.requestAnimationFrame(renderFrame) : 0;
 }
@@ -898,103 +2078,225 @@ function startLoop() {
   if (!rafId) renderFrame();
 }
 
-function applyView(viewName) {
-  const presets = state.sideBySideActive ? DUAL_VIEW_PRESETS : SINGLE_VIEW_PRESETS;
-  const preset = presets[viewName] || presets.iso;
-  state.viewName = presets[viewName] ? viewName : "iso";
-  if (!camera || !controls) return;
-  camera.position.set(preset.position[0], preset.position[1], preset.position[2]);
-  controls.target.set(preset.target[0], preset.target[1], preset.target[2]);
-  controls.update();
+// ---------------------------------------------------------------- 指针射线拾取与道具拖拽
+
+function updatePointerNdc(event) {
+  if (!renderer || !renderer.domElement) return false;
+  const rect = renderer.domElement.getBoundingClientRect();
+  if (!rect.width || !rect.height) return false;
+  pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  return true;
 }
 
-function createGroundLabelPlate(text, accentColor, zOffset) {
-  if (!doc || !doc.createElement) return null;
-  const canvas = doc.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = COLORS.labelBg;
-  ctx.fillRect(4, 4, canvas.width - 8, canvas.height - 8);
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(4, 4, 20, canvas.height - 8);
-  ctx.strokeStyle = accentColor;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-  ctx.fillStyle = COLORS.labelInk;
-  ctx.font = '700 44px system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, 266, 66);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  if (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
-    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+function pickProp() {
+  if (!props || !camera || state.propsLocked) return null;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hits = raycaster.intersectObjects(props.pickables, false);
+  for (let i = 0; i < hits.length; i += 1) {
+    const id = hits[i].object && hits[i].object.userData ? hits[i].object.userData.propId : null;
+    if (id) return {propId: id, point: hits[i].point, distance: hits[i].distance};
   }
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.26, 0.064),
-    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}),
-  );
-  plate.rotation.order = "YXZ";
-  plate.rotation.x = -Math.PI / 2;
-  plate.rotation.y = Math.PI / 2;
-  plate.position.set(0.215, 0.002, zOffset);
-  plate.renderOrder = 1;
-  return plate;
+  return null;
 }
 
-function buildWorkbenchPads() {
-  const tableMat = new THREE.MeshStandardMaterial({color: COLORS.table, roughness: 0.9, metalness: 0.0});
-  const singleGroup = new THREE.Group();
-  singleGroup.name = "so101-single-pad";
-  const singleCircle = new THREE.Mesh(new THREE.CircleGeometry(0.22, 64), tableMat);
-  singleCircle.rotation.x = -Math.PI / 2;
-  singleCircle.position.y = 0.0006;
-  singleCircle.receiveShadow = true;
-  singleGroup.add(singleCircle);
-  const singleRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.217, 0.222, 64),
-    new THREE.MeshStandardMaterial({color: COLORS.gridMajor, roughness: 0.85, metalness: 0.0}),
-  );
-  singleRing.rotation.x = -Math.PI / 2;
-  singleRing.position.y = 0.0012;
-  singleRing.receiveShadow = true;
-  singleGroup.add(singleRing);
-
-  const dualGroup = new THREE.Group();
-  dualGroup.name = "so101-dual-stage";
-  const addBay = (zOffset, accentColor, labelText) => {
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.165, 64), tableMat);
-    pad.rotation.x = -Math.PI / 2;
-    pad.position.set(0, 0.0006, zOffset);
-    pad.receiveShadow = true;
-    dualGroup.add(pad);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.162, 0.172, 64),
-      new THREE.MeshStandardMaterial({color: accentColor, roughness: 0.72, metalness: 0.08}),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, 0.0012, zOffset);
-    ring.receiveShadow = true;
-    dualGroup.add(ring);
-    const plate = createGroundLabelPlate(labelText, accentColor, zOffset);
-    if (plate) dualGroup.add(plate);
-  };
-  addBay(DUAL_HALF_GAP_M, COLORS.leaderSolid, "7.4V 主臂 · 只读");
-  addBay(-DUAL_HALF_GAP_M, COLORS.print, "12V 从臂");
-  const divider = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.68, 0.004),
-    new THREE.MeshBasicMaterial({color: COLORS.gridMajor}),
-  );
-  divider.rotation.x = -Math.PI / 2;
-  divider.position.set(0.12, 0.0014, 0);
-  dualGroup.add(divider);
-  dualGroup.visible = false;
-  return {singleGroup, dualGroup};
+function pickJoint() {
+  if (!rigs || !camera) return null;
+  const targets = [];
+  if (rigs.follower.armRoot.visible && rigs.follower.mode === "solid") {
+    for (let i = 0; i < rigs.follower.meshes.length; i += 1) targets.push(rigs.follower.meshes[i]);
+  }
+  if (rigs.leader.armRoot.visible && rigs.leader.mode === "leaderSolid") {
+    for (let i = 0; i < rigs.leader.meshes.length; i += 1) targets.push(rigs.leader.meshes[i]);
+  }
+  if (!targets.length) return null;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hits = raycaster.intersectObjects(targets, false);
+  if (!hits.length) return null;
+  const data = hits[0].object.userData;
+  if (!Number.isInteger(data.jointIndex)) return null;
+  return {jointIndex: data.jointIndex, rigId: data.rigId, distance: hits[0].distance};
 }
+
+function setHoveredJoint(jointIndex, rigId) {
+  const nextIndex = Number.isInteger(jointIndex) ? jointIndex : null;
+  const nextRig = nextIndex === null ? null : rigId;
+  if (state.hoveredJoint === nextIndex && state.hoveredRig === nextRig) return;
+  const indexChanged = state.hoveredJoint !== nextIndex;
+  state.hoveredJoint = nextIndex;
+  state.hoveredRig = nextRig;
+  refreshJointHighlights();
+  if (indexChanged) emit("onJointHover", state.hoveredJoint);
+}
+
+function cancelActiveDrag(emitEnd) {
+  if (!drag) return;
+  const pointerId = drag.pointerId;
+  drag = null;
+  if (renderer && renderer.domElement && renderer.domElement.releasePointerCapture) {
+    try { renderer.domElement.releasePointerCapture(pointerId); } catch (_) { /* 指针可能已释放 */ }
+  }
+  if (controls) controls.enabled = state.activeCameraMode === "orbit";
+  if (renderer && renderer.domElement) renderer.domElement.style.cursor = "";
+  if (emitEnd) emit("onLayoutChange", copySceneLayout(), "drag_end");
+}
+
+function setupPointerInteractions() {
+  if (!renderer || !renderer.domElement) return;
+  const dom = renderer.domElement;
+
+  // 在 OrbitControls 注册之前以 capture 阶段捕获 pointerdown，确保道具拖拽不会触发视角旋转。
+  dom.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    if (state.activeCameraMode !== "orbit") return;
+    if (!updatePointerNdc(event)) return;
+
+    const propHit = !state.propsLocked ? pickProp() : null;
+    const jointHit = pickJoint();
+    if (propHit && (!jointHit || propHit.distance < jointHit.distance)) {
+      dragPlane.set(WORLD_UP, -propHit.point.y);
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+        const propId = propHit.propId;
+        const cfg = state.sceneLayout[propId];
+        const cur = benchToWorld(cfg.xMm, cfg.yMm);
+        drag = {
+          propId,
+          pointerId: event.pointerId,
+          offsetX: cur.x - hitPoint.x,
+          offsetZ: cur.z - hitPoint.z,
+        };
+        pressInfo = null;
+        if (controls) controls.enabled = false;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        if (dom.setPointerCapture) {
+          try { dom.setPointerCapture(event.pointerId); } catch (_) { /* 忽略合成事件限制 */ }
+        }
+        setHoveredJoint(null, null);
+        state.selectedProp = propId;
+        state.hoveredProp = propId;
+        updatePropHighlights();
+        dom.style.cursor = "grabbing";
+        emit("onPropSelect", propId);
+        return;
+      }
+    }
+
+    pressInfo = {x: event.clientX, y: event.clientY, pointerId: event.pointerId};
+  }, {capture: true});
+
+  dom.addEventListener("pointermove", (event) => {
+    if (drag) {
+      if (event.pointerId !== drag.pointerId) return;
+      if (!updatePointerNdc(event)) return;
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+        const spec = PROP_SPECS[drag.propId];
+        const benchPos = worldToBench(hitPoint.x + drag.offsetX, hitPoint.z + drag.offsetZ);
+        state.sceneLayout[drag.propId].xMm = clampNumber(benchPos.xMm, spec.xMm.min, spec.xMm.max);
+        state.sceneLayout[drag.propId].yMm = clampNumber(benchPos.yMm, spec.yMm.min, spec.yMm.max);
+        updateProps();
+        emit("onLayoutChange", copySceneLayout(), "drag");
+      }
+      return;
+    }
+
+    if (state.activeCameraMode !== "orbit") {
+      dom.style.cursor = "";
+      return;
+    }
+    if (!updatePointerNdc(event)) return;
+
+    const propHit = !state.propsLocked ? pickProp() : null;
+    const jointHit = pickJoint();
+    if (propHit && (!jointHit || propHit.distance < jointHit.distance)) {
+      const propId = propHit.propId;
+      if (state.hoveredProp !== propId) {
+        state.hoveredProp = propId;
+        updatePropHighlights();
+      }
+      setHoveredJoint(null, null);
+      dom.style.cursor = "grab";
+      return;
+    }
+    if (state.hoveredProp !== null) {
+      state.hoveredProp = null;
+      updatePropHighlights();
+    }
+
+    if (jointHit) {
+      setHoveredJoint(jointHit.jointIndex, jointHit.rigId);
+      dom.style.cursor = "pointer";
+    } else {
+      setHoveredJoint(null, null);
+      dom.style.cursor = "";
+    }
+  });
+
+  dom.addEventListener("pointerup", (event) => {
+    if (drag) {
+      if (event.pointerId !== drag.pointerId) return;
+      cancelActiveDrag(true);
+      return;
+    }
+    if (!pressInfo || event.pointerId !== pressInfo.pointerId) return;
+    const moved = Math.hypot(event.clientX - pressInfo.x, event.clientY - pressInfo.y);
+    pressInfo = null;
+    if (moved >= 5 || state.activeCameraMode !== "orbit") return;
+    if (!updatePointerNdc(event)) return;
+
+    const jointHit = pickJoint();
+    if (jointHit) {
+      const same = state.selectedJoint === jointHit.jointIndex && state.selectedRig === jointHit.rigId;
+      state.selectedJoint = same ? null : jointHit.jointIndex;
+      state.selectedRig = same ? null : jointHit.rigId;
+      refreshJointHighlights();
+      emit("onJointSelect", state.selectedJoint);
+      return;
+    }
+
+    if (state.selectedJoint !== null) {
+      state.selectedJoint = null;
+      state.selectedRig = null;
+      refreshJointHighlights();
+      emit("onJointSelect", null);
+    }
+    if (state.selectedProp !== null) {
+      state.selectedProp = null;
+      updatePropHighlights();
+      emit("onPropSelect", null);
+    }
+  });
+
+  dom.addEventListener("pointercancel", (event) => {
+    if (pressInfo && event.pointerId === pressInfo.pointerId) pressInfo = null;
+    if (drag && event.pointerId === drag.pointerId) cancelActiveDrag(true);
+  });
+
+  dom.addEventListener("lostpointercapture", (event) => {
+    if (drag && event.pointerId === drag.pointerId) cancelActiveDrag(true);
+  });
+
+  if (root && root.addEventListener) {
+    root.addEventListener("blur", () => {
+      pressInfo = null;
+      cancelActiveDrag(true);
+    });
+  }
+
+  dom.addEventListener("pointerleave", () => {
+    if (drag) return;
+    if (state.hoveredProp !== null) {
+      state.hoveredProp = null;
+      updatePropHighlights();
+    }
+    setHoveredJoint(null, null);
+    dom.style.cursor = "";
+  });
+}
+
+// ---------------------------------------------------------------- 场景初始化与降级
 
 function initScene() {
   const host = doc ? doc.getElementById("viewerHost") : null;
@@ -1027,47 +2329,47 @@ function initScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.background);
 
-  camera = new THREE.PerspectiveCamera(38, 1, 0.01, 10);
+  camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.01, 12);
   camera.position.set(SINGLE_VIEW_PRESETS.iso.position[0], SINGLE_VIEW_PRESETS.iso.position[1], SINGLE_VIEW_PRESETS.iso.position[2]);
+  overheadPovCamera = new THREE.PerspectiveCamera(POV_CAMERA_FOV.overhead_pov, OVERHEAD_CAMERA.aspect, 0.01, 6);
+  wristPovCamera = new THREE.PerspectiveCamera(POV_CAMERA_FOV.wrist_pov, WRIST_CAMERA.aspect, 0.005, 4);
+
+  setupPointerInteractions();
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.target.set(SINGLE_VIEW_PRESETS.iso.target[0], SINGLE_VIEW_PRESETS.iso.target[1], SINGLE_VIEW_PRESETS.iso.target[2]);
-  controls.minDistance = 0.12;
-  controls.maxDistance = 2.6;
+  controls.minDistance = 0.14;
+  controls.maxDistance = 3.6;
   controls.maxPolarAngle = Math.PI / 2;
+  controls.addEventListener("start", () => { state.cameraAtPreset = false; });
   controls.update();
 
   scene.add(new THREE.HemisphereLight("#ffffff", "#b8c4ce", 1.05));
   const keyLight = new THREE.DirectionalLight("#fffdf5", 1.55);
-  keyLight.position.set(0.55, 0.95, 0.45);
+  keyLight.position.set(0.65, 1.15, 0.55);
   keyLight.castShadow = !softwareWebgl;
   keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.bias = -0.0004;
   keyLight.shadow.camera.near = 0.01;
   keyLight.shadow.camera.far = 10;
-  keyLight.shadow.camera.left = -0.75;
-  keyLight.shadow.camera.right = 0.75;
-  keyLight.shadow.camera.top = 0.75;
-  keyLight.shadow.camera.bottom = -0.75;
+  keyLight.shadow.camera.left = -0.85;
+  keyLight.shadow.camera.right = 0.85;
+  keyLight.shadow.camera.top = 0.85;
+  keyLight.shadow.camera.bottom = -0.85;
   scene.add(keyLight);
   const fillLight = new THREE.DirectionalLight("#dfe8f0", 0.55);
-  fillLight.position.set(-0.6, 0.45, -0.5);
+  fillLight.position.set(-0.6, 0.50, -0.5);
   scene.add(fillLight);
 
-  const grid = new THREE.GridHelper(1.20, 24, COLORS.gridMajor, COLORS.gridMinor);
-  grid.position.y = 0;
-  scene.add(grid);
-  const pads = buildWorkbenchPads();
-  singlePadGroup = pads.singleGroup;
-  dualStageGroup = pads.dualGroup;
-  scene.add(singlePadGroup, dualStageGroup);
+  bench = buildBench();
+  props = buildProps();
 
   rigs = {
-    follower: createArmRig(),
-    leader: createArmRig(),
-    ghost: createArmRig(),
-    fk: createArmRig(),
+    follower: createArmRig("follower"),
+    leader: createArmRig("leader"),
+    ghost: createArmRig("ghost"),
+    fk: createArmRig("fk"),
     list: null,
   };
   rigs.list = [rigs.follower, rigs.leader, rigs.ghost];
@@ -1076,9 +2378,12 @@ function initScene() {
   rigs.follower.setMode("hidden");
   rigs.leader.setMode("hidden");
   rigs.ghost.setMode("hidden");
+
   wristCamera = buildWristCamera(rigs.follower);
-  workcell = buildWorkcell();
-  positionWorkcell();
+  trail = buildTrail();
+  updateProps();
+  updateWristCamera();
+  syncTrailPlacement();
 
   attachGeometries();
   resizeRenderer();
@@ -1129,6 +2434,14 @@ function frameTimeAt(frames, index) {
   return 1 / 30;
 }
 
+function clampRawToSoft(raw6, limitsJoints) {
+  if (!raw6) return raw6;
+  return raw6.map((value, index) => {
+    const limit = softLimitFor(limitsJoints, index);
+    return limit ? clampNumber(value, limit.low, limit.high) : value;
+  });
+}
+
 function buildTrajectory(frames, limitsJoints) {
   if (!scene || !rigs) return null;
   const points = [];
@@ -1148,14 +2461,6 @@ function buildTrajectory(frames, limitsJoints) {
   line.name = "so101-preview-trajectory";
   line.position.z = state.sideBySideActive ? -DUAL_HALF_GAP_M : 0;
   return line;
-}
-
-function clampRawToSoft(raw6, limitsJoints) {
-  if (!raw6) return raw6;
-  return raw6.map((value, index) => {
-    const limit = softLimitFor(limitsJoints, index);
-    return limit ? clampNumber(value, limit.low, limit.high) : value;
-  });
 }
 
 function clearTrajectory() {
@@ -1187,7 +2492,11 @@ const api = {
     if (Array.isArray(limitsJoints)) state.limitsJoints = limitsJoints;
     if (sourceLabel !== undefined) state.sourceLabel = String(sourceLabel || "");
     state.liveRaw = sanitizeRaw6(raw6);
-    if (rigs) { applyRawToRig(rigs.follower, state.liveRaw); refreshSourceModes(); }
+    if (rigs) {
+      applyRawToRig(rigs.follower, state.liveRaw);
+      refreshSourceModes();
+      if (state.liveRaw) appendTrailFromRig(rigs.follower);
+    }
     if (state.sourceLabel) setText("poseSourceLabel", state.sourceLabel);
   },
   setGhostPose(raw6, limitsJoints, visible, label) {
@@ -1219,24 +2528,68 @@ const api = {
     applyView(viewName);
   },
   setWristCameraVisible(visible) {
-    state.wristCameraVisible = !!visible;
-    if (wristCamera) wristCamera.group.visible = state.wristCameraVisible;
+    state.sceneLayout.wrist.visible = !!visible;
+    updateWristCamera();
   },
   setWristFrustumVisible(visible) {
-    state.wristFrustumVisible = !!visible;
-    if (wristCamera) wristCamera.frustum.visible = state.wristFrustumVisible;
+    state.sceneLayout.wrist.showFrustum = !!visible;
+    updateWristCamera();
   },
-  setWorkcellConfig(config) {
-    applyWorkcellConfig(config);
-    return {ok: true, workcell: Object.assign({}, state.workcell)};
+  setSceneLayout(layout) {
+    state.sceneLayout = mergeSceneLayout(state.sceneLayout, layout);
+    if (state.propsLocked && drag) cancelActiveDrag(false);
+    updateProps();
+    updateWristCamera();
+    syncTrailPlacement();
+    return copySceneLayout();
   },
-  buildWorkcellWaypoints(config, limitsJoints) {
-    if (Array.isArray(limitsJoints)) state.limitsJoints = limitsJoints;
-    return buildWorkcellWaypoints(config, state.limitsJoints);
+  getSceneLayout() {
+    return copySceneLayout();
   },
-  getWorkcellState() {
-    return {ok: !!workcell, workcell: Object.assign({}, state.workcell),
-            wristCameraVisible: state.wristCameraVisible, wristFrustumVisible: state.wristFrustumVisible};
+  resetSceneLayout() {
+    if (drag) cancelActiveDrag(false);
+    const hadSelectedProp = state.selectedProp !== null;
+    state.sceneLayout = defaultSceneLayout();
+    state.propsLocked = false;
+    state.trailVisible = true;
+    state.selectedProp = null;
+    state.hoveredProp = null;
+    updateProps();
+    updateWristCamera();
+    syncTrailPlacement();
+    if (hadSelectedProp) emit("onPropSelect", null);
+    return copySceneLayout();
+  },
+  setPropsLocked(locked) {
+    state.propsLocked = !!locked;
+    if (state.propsLocked) {
+      if (drag) cancelActiveDrag(false);
+      state.hoveredProp = null;
+    }
+    updatePropHighlights();
+  },
+  selectProp(propId) {
+    state.selectedProp = propId === "overhead" || propId === "matA" || propId === "matB" ? propId : null;
+    updatePropHighlights();
+  },
+  setTrailVisible(visible) {
+    state.trailVisible = !!visible;
+    syncTrailPlacement();
+  },
+  clearTcpTrail() {
+    clearTrail();
+  },
+  setHighlightedJoint(jointIndex) {
+    state.highlightedJoint = Number.isInteger(jointIndex) && jointIndex >= 0 && jointIndex < JOINT_ORDER.length
+      ? jointIndex
+      : null;
+    refreshJointHighlights();
+  },
+  setCallbacks(handlers) {
+    if (!handlers || typeof handlers !== "object") return;
+    ["onLayoutChange", "onPropSelect", "onJointHover", "onJointSelect"].forEach((key) => {
+      if (key in handlers) callbacks[key] = typeof handlers[key] === "function" ? handlers[key] : null;
+    });
   },
   playPreviewFrames(frames, limitsJoints, onProgress, onDone) {
     const normalized = normalizeFrames(frames);
@@ -1256,8 +2609,7 @@ const api = {
     previewLine = buildTrajectory(normalized, state.limitsJoints);
     if (previewLine) scene.add(previewLine);
     const durations = [];
-    let total = 0;
-    for (let i = 0; i < normalized.length - 1; i += 1) { const d = frameTimeAt(normalized, i); durations.push(d); total += d; }
+    for (let i = 0; i < normalized.length - 1; i += 1) durations.push(frameTimeAt(normalized, i));
     const startedAt = root.performance && root.performance.now ? root.performance.now() : Date.now();
     const tick = () => {
       if (!state.previewActive) return;
@@ -1295,6 +2647,16 @@ const api = {
   },
   getDebugState() {
     const offsetOf = (rig) => (rig ? {x: rig.armRoot.position.x, y: rig.armRoot.position.y, z: rig.armRoot.position.z} : null);
+    const cam = activeCamera();
+    const cameraPose = cam ? {
+      mode: state.activeCameraMode,
+      position: [cam.position.x, cam.position.y, cam.position.z],
+      quaternion: [cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w],
+      target: state.activeCameraMode === "orbit" && controls
+        ? [controls.target.x, controls.target.y, controls.target.z]
+        : null,
+      fov: cam.fov,
+    } : null;
     return {
       ready: state.ready,
       webgl: state.webgl,
@@ -1316,11 +2678,20 @@ const api = {
       leaderVisible: rigs ? rigs.leader.armRoot.visible !== false : false,
       followerVisible: rigs ? rigs.follower.armRoot.visible !== false : false,
       viewName: state.viewName,
+      activeCameraMode: state.activeCameraMode,
       previewActive: state.previewActive,
-      wristCameraVisible: state.wristCameraVisible,
-      wristFrustumVisible: state.wristFrustumVisible,
-      workcell: Object.assign({}, state.workcell),
-      workcellBuilt: !!workcell,
+      wristCameraVisible: !!state.sceneLayout.wrist.visible,
+      wristFrustumVisible: !!state.sceneLayout.wrist.showFrustum,
+      benchMm: {width: BENCH.widthMm, depth: BENCH.depthMm, gridStep: BENCH.gridStepMm},
+      sceneLayout: copySceneLayout(),
+      selectedProp: state.selectedProp,
+      hoveredJoint: state.hoveredJoint,
+      selectedJoint: state.selectedJoint,
+      overheadFootprintCorners: state.overheadFootprintCorners.map((pair) => pair.slice()),
+      trailPointsCount: trail ? trail.count : 0,
+      trailVisible: state.trailVisible,
+      hasFakeObstacle: false,
+      cameraPose,
       meshErrors: state.meshErrors.slice(),
       baseLiftMm: state.baseLiftM * 1000,
     };
@@ -1350,3 +2721,4 @@ if (doc) {
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot);
   else boot();
 }
+
