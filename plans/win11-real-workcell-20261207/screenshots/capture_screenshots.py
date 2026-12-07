@@ -1196,6 +1196,53 @@ def main() -> int:
                 f"viewerWidth {viewer_width_before_collapse} -> {layout8_collapsed['viewerRect']['width']}, +{viewer_width_gain}px)"
             )
 
+            # Stress simultaneous alerts in the same isolated fake-hardware browser.
+            # Freeze API polling after the eight interactive cases so it cannot change
+            # this deliberately simultaneous synthetic UI state while we capture it.
+            cdp.eval("""(() => {
+              const fetchOriginal = window.fetch;
+              window.fetch = (url, ...args) => String(url).endsWith('/api/status')
+                ? new Promise(() => {}) : fetchOriginal(url, ...args);
+              document.getElementById('tabSerialBtn').click();
+            })()""")
+            time.sleep(0.6)
+            notice_results = []
+            for width, height in ((1280, 720), (1280, 800), (1440, 900)):
+                cdp.send("Emulation.setDeviceMetricsOverride", {
+                    "width": width, "height": height, "deviceScaleFactor": 1.5, "mobile": False,
+                })
+                geometry = cdp.eval("""(() => {
+                    const ids = ['connectionError','estopNotice','unloadFeedback','focusNotice'];
+                    for (const id of ids) document.getElementById(id).hidden = false;
+                    document.getElementById('connectionError').textContent =
+                      '串口连接已失效。请检查 USB 线、扩展坞和供电，重插后刷新串口并重新连接。';
+                    document.getElementById('unloadFeedback').textContent =
+                      '尚未确认六轴全部卸力；请在现场核对状态，必要时直接断电。';
+                    const stack = document.querySelector('.notice-stack').getBoundingClientRect();
+                    const controls = ['estopBtn','tabSerialBtn','tabControlBtn','tabRecordBtn',
+                      'portsBtn','connectBtn','disconnectBtn','resetEstopBtn'];
+                    return { width: innerWidth, height: innerHeight, dpi: devicePixelRatio,
+                      alerts: ids.map(id => {
+                        const r = document.getElementById(id).getBoundingClientRect();
+                        return r.height > 0 && r.bottom <= stack.bottom + 1;
+                      }),
+                      clicks: controls.map(id => {
+                        const el = document.getElementById(id), r = el.getBoundingClientRect();
+                        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                        return { id, hit: !!hit && el.contains(hit),
+                          overlaps: id !== 'resetEstopBtn' &&
+                            (Math.min(r.right, stack.right) > Math.max(r.left, stack.left)) &&
+                            (Math.min(r.bottom, stack.bottom) > Math.max(r.top, stack.top)) };
+                      })
+                    };
+                })()""")
+                assert geometry["width"] == width and geometry["height"] == height and geometry["dpi"] == 1.5, geometry
+                assert all(geometry["alerts"]), geometry
+                assert all(row["hit"] and not row["overlaps"] for row in geometry["clicks"]), geometry
+                geometry["screenshot"] = cdp.screenshot(HERE / f"09_notifications_{width}x{height}_150dpi.png")
+                notice_results.append(geometry)
+            report["assertions"]["alerts_do_not_cover_controls_at_150dpi"] = notice_results
+
             # -------------------------------------------------------- Final Error Audit
             cdp.drain_events(0.25)
             page_errors = cdp.eval("window.__so101Errors || []")

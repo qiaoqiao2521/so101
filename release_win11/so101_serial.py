@@ -53,8 +53,29 @@ class SerialError(RuntimeError):
     """Serial transport or device availability failure."""
 
 
+class SerialHandleLost(SerialError):
+    """The current transport handle cannot be used again."""
+
+
+def _transport_error(exc: Exception, message: str) -> SerialError:
+    # pyserial on Windows often embeds the OS error in a SerialException string.
+    detail = str(exc).casefold()
+    if (getattr(exc, "winerror", None) in (5, 6, 1167)
+            or getattr(exc, "errno", None) in (6, 9, 19)
+            or any(token in detail for token in (
+                "permissionerror(13", "winerror 5", "winerror 6", "invalid handle",
+                "invalid file descriptor", "拒绝访问", "句柄无效", "设备未连接",
+            ))):
+        return SerialHandleLost("串口连接已失效。请检查 USB 线、扩展坞和供电，重插后刷新串口并重新连接。")
+    return SerialError(message)
+
+
 class ProtocolError(SerialError):
     """A response was absent, incomplete or not a valid STS status packet."""
+
+
+class NoServoResponse(ProtocolError):
+    """The adapter is present but no servo responded to the request."""
 
 
 class _ServoStatusError(ProtocolError):
@@ -449,7 +470,7 @@ class STSBus:
         try:
             count = self.transport.write(payload)
         except Exception as exc:
-            raise SerialError(f"串口写入失败：{exc}") from exc
+            raise _transport_error(exc, "无法向串口发送数据，请检查 USB 连接。") from exc
         if count != len(payload):
             raise SerialError(f"串口发生短写：{count}/{len(payload)}")
 
@@ -458,13 +479,15 @@ class STSBus:
         while len(data) < count:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
+                if not data and count == 4:
+                    raise NoServoResponse("USB 串口无舵机应答（0/4 字节）。请检查机械臂独立 DC 供电、排插开关和通信线；COM 口出现不代表舵机已通电。")
                 raise ProtocolError(f"等待舵机响应超时，收到 {len(data)}/{count} 字节")
             try:
                 if hasattr(self.transport, "timeout"):
                     self.transport.timeout = min(remaining, self.timeout)
                 chunk = self.transport.read(count - len(data))
             except Exception as exc:
-                raise SerialError(f"串口读取失败：{exc}") from exc
+                raise _transport_error(exc, "无法从串口读取数据，请检查 USB 连接。") from exc
             if not isinstance(chunk, (bytes, bytearray)):
                 raise ProtocolError("串口返回了非字节数据")
             if len(chunk) > count - len(data):
@@ -479,7 +502,7 @@ class STSBus:
         try:
             self.transport.reset_input_buffer()
         except Exception as exc:
-            raise SerialError(f"无法清理前序串口残留数据：{exc}") from exc
+            raise _transport_error(exc, "无法清理串口缓冲，请检查 USB 连接。") from exc
         self._send(request)
         deadline = time.monotonic() + self.timeout
         header = self._read_exact(4, deadline)

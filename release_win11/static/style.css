@@ -773,21 +773,20 @@ select { min-width: 190px; }
   }
 
   .notice-stack {
-    position: fixed;
-    top: 56px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 40;
-    width: min(960px, 94vw);
-    max-height: 38vh;
+    /* Reserve actual layout space: no overlay over emergency or connection controls. */
+    flex: 0 0 auto;
+    max-height: 28vh;
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    pointer-events: none;
+    gap: 4px;
   }
-  .notice-stack > * { pointer-events: auto; }
-  .notice-stack .alert { margin-bottom: 0; box-shadow: var(--shadow); }
+  .notice-stack:not(:has(> :not([hidden], noscript))) { display: none; }
+  .notice-stack > :not([hidden]) { flex: 0 0 auto; }
+  .notice-stack .alert {
+    margin-bottom: 0; padding: 6px 12px; font-size: 13px; box-shadow: var(--shadow);
+  }
+  .notice-stack .alert button { min-height: 30px; padding: 4px 10px; }
 
   .workbench {
     flex: 1;
@@ -1023,4 +1022,8 @@ select { min-width: 190px; }
   .joint-readout { gap: 4px; }
   .joint-readout .degrees { font-size: 16px; }
   .joint-readout .raw { font-size: 10px; }
+}
+
+@media (min-width: 1024px) and (scripting: none) {
+  .notice-stack:has(noscript) { display: flex; }
 }

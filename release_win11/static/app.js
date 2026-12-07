@@ -66,8 +66,8 @@
     productActions: [], productPending: false, renameRecordingPending: false, productSelectSignature: "",
   };
   try {
-    state.clientId = sessionStorage.getItem("so101-client-id") || crypto.randomUUID();
-    sessionStorage.setItem("so101-client-id", state.clientId);
+    // A duplicated tab can inherit sessionStorage; do not inherit motion ownership.
+    state.clientId = crypto.randomUUID();
   } catch (_) {
     state.clientId = "page-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
   }

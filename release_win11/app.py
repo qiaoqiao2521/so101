@@ -31,7 +31,7 @@ import uuid
 import webbrowser
 
 from so101_serial import (
-    JOINT_NAMES, RESOLUTION, SafetyError, SerialError, calibration_path,
+    JOINT_NAMES, RESOLUTION, SafetyError, SerialError, SerialHandleLost, calibration_path,
     discover_ports, expected_ids, expected_leader_ids,
     export_snapshot as save_snapshot, file_sha256,
     load_calibration, load_config, open_bus, read_arm_snapshot, resolve_leader_port,
@@ -669,10 +669,15 @@ class Runtime:
                 self._read_calibration()
                 self._observe()
             except Exception:
-                bus.close()
                 self.bus = None
                 self.connected = False
-                self.mode = "disconnected"
+                self.snapshot = None
+                self._update_limits()
+                self.mode = "fault" if self.estop_latched else "disconnected"
+                try:
+                    bus.close()
+                except Exception:
+                    pass  # Preserve the original connection failure.
                 raise
             self.mode = "fault" if self.estop_latched else "observing"
             self.error = "" if not self.estop_latched else self.error
@@ -805,7 +810,10 @@ class Runtime:
                 self.leader_connected = False
                 self.leader_port = ""
                 self.leader_snapshot = None
-                bus.close()
+                try:
+                    bus.close()
+                except Exception:
+                    pass  # Preserve the original connection failure.
                 raise
             self.leader_error = ""
             return self.status()
@@ -870,7 +878,11 @@ class Runtime:
                 # Following stops and the follower is released; the leader is never written.
                 raise SafetyError(f"主臂读数失败，已停止跟随：{exc}") from exc
             # Pure observation: a leader read problem never touches the follower.
-            # Back off to record_interval_s instead of hammering an unplugged port on every 50ms tick.
+            if isinstance(exc, SerialHandleLost):
+                self.disconnect_leader()
+                self.leader_error = "主臂：" + str(exc)
+                return
+            # Retry intermittent protocol failures only at the observation cadence.
             self._leader_last_attempt = now
             self.leader_error = f"主臂只读轮询失败：{exc}"
 
@@ -1702,9 +1714,16 @@ class Runtime:
         if any(motor["torque_enabled"] != 1 for motor in self.snapshot["motors"]):
             raise SafetyError("动作期间检测到力矩状态异常")
         if self._last_sent:
-            maximum = self.settings["max_tracking_error_deg"] * TICKS_PER_DEG
-            if any(abs(m["raw"] - target) > maximum for m, target in zip(self.snapshot["motors"], self._last_sent)):
-                raise SafetyError("位置跟踪误差超限")
+            maximum_deg = self.settings["max_tracking_error_deg"]
+            maximum = maximum_deg * TICKS_PER_DEG
+            for label, motor, target in zip(("底座", "肩部", "肘部", "腕俯仰", "腕旋转", "夹爪"), self.snapshot["motors"], self._last_sent):
+                error = abs(motor["raw"] - target)
+                if error > maximum:
+                    raise SafetyError(
+                        f"位置跟踪误差超限：{label} "
+                        f"{error / TICKS_PER_DEG:.1f}°（上限 {maximum_deg:g}°）。"
+                        "请检查夹持物、负载或机械阻挡，勿提高限值继续运行。"
+                    )
 
     def step(self, now=None):
         with self.lock:
@@ -1780,6 +1799,19 @@ class Runtime:
                     self._last_observe_attempt = now
                     self.error = f"只读反馈失败：{exc}"
                     self.mode = "read_error"
+                    # A dead OS handle cannot recover, unlike packet timeouts.
+                    if isinstance(exc, SerialHandleLost):
+                        bus, self.bus = self.bus, None
+                        self.connected = False
+                        self.snapshot = None
+                        self._last_feedback = -math.inf
+                        self._update_limits()
+                        self.mode = "disconnected"
+                        if bus is not None:
+                            try:
+                                bus.close()
+                            except Exception:
+                                pass
                     # Never issue torque writes to recover a purely read-only connection.
                     if self._recording:
                         self._save_recording(self.error)

@@ -1,0 +1,2643 @@
+{
+  "ok": true,
+  "environment": "Headless Chromium (SwiftShader WebGL) + in-process release_win11/app.py + EmulatedSerial COM17/COM18 + real discover_ports",
+  "stages": {
+    "01_workcell_iso_default": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 336893
+      },
+      "layout": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollHeight": 900,
+        "bodyScrollHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewerRect": {
+          "left": 25,
+          "top": 150.3,
+          "right": 654.95,
+          "bottom": 680.88,
+          "width": 629.95,
+          "height": 530.58
+        },
+        "cameraDock": {
+          "hidden": false,
+          "left": 662.95,
+          "right": 926.95,
+          "top": 150.3,
+          "bottom": 680.88,
+          "width": 264,
+          "height": 530.58,
+          "cardCount": 2,
+          "listScrollHeight": 448,
+          "listClientHeight": 401,
+          "listScrollTop": 0,
+          "toggleBtnText": "收起相机",
+          "countBadgeText": "2 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            }
+          ]
+        },
+        "axesBottom": 890,
+        "rightBottom": 890,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 92.42,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 900,
+          "clientWidth": 900,
+          "rectRight": 926.95,
+          "maxItemRight": 797.16,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 84.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 391.4 / Y 228.9 / Z 0.0 mm",
+              "right": 263.34,
+              "scrollWidth": 169,
+              "clientWidth": 169
+            },
+            {
+              "text": "来源 待机参考姿态（未连接硬件）",
+              "right": 441.22,
+              "scrollWidth": 168,
+              "clientWidth": 168
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 650.41,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 729.28,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 797.16,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw —",
+            "degText": "—",
+            "leaderHidden": true,
+            "leaderText": "主臂只读 raw —"
+          }
+        ]
+      },
+      "ports_ui": {
+        "followerOptions": [
+          {
+            "value": "auto",
+            "text": "自动匹配已配置设备"
+          },
+          {
+            "value": "COM17",
+            "text": "COM17 · USB-SERIAL CH340 (COM17)"
+          },
+          {
+            "value": "COM18",
+            "text": "COM18 · FTDI USB Serial Port (COM18)"
+          }
+        ],
+        "leaderOptions": [
+          {
+            "value": "",
+            "text": "选择主臂串口"
+          },
+          {
+            "value": "COM17",
+            "text": "COM17 · USB-SERIAL CH340 (COM17)"
+          },
+          {
+            "value": "COM18",
+            "text": "COM18 · FTDI USB Serial Port (COM18)"
+          }
+        ],
+        "legacyWrapHidden": false,
+        "portDetail": "已枚举 2 个活动串口（已折叠 4 个传统串口）"
+      },
+      "media_calls_startup": [],
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 16,
+        "meshesTotal": 16,
+        "framesRendered": 19,
+        "liveRaw": null,
+        "ghostRaw": null,
+        "tcpMm": {
+          "x": 391.36209014486764,
+          "y": 228.86866967953125,
+          "z": 0.011349308754293741
+        },
+        "leaderRaw": null,
+        "ghostVisible": false,
+        "standbyActive": true,
+        "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.2
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.2
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.2
+        },
+        "leaderVisible": true,
+        "followerVisible": true,
+        "viewName": "iso",
+        "activeCameraMode": "orbit",
+        "previewActive": false,
+        "wristCameraVisible": true,
+        "wristFrustumVisible": false,
+        "overheadCameraVisible": true,
+        "overheadFrustumVisible": false,
+        "customCamerasCount": 0,
+        "customCameraIds": [],
+        "benchMm": {
+          "width": 800,
+          "depth": 600,
+          "gridStep": 50
+        },
+        "sceneLayout": {
+          "overhead": {
+            "xMm": 340,
+            "yMm": 70,
+            "heightMm": 550,
+            "yawDeg": -24,
+            "pitchDeg": -70,
+            "visible": true,
+            "showFrustum": false,
+            "frustum": false
+          },
+          "matA": {
+            "xMm": 105,
+            "yMm": 350,
+            "yawDeg": 0
+          },
+          "matB": {
+            "xMm": 295,
+            "yMm": 350,
+            "yawDeg": 0
+          },
+          "wrist": {
+            "visible": true,
+            "showFrustum": false,
+            "frustum": false,
+            "offsetAxialMm": 0,
+            "offsetRadialMm": 0,
+            "pitchDeg": 0
+          },
+          "customCameras": [],
+          "locked": false,
+          "trailEnabled": true,
+          "trail": true
+        },
+        "selectedProp": null,
+        "hoveredJoint": null,
+        "selectedJoint": null,
+        "overheadFootprintCorners": [
+          [
+            0.5989,
+            -0.4168
+          ],
+          [
+            0.3337,
+            0.1787
+          ],
+          [
+            -0.0509,
+            -0.08
+          ],
+          [
+            0.1493,
+            -0.5295
+          ]
+        ],
+        "trailPointsCount": 0,
+        "trailVisible": true,
+        "hasFakeObstacle": false,
+        "cameraPose": {
+          "mode": "orbit",
+          "position": [
+            1.2746588601722018,
+            0.8764392401148012,
+            0.7715499508928628
+          ],
+          "quaternion": [
+            -0.21853905301390716,
+            0.44251954171783964,
+            0.1121296733792349,
+            0.8624639551039127
+          ],
+          "target": [
+            0.2,
+            0.16,
+            0
+          ],
+          "fov": 38
+        },
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "canvas_pixels": {
+        "width": 630,
+        "height": 531,
+        "unique_rgb": 5411,
+        "luma_mean": 222.6,
+        "luma_stddev": 37.79
+      }
+    },
+    "02_scene_tab_props_and_persist": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 317059
+      },
+      "uvc_default_open": false,
+      "stored_after_lock": {
+        "overhead": {
+          "xMm": 340,
+          "yMm": 70,
+          "heightMm": 620,
+          "yawDeg": -18,
+          "pitchDeg": -70,
+          "visible": true,
+          "frustum": false,
+          "showFrustum": false
+        },
+        "matA": {
+          "xMm": 95,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "matB": {
+          "xMm": 295,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "wrist": {
+          "offsetAxialMm": 0,
+          "offsetRadialMm": 0,
+          "pitchDeg": 0,
+          "visible": true,
+          "frustum": false,
+          "showFrustum": false
+        },
+        "customCameras": [],
+        "locked": true,
+        "trail": true,
+        "trailEnabled": true
+      },
+      "sceneLayout_locked": {
+        "overhead": {
+          "xMm": 340,
+          "yMm": 70,
+          "heightMm": 620,
+          "yawDeg": -18,
+          "pitchDeg": -70,
+          "visible": true,
+          "showFrustum": false,
+          "frustum": false
+        },
+        "matA": {
+          "xMm": 95,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "matB": {
+          "xMm": 295,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "wrist": {
+          "visible": true,
+          "showFrustum": false,
+          "frustum": false,
+          "offsetAxialMm": 0,
+          "offsetRadialMm": 0,
+          "pitchDeg": 0
+        },
+        "customCameras": [],
+        "locked": true,
+        "trailEnabled": true,
+        "trail": true
+      },
+      "sceneLayout_after_reset": {
+        "overhead": {
+          "xMm": 340,
+          "yMm": 70,
+          "heightMm": 550,
+          "yawDeg": -24,
+          "pitchDeg": -70,
+          "visible": true,
+          "showFrustum": false,
+          "frustum": false
+        },
+        "matA": {
+          "xMm": 105,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "matB": {
+          "xMm": 295,
+          "yMm": 350,
+          "yawDeg": 0
+        },
+        "wrist": {
+          "visible": true,
+          "showFrustum": false,
+          "frustum": false,
+          "offsetAxialMm": 0,
+          "offsetRadialMm": 0,
+          "pitchDeg": 0
+        },
+        "customCameras": [],
+        "locked": false,
+        "trailEnabled": true,
+        "trail": true
+      },
+      "overheadPillActiveBeforeReset": true,
+      "overheadPillActiveAfterReset": false
+    },
+    "03_overhead_pov": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 370307
+      },
+      "cameraModeLabel": "顶视 200W POV",
+      "activeCameraMode": "overhead_pov",
+      "cameraPose": {
+        "mode": "overhead_pov",
+        "position": [
+          0.05742214661059119,
+          0.5148569160323171,
+          -0.30107715259771645
+        ],
+        "quaternion": [
+          0.31239211680159185,
+          0.6869987102175039,
+          0.4810416756346442,
+          -0.4461421789321433
+        ],
+        "target": null,
+        "fov": 42
+      },
+      "canvas_pixels": {
+        "width": 630,
+        "height": 531,
+        "unique_rgb": 4942,
+        "luma_mean": 193.36,
+        "luma_stddev": 51.88
+      }
+    },
+    "04_wrist_pov": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 281914
+      },
+      "cameraModeLabel": "腕部 100W POV",
+      "activeCameraMode": "wrist_pov",
+      "wristInspectPose": [
+        2048,
+        1780,
+        2460,
+        2560,
+        2048,
+        1840
+      ],
+      "wristPitchDuringCapture": -6,
+      "wristPitchRestored": 0,
+      "cameraPose": {
+        "mode": "wrist_pov",
+        "position": [
+          0.24319265388664288,
+          0.10868496439458225,
+          -0.17241069084984417
+        ],
+        "quaternion": [
+          -0.35730853181747485,
+          -0.6081016654978958,
+          -0.3882889718124969,
+          0.5931062901810981
+        ],
+        "target": null,
+        "fov": 58
+      },
+      "canvas_pixels": {
+        "width": 630,
+        "height": 531,
+        "unique_rgb": 2396,
+        "luma_mean": 217.87,
+        "luma_stddev": 29.98
+      }
+    },
+    "05_trail_raycast_connected": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 363721
+      },
+      "hit_point": {
+        "x": 366.1,
+        "y": 333,
+        "joint": 2
+      },
+      "uvc_after_click": {
+        "drawerOpen": false,
+        "dockHidden": false,
+        "topPlaceholderHidden": false,
+        "topPlaceholderText": "无法打开 200W 顶视 摄像头：Permission denied。请检查设备占用与浏览器权限；不影响机械臂控制。",
+        "uvcStatus": "200W 顶视 未开启：Permission denied",
+        "mediaCalls": [
+          "getUserMedia"
+        ]
+      },
+      "debug_state": {
+        "ready": true,
+        "webgl": true,
+        "meshesLoaded": 16,
+        "meshesTotal": 16,
+        "framesRendered": 425,
+        "liveRaw": [
+          1860,
+          1940,
+          2220,
+          1920,
+          2048,
+          2260
+        ],
+        "ghostRaw": null,
+        "tcpMm": {
+          "x": 358.50885443880316,
+          "y": 234.34245102336212,
+          "z": 94.84571574901477
+        },
+        "leaderRaw": [
+          1820,
+          2220,
+          1860,
+          2120,
+          1920,
+          2080
+        ],
+        "ghostVisible": false,
+        "standbyActive": false,
+        "sourceMode": "auto",
+        "layoutMode": "side_by_side",
+        "sideBySideActive": true,
+        "leaderBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": 0.2
+        },
+        "followerBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.2
+        },
+        "ghostBaseOffsetM": {
+          "x": 0,
+          "y": 0.00239999999999972,
+          "z": -0.2
+        },
+        "leaderVisible": true,
+        "followerVisible": true,
+        "viewName": "iso",
+        "activeCameraMode": "orbit",
+        "previewActive": false,
+        "wristCameraVisible": true,
+        "wristFrustumVisible": false,
+        "overheadCameraVisible": true,
+        "overheadFrustumVisible": false,
+        "customCamerasCount": 0,
+        "customCameraIds": [],
+        "benchMm": {
+          "width": 800,
+          "depth": 600,
+          "gridStep": 50
+        },
+        "sceneLayout": {
+          "overhead": {
+            "xMm": 340,
+            "yMm": 70,
+            "heightMm": 550,
+            "yawDeg": -24,
+            "pitchDeg": -70,
+            "visible": true,
+            "showFrustum": false,
+            "frustum": false
+          },
+          "matA": {
+            "xMm": 105,
+            "yMm": 350,
+            "yawDeg": 0
+          },
+          "matB": {
+            "xMm": 295,
+            "yMm": 350,
+            "yawDeg": 0
+          },
+          "wrist": {
+            "visible": true,
+            "showFrustum": false,
+            "frustum": false,
+            "offsetAxialMm": 0,
+            "offsetRadialMm": 0,
+            "pitchDeg": 0
+          },
+          "customCameras": [],
+          "locked": false,
+          "trailEnabled": true,
+          "trail": true
+        },
+        "selectedProp": null,
+        "hoveredJoint": 2,
+        "selectedJoint": 2,
+        "overheadFootprintCorners": [
+          [
+            0.5989,
+            -0.4168
+          ],
+          [
+            0.3337,
+            0.1787
+          ],
+          [
+            -0.0509,
+            -0.08
+          ],
+          [
+            0.1493,
+            -0.5295
+          ]
+        ],
+        "trailPointsCount": 7,
+        "trailVisible": true,
+        "hasFakeObstacle": false,
+        "cameraPose": {
+          "mode": "orbit",
+          "position": [
+            1.2746588601722018,
+            0.8764392401148012,
+            0.7715499508928628
+          ],
+          "quaternion": [
+            -0.21853905301390716,
+            0.44251954171783964,
+            0.1121296733792349,
+            0.8624639551039127
+          ],
+          "target": [
+            0.2,
+            0.16,
+            0
+          ],
+          "fov": 38
+        },
+        "meshErrors": [],
+        "baseLiftMm": 2.39999999999972
+      },
+      "axis_cards": [
+        {
+          "index": 0,
+          "text": "底座",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 24,
+          "scrollWidth": 24,
+          "clientWidth": 24,
+          "hovered": false,
+          "selected": false,
+          "rawText": "raw 1860",
+          "degText": "163.48°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 1820"
+        },
+        {
+          "index": 1,
+          "text": "肩部",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 24,
+          "scrollWidth": 24,
+          "clientWidth": 24,
+          "hovered": false,
+          "selected": false,
+          "rawText": "raw 1940",
+          "degText": "170.51°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 2220"
+        },
+        {
+          "index": 2,
+          "text": "肘部",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 24,
+          "scrollWidth": 24,
+          "clientWidth": 24,
+          "hovered": true,
+          "selected": true,
+          "rawText": "raw 2220",
+          "degText": "195.12°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 1860"
+        },
+        {
+          "index": 3,
+          "text": "腕俯仰",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 36,
+          "scrollWidth": 36,
+          "clientWidth": 36,
+          "hovered": false,
+          "selected": false,
+          "rawText": "raw 1920",
+          "degText": "168.75°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 2120"
+        },
+        {
+          "index": 4,
+          "text": "腕旋转",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 36,
+          "scrollWidth": 36,
+          "clientWidth": 36,
+          "hovered": false,
+          "selected": false,
+          "rawText": "raw 2048",
+          "degText": "180.00°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 1920"
+        },
+        {
+          "index": 5,
+          "text": "夹爪",
+          "lineRects": 1,
+          "height": 18.59,
+          "width": 24,
+          "scrollWidth": 24,
+          "clientWidth": 24,
+          "hovered": false,
+          "selected": false,
+          "rawText": "raw 2260",
+          "degText": "198.63°",
+          "leaderHidden": false,
+          "leaderText": "主臂只读 raw 2080"
+        }
+      ]
+    },
+    "06_compact_1024x768": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
+        "width": 1024,
+        "height": 768,
+        "bytes": 258357
+      },
+      "layout": {
+        "innerWidth": 1024,
+        "innerHeight": 768,
+        "docScrollHeight": 768,
+        "bodyScrollHeight": 768,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "viewerRect": {
+          "left": 23,
+          "top": 171.11,
+          "right": 396.39,
+          "bottom": 420.44,
+          "width": 373.39,
+          "height": 249.33
+        },
+        "cameraDock": {
+          "hidden": false,
+          "left": 404.39,
+          "right": 654.39,
+          "top": 171.11,
+          "bottom": 420.44,
+          "width": 250,
+          "height": 249.33,
+          "cardCount": 2,
+          "listScrollHeight": 339,
+          "listClientHeight": 137,
+          "listScrollTop": 0,
+          "toggleBtnText": "收起相机",
+          "countBadgeText": "2 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 216,
+              "height": 84,
+              "aspectRatio": 2.571
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 216,
+              "height": 84,
+              "aspectRatio": 2.571
+            }
+          ]
+        },
+        "axesBottom": 758,
+        "rightBottom": 758,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 64.11,
+            "lineRects": 1,
+            "scrollWidth": 62,
+            "clientWidth": 62
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 64.13,
+            "lineRects": 1,
+            "scrollWidth": 62,
+            "clientWidth": 62
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 64.11,
+            "lineRects": 1,
+            "scrollWidth": 62,
+            "clientWidth": 62
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 64.13,
+            "lineRects": 1,
+            "scrollWidth": 62,
+            "clientWidth": 62
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 64.13,
+            "lineRects": 1,
+            "scrollWidth": 62,
+            "clientWidth": 62
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 629,
+          "clientWidth": 629,
+          "rectRight": 654.39,
+          "maxItemRight": 611.31,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 82.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 358.5 / Y 234.3 / Z 94.8 mm",
+              "right": 267.64,
+              "scrollWidth": 175,
+              "clientWidth": 175
+            },
+            {
+              "text": "来源 12V 从臂编码器读回",
+              "right": 402.13,
+              "scrollWidth": 124,
+              "clientWidth": 124
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 611.31,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 100.88,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 168.75,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 15,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1860",
+            "degText": "163.48°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1820"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 15,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1940",
+            "degText": "170.51°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2220"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 15,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": true,
+            "selected": true,
+            "rawText": "raw 2220",
+            "degText": "195.12°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1860"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 15,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1920",
+            "degText": "168.75°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2120"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 15,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2048",
+            "degText": "180.00°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1920"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 15,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2260",
+            "degText": "198.63°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2080"
+          }
+        ]
+      }
+    },
+    "07_camera_dock_free_add": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 362867
+      },
+      "layout": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollHeight": 900,
+        "bodyScrollHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewerRect": {
+          "left": 25,
+          "top": 150.3,
+          "right": 654.95,
+          "bottom": 655.38,
+          "width": 629.95,
+          "height": 505.08
+        },
+        "cameraDock": {
+          "hidden": false,
+          "left": 662.95,
+          "right": 926.95,
+          "top": 150.3,
+          "bottom": 655.38,
+          "width": 264,
+          "height": 505.08,
+          "cardCount": 4,
+          "listScrollHeight": 893,
+          "listClientHeight": 375,
+          "listScrollTop": 443,
+          "toggleBtnText": "收起相机",
+          "countBadgeText": "4 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-cam_3",
+              "cameraId": "cam_3",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-cam_4",
+              "cameraId": "cam_4",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            }
+          ]
+        },
+        "axesBottom": 890,
+        "rightBottom": 890,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 92.42,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 900,
+          "clientWidth": 900,
+          "rectRight": 926.95,
+          "maxItemRight": 760.06,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 84.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 358.5 / Y 234.3 / Z 94.8 mm",
+              "right": 269.64,
+              "scrollWidth": 175,
+              "clientWidth": 175
+            },
+            {
+              "text": "来源 12V 从臂编码器读回",
+              "right": 404.13,
+              "scrollWidth": 124,
+              "clientWidth": 124
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 613.31,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 692.19,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 760.06,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1860",
+            "degText": "163.48°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1820"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1940",
+            "degText": "170.51°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2220"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": true,
+            "selected": true,
+            "rawText": "raw 2220",
+            "degText": "195.12°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1860"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1920",
+            "degText": "168.75°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2120"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2048",
+            "degText": "180.00°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1920"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2260",
+            "degText": "198.63°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2080"
+          }
+        ]
+      },
+      "cam3_mirror_state": {
+        "videoMirrored": false,
+        "btnActive": false,
+        "globalMirrorChecked": false
+      },
+      "stored_cameras": {
+        "dockOpen": true,
+        "mirrorAll": false,
+        "nextId": 5,
+        "cameras": [
+          {
+            "id": "top",
+            "name": "200W 顶视",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "wrist",
+            "name": "100W 腕部",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "cam_3",
+            "name": "侧视工位",
+            "deviceId": "",
+            "mirror": false
+          },
+          {
+            "id": "cam_4",
+            "name": "物料检测",
+            "deviceId": "",
+            "mirror": true
+          }
+        ]
+      }
+    },
+    "08_camera_dock_collapsed": {
+      "screenshot": {
+        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 318002
+      },
+      "layout_after_delete": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollHeight": 900,
+        "bodyScrollHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewerRect": {
+          "left": 25,
+          "top": 150.3,
+          "right": 654.95,
+          "bottom": 655.38,
+          "width": 629.95,
+          "height": 505.08
+        },
+        "cameraDock": {
+          "hidden": false,
+          "left": 662.95,
+          "right": 926.95,
+          "top": 150.3,
+          "bottom": 655.38,
+          "width": 264,
+          "height": 505.08,
+          "cardCount": 3,
+          "listScrollHeight": 670,
+          "listClientHeight": 390,
+          "listScrollTop": 280,
+          "toggleBtnText": "收起相机",
+          "countBadgeText": "3 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-cam_3",
+              "cameraId": "cam_3",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            }
+          ]
+        },
+        "axesBottom": 890,
+        "rightBottom": 890,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 92.42,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 900,
+          "clientWidth": 900,
+          "rectRight": 926.95,
+          "maxItemRight": 760.06,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 84.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 358.5 / Y 234.3 / Z 94.8 mm",
+              "right": 269.64,
+              "scrollWidth": 175,
+              "clientWidth": 175
+            },
+            {
+              "text": "来源 12V 从臂编码器读回",
+              "right": 404.13,
+              "scrollWidth": 124,
+              "clientWidth": 124
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 613.31,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 692.19,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 760.06,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1860",
+            "degText": "163.48°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1820"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1940",
+            "degText": "170.51°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2220"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": true,
+            "selected": true,
+            "rawText": "raw 2220",
+            "degText": "195.12°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1860"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1920",
+            "degText": "168.75°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2120"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2048",
+            "degText": "180.00°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1920"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2260",
+            "degText": "198.63°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2080"
+          }
+        ]
+      },
+      "layout_collapsed": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollHeight": 900,
+        "bodyScrollHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewerRect": {
+          "left": 25,
+          "top": 150.3,
+          "right": 926.95,
+          "bottom": 655.38,
+          "width": 901.95,
+          "height": 505.08
+        },
+        "cameraDock": {
+          "hidden": true,
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0,
+          "cardCount": 3,
+          "listScrollHeight": 0,
+          "listClientHeight": 0,
+          "listScrollTop": 0,
+          "toggleBtnText": "展开相机 (3)",
+          "countBadgeText": "3 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 0,
+              "height": 0,
+              "aspectRatio": 0
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 0,
+              "height": 0,
+              "aspectRatio": 0
+            },
+            {
+              "cardId": "camera-card-cam_3",
+              "cameraId": "cam_3",
+              "width": 0,
+              "height": 0,
+              "aspectRatio": 0
+            }
+          ]
+        },
+        "axesBottom": 890,
+        "rightBottom": 890,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 92.42,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 900,
+          "clientWidth": 900,
+          "rectRight": 926.95,
+          "maxItemRight": 760.06,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 84.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 358.5 / Y 234.3 / Z 94.8 mm",
+              "right": 269.64,
+              "scrollWidth": 175,
+              "clientWidth": 175
+            },
+            {
+              "text": "来源 12V 从臂编码器读回",
+              "right": 404.13,
+              "scrollWidth": 124,
+              "clientWidth": 124
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 613.31,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 692.19,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 760.06,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1860",
+            "degText": "163.48°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1820"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1940",
+            "degText": "170.51°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2220"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": true,
+            "selected": true,
+            "rawText": "raw 2220",
+            "degText": "195.12°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1860"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1920",
+            "degText": "168.75°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2120"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2048",
+            "degText": "180.00°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1920"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2260",
+            "degText": "198.63°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2080"
+          }
+        ]
+      },
+      "layout_restored": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollHeight": 900,
+        "bodyScrollHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewerRect": {
+          "left": 25,
+          "top": 150.3,
+          "right": 654.95,
+          "bottom": 655.38,
+          "width": 629.95,
+          "height": 505.08
+        },
+        "cameraDock": {
+          "hidden": false,
+          "left": 662.95,
+          "right": 926.95,
+          "top": 150.3,
+          "bottom": 655.38,
+          "width": 264,
+          "height": 505.08,
+          "cardCount": 2,
+          "listScrollHeight": 448,
+          "listClientHeight": 375,
+          "listScrollTop": 73,
+          "toggleBtnText": "收起相机",
+          "countBadgeText": "2 路",
+          "stages": [
+            {
+              "cardId": "camera-card-top",
+              "cameraId": "top",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            },
+            {
+              "cardId": "camera-card-wrist",
+              "cameraId": "wrist",
+              "width": 228,
+              "height": 128.25,
+              "aspectRatio": 1.778
+            }
+          ]
+        },
+        "axesBottom": 890,
+        "rightBottom": 890,
+        "tabCount": 5,
+        "tabs": [
+          {
+            "id": "tabSerialBtn",
+            "text": "串口与双臂",
+            "active": true,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabControlBtn",
+            "text": "滑块与预设",
+            "active": false,
+            "height": 30,
+            "width": 92.42,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabRecordBtn",
+            "text": "录制与回放",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabSceneBtn",
+            "text": "工位与相机",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          },
+          {
+            "id": "tabLogBtn",
+            "text": "操作日志",
+            "active": false,
+            "height": 30,
+            "width": 92.41,
+            "lineRects": 1,
+            "scrollWidth": 90,
+            "clientWidth": 90
+          }
+        ],
+        "telemetry": {
+          "scrollWidth": 900,
+          "clientWidth": 900,
+          "rectRight": 926.95,
+          "maxItemRight": 760.06,
+          "items": [
+            {
+              "text": "STL 16/16",
+              "right": 84.5,
+              "scrollWidth": 51,
+              "clientWidth": 51
+            },
+            {
+              "text": "TCP X 358.5 / Y 234.3 / Z 94.8 mm",
+              "right": 269.64,
+              "scrollWidth": 175,
+              "clientWidth": 175
+            },
+            {
+              "text": "来源 12V 从臂编码器读回",
+              "right": 404.13,
+              "scrollWidth": 124,
+              "clientWidth": 124
+            },
+            {
+              "text": "排布 并排（左 7.4V 主臂 / 右 12V 从臂）",
+              "right": 613.31,
+              "scrollWidth": 199,
+              "clientWidth": 199
+            },
+            {
+              "text": "视角 自由视角",
+              "right": 692.19,
+              "scrollWidth": 69,
+              "clientWidth": 69
+            },
+            {
+              "text": "虚影 未设置",
+              "right": 760.06,
+              "scrollWidth": 58,
+              "clientWidth": 58
+            }
+          ]
+        },
+        "axisCards": [
+          {
+            "index": 0,
+            "text": "底座",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1860",
+            "degText": "163.48°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1820"
+          },
+          {
+            "index": 1,
+            "text": "肩部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1940",
+            "degText": "170.51°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2220"
+          },
+          {
+            "index": 2,
+            "text": "肘部",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": true,
+            "selected": true,
+            "rawText": "raw 2220",
+            "degText": "195.12°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1860"
+          },
+          {
+            "index": 3,
+            "text": "腕俯仰",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 1920",
+            "degText": "168.75°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2120"
+          },
+          {
+            "index": 4,
+            "text": "腕旋转",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 36,
+            "scrollWidth": 36,
+            "clientWidth": 36,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2048",
+            "degText": "180.00°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 1920"
+          },
+          {
+            "index": 5,
+            "text": "夹爪",
+            "lineRects": 1,
+            "height": 18.59,
+            "width": 24,
+            "scrollWidth": 24,
+            "clientWidth": 24,
+            "hovered": false,
+            "selected": false,
+            "rawText": "raw 2260",
+            "degText": "198.63°",
+            "leaderHidden": false,
+            "leaderText": "主臂只读 raw 2080"
+          }
+        ]
+      },
+      "viewer_width_before_collapse": 629.95,
+      "viewer_width_after_collapse": 901.95,
+      "viewer_width_gain": 272.0,
+      "stored_after_delete": {
+        "dockOpen": true,
+        "mirrorAll": false,
+        "nextId": 5,
+        "cameras": [
+          {
+            "id": "top",
+            "name": "200W 顶视",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "wrist",
+            "name": "100W 腕部",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "cam_3",
+            "name": "侧视工位",
+            "deviceId": "",
+            "mirror": false
+          }
+        ]
+      },
+      "stored_collapsed": {
+        "dockOpen": false,
+        "mirrorAll": false,
+        "nextId": 5,
+        "cameras": [
+          {
+            "id": "top",
+            "name": "200W 顶视",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "wrist",
+            "name": "100W 腕部",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "cam_3",
+            "name": "侧视工位",
+            "deviceId": "",
+            "mirror": false
+          }
+        ]
+      },
+      "stored_restored": {
+        "dockOpen": true,
+        "mirrorAll": true,
+        "nextId": 3,
+        "cameras": [
+          {
+            "id": "top",
+            "name": "200W 顶视",
+            "deviceId": "",
+            "mirror": true
+          },
+          {
+            "id": "wrist",
+            "name": "100W 腕部",
+            "deviceId": "",
+            "mirror": true
+          }
+        ]
+      },
+      "canvas_pixels": {
+        "width": 902,
+        "height": 505,
+        "unique_rgb": 5387,
+        "luma_mean": 227.84,
+        "luma_stddev": 29.55
+      }
+    }
+  },
+  "assertions": {
+    "stage1_iso_default": {
+      "passed": true,
+      "meshesLoaded": 16,
+      "ready": true,
+      "hasFakeObstacle": false,
+      "benchMm": {
+        "width": 800,
+        "depth": 600,
+        "gridStep": 50
+      },
+      "overheadFootprintCornersCount": 4,
+      "docScrollHeight": 900,
+      "bodyScrollHeight": 900,
+      "tabCount": 5,
+      "axisTitles": [
+        "底座",
+        "肩部",
+        "肘部",
+        "腕俯仰",
+        "腕旋转",
+        "夹爪"
+      ],
+      "axisTitlesSingleLine": true,
+      "telemetryNoClip": true,
+      "telemetryScrollWidth": 900,
+      "telemetryClientWidth": 900,
+      "telemetryMaxItemRight": 797.16,
+      "telemetryRectRight": 926.95,
+      "legacyPortsFolded": true,
+      "startupMediaCallsCount": 0,
+      "cameraDockHidden": false,
+      "cameraDockWidth": 264,
+      "cameraDockHeight": 530.58,
+      "cameraDockBottom": 680.88,
+      "cameraDockCardCount": 2,
+      "cameraDockStageAspects": [
+        1.778,
+        1.778
+      ]
+    },
+    "stage2_scene_props_persist_reset": {
+      "passed": true,
+      "uvcDrawerDefaultOpen": false,
+      "persistedHeightMm": 620,
+      "persistedYawDeg": -18,
+      "persistedMatAXMm": 95,
+      "viewerHeightMm": 620,
+      "lockedAfterToggle": true,
+      "overheadPillActiveBeforeReset": true,
+      "overheadPillActiveAfterReset": false,
+      "selectedPropAfterReset": null,
+      "resetHeightMm": 550,
+      "resetLocked": false
+    },
+    "stage3_overhead_pov": {
+      "passed": true,
+      "activeCameraMode": "overhead_pov",
+      "cameraModeLabel": "顶视 200W POV",
+      "canvasUniqueRgb": 4942
+    },
+    "stage4_wrist_pov": {
+      "passed": true,
+      "activeCameraMode": "wrist_pov",
+      "cameraModeLabel": "腕部 100W POV",
+      "wristInspectPose": [
+        2048,
+        1780,
+        2460,
+        2560,
+        2048,
+        1840
+      ],
+      "wristPitchDuringCapture": -6,
+      "wristPitchRestored": 0,
+      "canvasUniqueRgb": 2396,
+      "canvasLumaStddev": 29.98
+    },
+    "stage5_trail_raycast_connected_uvc": {
+      "passed": true,
+      "followerConnected": true,
+      "leaderConnected": true,
+      "trailPointsCount": 7,
+      "raycastHitPoint": {
+        "x": 366.1,
+        "y": 333,
+        "joint": 2
+      },
+      "raycastHoveredJoint": 2,
+      "raycastSelectedJoint": 2,
+      "card2IsHovered": true,
+      "card2IsSelected": true,
+      "liveReadbacksPopulated": true,
+      "leaderReadbacksPopulated": true,
+      "uvcHeadlessFallbackClean": true,
+      "uvcStatus": "200W 顶视 未开启：Permission denied"
+    },
+    "stage6_compact_1024x768": {
+      "passed": true,
+      "innerWidth": 1024,
+      "innerHeight": 768,
+      "docScrollHeight": 768,
+      "bodyScrollHeight": 768,
+      "viewerWidth": 373.39,
+      "viewerHeight": 249.33,
+      "viewerBottom": 420.44,
+      "cameraDockWidth": 250,
+      "cameraDockHeight": 249.33,
+      "cameraDockBottom": 420.44,
+      "axesBottom": 758,
+      "rightBottom": 758,
+      "tabHeights": [
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "allTabsSingleLine": true,
+      "axisTitles": [
+        "底座",
+        "肩部",
+        "肘部",
+        "腕俯仰",
+        "腕旋转",
+        "夹爪"
+      ],
+      "axisTitlesSingleLine": true
+    },
+    "stage7_camera_dock_free_add": {
+      "passed": true,
+      "cardCount": 4,
+      "countBadgeText": "4 路",
+      "docScrollHeight": 900,
+      "bodyScrollHeight": 900,
+      "listScrollHeight": 893,
+      "listClientHeight": 375,
+      "listScrollTop": 443,
+      "persistedCameraNames": [
+        "200W 顶视",
+        "100W 腕部",
+        "侧视工位",
+        "物料检测"
+      ],
+      "cam3Mirrored": false
+    },
+    "stage8_camera_dock_delete_toggle_reset": {
+      "passed": true,
+      "cardCountAfterDelete": 3,
+      "cam4Removed": true,
+      "dockHiddenWhenCollapsed": true,
+      "viewerWidthBeforeCollapse": 629.95,
+      "viewerWidthAfterCollapse": 901.95,
+      "viewerWidthGainPx": 272.0,
+      "reexpandedHidden": false,
+      "cardCountAfterReset": 2,
+      "restoredIds": [
+        "top",
+        "wrist"
+      ]
+    },
+    "alerts_do_not_cover_controls_at_150dpi": [
+      {
+        "width": 1280,
+        "height": 720,
+        "dpi": 1.5,
+        "alerts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clicks": [
+          {
+            "id": "estopBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabSerialBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabControlBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabRecordBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "portsBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "connectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "disconnectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "resetEstopBtn",
+            "hit": true,
+            "overlaps": false
+          }
+        ],
+        "screenshot": {
+          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x720_150dpi.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 413325
+        }
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "dpi": 1.5,
+        "alerts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clicks": [
+          {
+            "id": "estopBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabSerialBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabControlBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabRecordBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "portsBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "connectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "disconnectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "resetEstopBtn",
+            "hit": true,
+            "overlaps": false
+          }
+        ],
+        "screenshot": {
+          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x800_150dpi.png",
+          "width": 1920,
+          "height": 1200,
+          "bytes": 481112
+        }
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "dpi": 1.5,
+        "alerts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clicks": [
+          {
+            "id": "estopBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabSerialBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabControlBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "tabRecordBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "portsBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "connectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "disconnectBtn",
+            "hit": true,
+            "overlaps": false
+          },
+          {
+            "id": "resetEstopBtn",
+            "hit": true,
+            "overlaps": false
+          }
+        ],
+        "screenshot": {
+          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1440x900_150dpi.png",
+          "width": 2160,
+          "height": 1350,
+          "bytes": 570056
+        }
+      }
+    ],
+    "zero_errors_and_zero_external_requests": {
+      "passed": true,
+      "page_errors": 0,
+      "page_exceptions": 0,
+      "external_requests": 0,
+      "non_favicon_console_errors": 0,
+      "non_favicon_http_errors": 0,
+      "total_local_requests": 53
+    }
+  },
+  "screenshots": [
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 336893
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 317059
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 370307
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 281914
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 363721
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 258357
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 362867
+    },
+    {
+      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 318002
+    }
+  ],
+  "diagnostics": {
+    "page_errors": [],
+    "page_exceptions": [],
+    "console_errors": [],
+    "non_favicon_console_errors": [],
+    "http_errors": [],
+    "non_favicon_http_errors": [],
+    "log_errors": [],
+    "non_favicon_log_errors": [],
+    "external_requests": [],
+    "total_requests": 53,
+    "network_failed": []
+  },
+  "server_url": "http://127.0.0.1:34261/"
+}
