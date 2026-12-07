@@ -522,9 +522,9 @@
     ["wristPitchInput", "wrist", "pitchDeg", 0, -45, 45],
   ];
   const SCENE_TOGGLES = [
-    ["overheadFrustumToggle", "overhead", "frustum", true],
+    ["overheadFrustumToggle", "overhead", "frustum", false],
     ["wristCamToggle", "wrist", "visible", true],
-    ["wristFrustumToggle", "wrist", "frustum", true],
+    ["wristFrustumToggle", "wrist", "frustum", false],
   ];
   // 与并行 viewer 的字段别名：读回时 showFrustum 优先于 frustum，下发时两个名字同值。
   const SCENE_TOGGLE_ALIASES = {frustum: "showFrustum"};

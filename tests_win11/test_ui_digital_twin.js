@@ -467,6 +467,11 @@ function environment(options = {}) {
   assert.equal(matLayout.matB.xMm, 280);
   assert.equal(matLayout.matB.yawDeg, -10);
 
+  assert.equal(e.el('overheadFrustumToggle').checked, false);
+  e.el('overheadFrustumToggle').checked = true;
+  await e.el('overheadFrustumToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setSceneLayout').layout.overhead.frustum, true);
   e.el('overheadFrustumToggle').checked = false;
   await e.el('overheadFrustumToggle').emit('change');
   await flush();
@@ -492,6 +497,11 @@ function environment(options = {}) {
   await e.el('wristCamToggle').emit('change');
   await flush();
   assert.equal(e.lastViewer('setWristCameraVisible').visible, false);
+  assert.equal(e.el('wristFrustumToggle').checked, false);
+  e.el('wristFrustumToggle').checked = true;
+  await e.el('wristFrustumToggle').emit('change');
+  await flush();
+  assert.equal(e.lastViewer('setWristFrustumVisible').visible, true);
   e.el('wristFrustumToggle').checked = false;
   await e.el('wristFrustumToggle').emit('change');
   await flush();

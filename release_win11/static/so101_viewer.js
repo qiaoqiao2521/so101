@@ -160,7 +160,7 @@ const PROP_SPECS = {
     heightMm: {min: 300, max: 800, fallback: 550},
     yawDeg: {min: -180, max: 180, fallback: -24},
     pitchDeg: {min: -90, max: 0, fallback: -70},
-    showFrustum: {fallback: true},
+    showFrustum: {fallback: false},
   },
   matA: {
     xMm: {min: -335, max: 335, fallback: 105},
@@ -174,7 +174,7 @@ const PROP_SPECS = {
   },
   wrist: {
     visible: {fallback: true},
-    showFrustum: {fallback: true},
+    showFrustum: {fallback: false},
     offsetAxialMm: {min: -40, max: 40, fallback: 0},
     offsetRadialMm: {min: -40, max: 40, fallback: 0},
     pitchDeg: {min: -45, max: 45, fallback: 0},

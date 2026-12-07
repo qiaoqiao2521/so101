@@ -7,7 +7,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
         "width": 1440,
         "height": 900,
-        "bytes": 314838
+        "bytes": 302980
       },
       "layout": {
         "innerWidth": 1440,
@@ -288,7 +288,7 @@
         "activeCameraMode": "orbit",
         "previewActive": false,
         "wristCameraVisible": true,
-        "wristFrustumVisible": true,
+        "wristFrustumVisible": false,
         "benchMm": {
           "width": 800,
           "depth": 600,
@@ -301,8 +301,8 @@
             "heightMm": 550,
             "yawDeg": -24,
             "pitchDeg": -70,
-            "showFrustum": true,
-            "frustum": true
+            "showFrustum": false,
+            "frustum": false
           },
           "matA": {
             "xMm": 105,
@@ -316,8 +316,8 @@
           },
           "wrist": {
             "visible": true,
-            "showFrustum": true,
-            "frustum": true,
+            "showFrustum": false,
+            "frustum": false,
             "offsetAxialMm": 0,
             "offsetRadialMm": 0,
             "pitchDeg": 0
@@ -376,9 +376,9 @@
       "canvas_pixels": {
         "width": 902,
         "height": 531,
-        "unique_rgb": 6769,
-        "luma_mean": 224.37,
-        "luma_stddev": 33.18
+        "unique_rgb": 5374,
+        "luma_mean": 226.77,
+        "luma_stddev": 31.91
       }
     },
     "02_scene_tab_props_and_persist": {
@@ -386,7 +386,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
         "width": 1440,
         "height": 900,
-        "bytes": 272430
+        "bytes": 258065
       },
       "uvc_default_open": false,
       "stored_after_lock": {
@@ -396,8 +396,8 @@
           "heightMm": 620,
           "yawDeg": -18,
           "pitchDeg": -70,
-          "frustum": true,
-          "showFrustum": true
+          "frustum": false,
+          "showFrustum": false
         },
         "matA": {
           "xMm": 95,
@@ -414,8 +414,8 @@
           "offsetRadialMm": 0,
           "pitchDeg": 0,
           "visible": true,
-          "frustum": true,
-          "showFrustum": true
+          "frustum": false,
+          "showFrustum": false
         },
         "locked": true,
         "trail": true,
@@ -428,8 +428,8 @@
           "heightMm": 620,
           "yawDeg": -18,
           "pitchDeg": -70,
-          "showFrustum": true,
-          "frustum": true
+          "showFrustum": false,
+          "frustum": false
         },
         "matA": {
           "xMm": 95,
@@ -443,8 +443,8 @@
         },
         "wrist": {
           "visible": true,
-          "showFrustum": true,
-          "frustum": true,
+          "showFrustum": false,
+          "frustum": false,
           "offsetAxialMm": 0,
           "offsetRadialMm": 0,
           "pitchDeg": 0
@@ -460,8 +460,8 @@
           "heightMm": 550,
           "yawDeg": -24,
           "pitchDeg": -70,
-          "showFrustum": true,
-          "frustum": true
+          "showFrustum": false,
+          "frustum": false
         },
         "matA": {
           "xMm": 105,
@@ -475,8 +475,8 @@
         },
         "wrist": {
           "visible": true,
-          "showFrustum": true,
-          "frustum": true,
+          "showFrustum": false,
+          "frustum": false,
           "offsetAxialMm": 0,
           "offsetRadialMm": 0,
           "pitchDeg": 0
@@ -493,7 +493,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 327015
+        "bytes": 326992
       },
       "cameraModeLabel": "顶视 200W POV",
       "activeCameraMode": "overhead_pov",
@@ -526,7 +526,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
         "width": 1440,
         "height": 900,
-        "bytes": 242007
+        "bytes": 241585
       },
       "cameraModeLabel": "腕部 100W POV",
       "activeCameraMode": "wrist_pov",
@@ -559,9 +559,9 @@
       "canvas_pixels": {
         "width": 902,
         "height": 531,
-        "unique_rgb": 3206,
-        "luma_mean": 199.02,
-        "luma_stddev": 33.2
+        "unique_rgb": 3477,
+        "luma_mean": 213.51,
+        "luma_stddev": 38.21
       }
     },
     "05_trail_raycast_connected": {
@@ -569,7 +569,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
         "width": 1440,
         "height": 900,
-        "bytes": 285482
+        "bytes": 273677
       },
       "hit_point": {
         "x": 513.5,
@@ -587,7 +587,7 @@
         "webgl": true,
         "meshesLoaded": 13,
         "meshesTotal": 13,
-        "framesRendered": 446,
+        "framesRendered": 415,
         "liveRaw": [
           1860,
           1940,
@@ -636,7 +636,7 @@
         "activeCameraMode": "orbit",
         "previewActive": false,
         "wristCameraVisible": true,
-        "wristFrustumVisible": true,
+        "wristFrustumVisible": false,
         "benchMm": {
           "width": 800,
           "depth": 600,
@@ -649,8 +649,8 @@
             "heightMm": 550,
             "yawDeg": -24,
             "pitchDeg": -70,
-            "showFrustum": true,
-            "frustum": true
+            "showFrustum": false,
+            "frustum": false
           },
           "matA": {
             "xMm": 105,
@@ -664,8 +664,8 @@
           },
           "wrist": {
             "visible": true,
-            "showFrustum": true,
-            "frustum": true,
+            "showFrustum": false,
+            "frustum": false,
             "offsetAxialMm": 0,
             "offsetRadialMm": 0,
             "pitchDeg": 0
@@ -819,7 +819,7 @@
         "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
         "width": 1024,
         "height": 768,
-        "bytes": 232259
+        "bytes": 226516
       },
       "layout": {
         "innerWidth": 1024,
@@ -1095,8 +1095,8 @@
       ],
       "wristPitchDuringCapture": -6,
       "wristPitchRestored": 0,
-      "canvasUniqueRgb": 3206,
-      "canvasLumaStddev": 33.2
+      "canvasUniqueRgb": 3477,
+      "canvasLumaStddev": 38.21
     },
     "stage5_trail_raycast_connected_uvc": {
       "passed": true,
@@ -1152,7 +1152,7 @@
       "external_requests": 0,
       "non_favicon_console_errors": 0,
       "non_favicon_http_errors": 0,
-      "total_local_requests": 46
+      "total_local_requests": 45
     }
   },
   "screenshots": [
@@ -1160,37 +1160,37 @@
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
       "width": 1440,
       "height": 900,
-      "bytes": 314838
+      "bytes": 302980
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
       "width": 1440,
       "height": 900,
-      "bytes": 272430
+      "bytes": 258065
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 327015
+      "bytes": 326992
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
       "width": 1440,
       "height": 900,
-      "bytes": 242007
+      "bytes": 241585
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
       "width": 1440,
       "height": 900,
-      "bytes": 285482
+      "bytes": 273677
     },
     {
       "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
       "width": 1024,
       "height": 768,
-      "bytes": 232259
+      "bytes": 226516
     }
   ],
   "diagnostics": {
@@ -1203,8 +1203,8 @@
     "log_errors": [],
     "non_favicon_log_errors": [],
     "external_requests": [],
-    "total_requests": 46,
+    "total_requests": 45,
     "network_failed": []
   },
-  "server_url": "http://127.0.0.1:37533/"
+  "server_url": "http://127.0.0.1:49285/"
 }
