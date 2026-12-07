@@ -824,6 +824,28 @@ function environment(options = {}) {
   assert(e.el('deletePresetBtn').disabled, '内置预设必须保持不可删除');
   tests.push('preset save writes current readback and delete only removes custom presets');
 
+  // Previously saved custom poses remain unchanged after a device change.
+  const oldPreset = {id:'old-fixture', name:'旧夹爪点位', raw:[2048,2048,2048,2048,2048,1950], builtin:false};
+  e.data.presets.push(oldPreset);
+  e.data.limits.joints[5].min = 1983;
+  const adaptedRest = e.data.presets.find(p => p.id === 'builtin_rest');
+  adaptedRest.raw[5] = 1983;
+  adaptedRest.adapted_joints = ['gripper'];
+  await e.poll();
+  const newRestButton = e.el('presetButtons').children.find(b => b.dataset.presetId === 'builtin_rest');
+  await newRestButton.emit('click');
+  assert.equal(e.el('slider-5').value, '1983');
+  assert.match(e.el('presetStatus').textContent, /已按本机限位适配.*夹爪/);
+  const oldButton = e.el('presetButtons').children.find(b => b.dataset.presetId === oldPreset.id);
+  assert.match(oldButton.textContent, /超限/);
+  await oldButton.emit('click');
+  assert.match(e.el('presetStatus').textContent, /夹爪 1950.*1983.*不是限位采错/);
+  assert.equal(e.el('target-5').value, '1983');
+  assert.equal(e.el('presetMoveBtn').disabled, true);
+  await e.el('presetMoveBtn').emit('click');
+  assert.equal(e.posts('/api/target').length, 0);
+  tests.push('adapted built-in previews current bounds; invalid custom pose is explained and never loaded or posted');
+
   // ---- 11. 软启动执行预设需要明确使能 ----
   e.el('presetSelect').value = 'builtin_inspect';
   await e.el('presetSelect').emit('change');

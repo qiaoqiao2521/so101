@@ -1102,10 +1102,30 @@ class Runtime:
             os.fsync(handle.fileno())
         os.replace(temporary, path)
 
+    def _builtin_preset_raw(self, preset_id, raw):
+        # Only built-in templates may be adapted. Never mutate the template or
+        # the operator's device limits. The template convention is low=closed.
+        if not self.connected or not self.limits["ready"]:
+            return list(raw)
+        joints = self.limits["joints"]
+        result = [min(joint["max"], max(joint["min"], value))
+                  for value, joint in zip(raw, joints)]
+        if preset_id == "builtin_grip_close":
+            result[-1] = joints[-1]["min"]
+        elif preset_id == "builtin_grip_open":
+            result[-1] = joints[-1]["max"]
+        return self._validate_target(result)
+
     def list_presets(self):
         with self.lock:
-            rows = [{"id": preset_id, "name": name, "raw": list(raw), "builtin": True}
-                    for preset_id, name, raw in BUILTIN_PRESETS]
+            rows = []
+            for preset_id, name, raw in BUILTIN_PRESETS:
+                current = self._builtin_preset_raw(preset_id, raw)
+                row = {"id": preset_id, "name": name, "raw": current, "builtin": True}
+                if tuple(current) != raw:
+                    row["adapted_joints"] = [joint for joint, value, template in zip(JOINT_NAMES, current, raw)
+                                             if value != template]
+                rows.append(row)
             rows.extend(copy.deepcopy(self._presets))
             return rows
 
@@ -1113,6 +1133,8 @@ class Runtime:
         with self.lock:
             preset_name = self._preset_name(name)
             raw = six_positions(positions, integer=True)
+            if self.connected and self.limits["ready"]:
+                self._validate_target(raw)
             if len(self._presets) >= MAX_CUSTOM_PRESETS:
                 raise SafetyError(f"自定义预设已达上限 {MAX_CUSTOM_PRESETS} 条；请先删除旧预设")
             row = {"id": uuid.uuid4().hex, "name": preset_name, "raw": list(raw),
@@ -1519,7 +1541,7 @@ class Runtime:
     def _preset_raw(self, preset_id):
         for builtin_id, _name, raw in BUILTIN_PRESETS:
             if builtin_id == preset_id:
-                return list(raw)
+                return self._builtin_preset_raw(builtin_id, raw)
         for row in self._presets:
             if row["id"] == preset_id:
                 return list(row["raw"])

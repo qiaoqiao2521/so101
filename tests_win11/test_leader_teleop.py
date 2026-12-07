@@ -501,6 +501,59 @@ class PresetTests(LeaderFixture):
         self.assertEqual(rows[3]["raw"], [2048, 2048, 2048, 2048, 2048, 2500])
         self.assertEqual(rows[4]["raw"], [2048, 2048, 2048, 2048, 2048, 1850])
 
+    def use_wider_emulated_device(self):
+        from so101_serial import JOINT_NAMES
+        self.runtime.config["motion"]["soft_limits"] = dict(zip(
+            JOINT_NAMES, [(820, 3187), (849, 3232), (921, 3142),
+                          (894, 3216), (165, 3997), (1983, 3511)]
+        ))
+        factory = self.runtime.bus_factory
+
+        def bus_factory(config, **kwargs):
+            bus = factory(config, **kwargs)
+            for registers in bus.transport.memory.values():
+                registers[9:11] = (100).to_bytes(2, "little")
+                registers[11:13] = (4000).to_bytes(2, "little")
+            return bus
+
+        self.runtime.bus_factory = bus_factory
+
+    def test_builtin_templates_adapt_for_a_connected_device_and_plan_without_motion(self):
+        self.use_wider_emulated_device()
+        from app import BUILTIN_PRESETS
+        for ident, _, template in BUILTIN_PRESETS:
+            with self.subTest(preset=ident):
+                transport = self.armed()
+                rows = {row["id"]: row for row in self.runtime.list_presets()}
+                actual = rows[ident]["raw"]
+                self.assertEqual(actual, self.runtime._preset_raw(ident))
+                for value, axis in zip(actual, self.runtime.limits["joints"]):
+                    self.assertTrue(axis["min"] <= value <= axis["max"])
+                goal_writes = [p for p in transport.writes if p[5] == 42]
+                self.assertTrue(self.runtime.set_target(actual, client_id="owner")["busy"])
+                self.assertEqual(goal_writes, [p for p in transport.writes if p[5] == 42])
+                self.assertEqual(rows["builtin_rest"]["raw"][-1], 1983)
+                self.assertEqual(rows["builtin_grip_close"]["raw"][-1], 1983)
+                self.assertEqual(rows["builtin_grip_open"]["raw"][-1], 3511)
+                self.runtime.disconnect()
+                self.assertEqual(self.runtime._preset_raw(ident), list(template))
+
+    def test_manual_and_existing_custom_outside_limits_are_not_adapted(self):
+        self.use_wider_emulated_device()
+        original = [2048] * 5 + [1950]
+        preset = self.runtime.save_preset("旧设备点位", original)["preset"]
+        transport = self.armed()
+        before = list(transport.packets)
+        with self.assertRaisesRegex(SafetyError, "gripper.*1950.*1983"):
+            self.runtime.set_target(original, client_id="owner")
+        with self.assertRaisesRegex(SafetyError, "gripper.*1950.*1983"):
+            self.runtime.run_product([{"type": "preset", "id": preset["id"]}], client_id="owner")
+        with self.assertRaisesRegex(SafetyError, "gripper.*1950.*1983"):
+            self.runtime.save_preset("仍超限", original)
+        self.assertEqual(self.runtime._preset_raw(preset["id"]), original)
+        self.assertEqual(self.runtime.list_presets()[-1]["raw"], original)
+        self.assertEqual(before, transport.packets)
+
     def test_custom_preset_is_saved_persisted_and_deleted(self):
         result = self.runtime.save_preset("  工位 A  ", [2048, 2100, 2200, 2300, 2400, 2500])
         preset_id = result["preset"]["id"]

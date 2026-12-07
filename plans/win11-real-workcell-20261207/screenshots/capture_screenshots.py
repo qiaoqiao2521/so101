@@ -351,6 +351,11 @@ def is_favicon_only(entry: dict) -> bool:
 
 
 def main() -> int:
+    global HERE
+    if len(sys.argv) > 1:
+        if len(sys.argv) != 3 or sys.argv[1] != "--output":
+            raise SystemExit("usage: capture_screenshots.py [--output DIRECTORY]")
+        HERE = Path(sys.argv[2]).resolve()
     HERE.mkdir(parents=True, exist_ok=True)
     tmp_data_dir = tempfile.TemporaryDirectory(prefix="so101-workcell-data-")
     tmp_chrome_dir = tempfile.TemporaryDirectory(prefix="so101-workcell-chrome-")
@@ -1195,6 +1200,30 @@ def main() -> int:
                 f"[QA] Captured 08_camera_dock_collapsed.png ({shot8['width']}x{shot8['height']}, "
                 f"viewerWidth {viewer_width_before_collapse} -> {layout8_collapsed['viewerRect']['width']}, +{viewer_width_gain}px)"
             )
+
+            # Real controls, isolated headless browser: smallest supported desktop.
+            cdp.send("Emulation.setDeviceMetricsOverride", {
+                "width": 1280, "height": 720, "deviceScaleFactor": 1.5, "mobile": False,
+            })
+            control_layout = cdp.eval("""(() => {
+                document.getElementById('tabControlBtn').click();
+                const panel = document.getElementById('panelControl');
+                panel.scrollTop = 0;
+                const box = panel.getBoundingClientRect();
+                const ids = ['controlGuide','slider-0','slider-1','slider-2','slider-3','slider-4','slider-5',
+                    'targetBtn','presetButtons','presetMoveBtn'];
+                return { dpi: devicePixelRatio, width: innerWidth, height: innerHeight,
+                    visibleWithoutScroll: Object.fromEntries(ids.map(id => {
+                        const r = document.getElementById(id).getBoundingClientRect();
+                        return [id, r.height > 0 && r.top >= box.top && r.bottom <= box.bottom];
+                    })), canScroll: panel.scrollHeight > panel.clientHeight,
+                    advancedClosed: !panel.querySelector('.target-details').open };
+            })()""")
+            assert (control_layout["width"], control_layout["height"], control_layout["dpi"]) == (1280, 720, 1.5), control_layout
+            assert control_layout["advancedClosed"] and control_layout["canScroll"], control_layout
+            control_layout["screenshot"] = cdp.screenshot(HERE / "10_controls_1280x720_150dpi.png")
+            assert all(control_layout["visibleWithoutScroll"].values()), control_layout
+            report["assertions"]["first_screen_controls_150dpi"] = control_layout
 
             # Stress simultaneous alerts in the same isolated fake-hardware browser.
             # Freeze API polling after the eight interactive cases so it cannot change

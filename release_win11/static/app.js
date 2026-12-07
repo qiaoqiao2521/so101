@@ -256,7 +256,7 @@
     return {low, high};
   }
   function sliderBounds(index) {
-    const limit = softLimitAt(index);
+    const limit = state.server.connected && state.server.limits?.ready ? softLimitAt(index) : null;
     return limit ? [limit.low, limit.high] : [0, 4095];
   }
   function setSliderValue(index, value) {
@@ -315,8 +315,21 @@
   function presetById(id) {
     return presetList().find((p) => p && String(p.id) === String(id)) || null;
   }
+  function outOfRangeMessage(raw) {
+    if (!state.server.connected || !state.server.limits?.ready || !Array.isArray(raw)) return "";
+    return JOINTS.flatMap(([, label], index) => {
+      const limit = softLimitAt(index);
+      const value = raw[index];
+      return limit && (value < limit.low || value > limit.high)
+        ? [label + " " + value + "（允许 " + limit.low + "–" + limit.high + "）"] : [];
+    }).join("、");
+  }
+  function presetIssue(preset) {
+    const range = outOfRangeMessage(preset?.raw);
+    return range ? "预设值超出本机安全限位：" + range + "。这是预设值不适用，不是限位采错；请重新摆姿后保存。" : "";
+  }
   function presetSignature() {
-    return presetList().map((p) => [p.id, p.name, Array.isArray(p.raw) ? p.raw.join(",") : ""].join("|")).join(";");
+    return JSON.stringify(presetList().map(p => [p.id, p.name, p.builtin, p.raw, p.adapted_joints, presetIssue(p)]));
   }
   function rebuildPresets() {
     const signature = presetSignature();
@@ -333,7 +346,9 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary small-button";
-      button.textContent = preset.builtin ? name : name + " · 自定义";
+      const issue = presetIssue(preset);
+      button.textContent = preset.builtin ? name : name + (issue ? " · 超限" : " · 自定义");
+      button.title = issue || (preset.adapted_joints?.length ? "已按本机限位适配，点击先看虚影" : "点击只预览，不移动");
       button.dataset.presetId = id;
       button.addEventListener("click", () => applyPreset(id));
       buttons.append(button);
@@ -348,6 +363,13 @@
     if (!raw || raw.length !== 6 || raw.some((v) => !Number.isFinite(Number(v)))) {
       log("预设数据不完整，无法填入。", true);
       return;
+    }
+    const issue = presetIssue(preset);
+    if (issue) {
+      $("presetSelect").value = String(id);
+      log(issue, true);
+      render();
+      return;  // Preserve the previous inputs and target preview.
     }
     raw.forEach((value, index) => {
       $("target-" + index).value = String(Math.round(Number(value)));
@@ -2105,7 +2127,13 @@
     // 预设点位
     rebuildPresets();
     const selectedPreset = presetById($("presetSelect").value);
-    $("presetMoveBtn").disabled = !active || !!play.active || !!play.paused || !!rec.active || !selectedPreset;
+    const issue = presetIssue(selectedPreset);
+    $("presetStatus").textContent = issue || (selectedPreset?.adapted_joints?.length
+      ? "已按本机限位适配：" + selectedPreset.adapted_joints.map(
+          name => JOINTS.find(([key]) => key === name)?.[1] || name).join("、") + "。请先确认虚影。"
+      : "内置预设随本机限位适配；自定义保留原值，超限不会执行。");
+    $("presetStatus").className = issue ? "small preset-warning" : "small muted";
+    $("presetMoveBtn").disabled = !active || !!play.active || !!play.paused || !!rec.active || !selectedPreset || !!issue;
     $("deletePresetBtn").disabled = !selectedPreset || !!selectedPreset.builtin || state.busy;
     $("savePresetBtn").disabled = !connected || state.busy;
     $("presetNameInput").disabled = !connected || state.busy;
@@ -2374,10 +2402,16 @@
     void action("/api/target", {positions}, "已提交软启动目标");
   });
 
-  $("presetSelect").addEventListener("change", render);
+  $("presetSelect").addEventListener("change", () => {
+    const id = $("presetSelect").value;
+    if (id) applyPreset(id);
+    else render();
+  });
   $("presetMoveBtn").addEventListener("click", () => {
     const preset = presetById($("presetSelect").value);
     if (!preset || !Array.isArray(preset.raw) || preset.raw.length !== 6) { log("请先选择一个预设。", true); return; }
+    const issue = presetIssue(preset);
+    if (issue) { log(issue, true); return; }
     const positions = preset.raw.map((v) => Math.round(Number(v)));
     if (positions.some((v) => !Number.isFinite(v) || v < 0 || v > 4095)) { log("预设 raw 目标应在 0～4095 内。", true); return; }
     void action("/api/target", {positions}, "已提交预设软启动目标：" + String(preset.name || preset.id));

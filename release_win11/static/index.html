@@ -167,17 +167,16 @@
 
           <section id="panelControl" class="panel tab-panel" aria-labelledby="motionTitle" role="tabpanel" hidden>
             <div class="panel-title"><div><p class="eyebrow">主动控制</p><h2 id="motionTitle">网页滑块、预设点位与软启动</h2></div><button id="disarmBtn" type="button" class="secondary" disabled>退出动作并卸力</button></div>
+            <p id="controlGuide" class="small control-guide">四种操控：拖六轴滑块、点底部 ±1°、选预设，或到「串口与双臂」开手柄跟随。</p>
             <p id="motionSettings" class="muted">默认限速 15°/s、限加速度 30°/s²；首次缓入至少 3 秒。回放会按这些限制重新定时。</p>
             <div id="limitsNotice" class="alert warning">正在检查软件限位。只读验机不要求本地校准；主动动作需要已确认的六轴范围。</div>
             <div class="arm-row">
               <label class="confirm-label"><input id="armConfirm" type="checkbox">我已确认现场支撑、活动空间、软件限位和当前位置，可以启用动作</label>
               <button id="armBtn" type="button" disabled>启用动作</button>
             </div>
-            <p class="small muted">动作仅在当前页面保持前台并持续通信时允许。切换窗口、隐藏页面或心跳超时会停止并请求卸力。</p>
-
             <div class="control-block">
               <h3>六轴目标滑块</h3>
-              <p class="small muted">拖动滑块只更新 3D 目标虚影，不会向串口发送任何指令。真正移动需要先启用动作，再点击“软启动移动到目标”。</p>
+              <p class="small muted">拖动只更新 3D 虚影；确认后再执行。离开本页前台或断联会停止并请求卸力。</p>
               <div class="slider-grid">
                 <label class="slider-field"><span>底座</span><input id="slider-0" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-0" class="slider-value">2048</span></label>
                 <label class="slider-field"><span>肩部</span><input id="slider-1" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-1" class="slider-value">2048</span></label>
@@ -186,30 +185,31 @@
                 <label class="slider-field"><span>腕旋转</span><input id="slider-4" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-4" class="slider-value">2048</span></label>
                 <label class="slider-field"><span>夹爪</span><input id="slider-5" type="range" min="0" max="4095" step="1" value="2048"><span id="slider-value-5" class="slider-value">2048</span></label>
               </div>
+              <div class="button-row"><button id="targetBtn" type="button" disabled>软启动移动到目标</button></div>
             </div>
-
-            <details class="target-details">
-              <summary>指定六轴 raw 目标</summary>
-              <p class="small muted">填写不会移动机械臂；点击下方按钮后才会按限速规划。超出软件范围会拒绝，不会自动截断到边界。</p>
-              <div id="targetInputs" class="target-grid"></div>
-              <div class="button-row"><button id="fillTargetsBtn" type="button" class="secondary" disabled>用当前读数填入</button><button id="targetBtn" type="button" disabled>软启动移动到目标</button></div>
-            </details>
 
             <div class="control-block">
               <h3>预设点位</h3>
               <p class="small muted">点击预设只填入目标并更新 3D 虚影；执行预设需要先启用动作。</p>
+              <p id="presetStatus" class="small muted" aria-live="polite">内置预设随本机限位适配；自定义保留原值，超限不会执行。</p>
               <div id="presetButtons" class="preset-buttons"></div>
-              <div class="record-row">
-                <label for="presetSelect">已选预设<select id="presetSelect"><option value="">尚无预设</option></select></label>
+              <div class="record-row preset-action-row">
                 <button id="presetMoveBtn" type="button" disabled>软启动移动到预设</button>
-                <button id="deletePresetBtn" type="button" class="secondary" disabled>删除自定义预设</button>
+                <label for="presetSelect">已选预设<select id="presetSelect"><option value="">尚无预设</option></select></label>
               </div>
               <div class="record-row">
                 <label for="presetNameInput">保存当前读数为预设<input id="presetNameInput" type="text" maxlength="40" placeholder="例如：取料位置" autocomplete="off"></label>
                 <button id="savePresetBtn" type="button" class="secondary" disabled>保存预设</button>
+                <button id="deletePresetBtn" type="button" class="secondary" disabled>删除已选自定义预设</button>
               </div>
-              <p id="presetStatus" class="small muted" aria-live="polite">预设只保存 raw 计数；执行仍走软件限位与缓入限速。</p>
             </div>
+
+            <details class="target-details">
+              <summary>指定六轴 raw 目标</summary>
+              <p class="small muted">填写不会移动机械臂；点击「软启动移动到目标」后才会按限速规划。超出软件范围会拒绝，不会自动截断到边界。</p>
+              <div id="targetInputs" class="target-grid"></div>
+              <div class="button-row"><button id="fillTargetsBtn" type="button" class="secondary" disabled>用当前读数填入</button></div>
+            </details>
           </section>
 
           <section id="panelRecord" class="panel tab-panel" aria-labelledby="recordTitle" role="tabpanel" hidden>

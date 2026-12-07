@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "hardware": "EmulatedSerial only",
+  "python_passed": 171,
+  "node_ui_passed": 13,
+  "node_twin_passed": 26,
+  "layout": {
+    "dpi": 1.5,
+    "width": 1280,
+    "height": 720,
+    "visibleWithoutScroll": {
+      "controlGuide": true,
+      "slider-0": true,
+      "slider-1": true,
+      "slider-2": true,
+      "slider-3": true,
+      "slider-4": true,
+      "slider-5": true,
+      "targetBtn": true,
+      "presetButtons": true,
+      "presetMoveBtn": true
+    },
+    "canScroll": true,
+    "advancedClosed": true,
+    "screenshot": "10_controls_1280x720_150dpi.png"
+  }
+}
