@@ -129,7 +129,7 @@ def main() -> int:
     parser.add_argument("--planner-id", default="RRTConnectkConfigDefault")
     parser.add_argument(
         "--waypoints-yaml",
-        default="/home/muqiao/dev/ros2/workspaces/so101_ws/src/so101_bringup/config/waypoints.yaml",
+        default="/home/user/dev/ros2/workspaces/so101_ws/src/so101_bringup/config/waypoints.yaml",
     )
     parser.add_argument("--action-template", default="pick_place_default")
     parser.add_argument(

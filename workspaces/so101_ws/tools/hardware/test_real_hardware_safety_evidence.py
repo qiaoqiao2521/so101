@@ -74,7 +74,7 @@ class RealHardwareSafetyEvidenceTest(unittest.TestCase):
                 controlled_stop_ok=True,
                 limit_guard_ok=True,
                 speed_scaling_ok=True,
-                operator="muqiao",
+                operator="user",
             )
 
             self.assertTrue((runtime_dir / "real_hardware_safety_evidence.json").exists())

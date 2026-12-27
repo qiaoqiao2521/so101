@@ -4,7 +4,7 @@
   <name>so101_description</name>
   <version>0.1.0</version>
   <description>SO-101 robot arm URDF description (from official TheRobotStudio/SO-ARM100)</description>
-  <maintainer email="muqiao@todo.com">muqiao</maintainer>
+  <maintainer email="maintainer@example.com">SO101 Maintainers</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

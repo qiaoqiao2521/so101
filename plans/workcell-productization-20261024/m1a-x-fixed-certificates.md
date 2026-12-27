@@ -46,7 +46,7 @@
 
 原件及复跑脚本位于本机私有目录：
 
-`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round109-x-certificate/`
+`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round109-x-certificate/`
 
 - `right_screen.py` / `right-screen.json`：64点完整浮点候选搜索，单进程单BLAS线程，26.590s，`mj_step_calls=0`。
 - `native_readback.py` / `right-native-readback.json`：同64点、同几何对、同1mm门槛，18认证／46未认证。
@@ -96,7 +96,7 @@ python run_workspace_case.py --profile scenarios/workspace-x-preclose-m1a.json  
 
 ## 首轮原物理：固定盘右侧通过
 
-固定源码 `82918d77b7b3d52b9f123a5d91f3997dcc122836`，Kaggle `muqiaoqiao/so101-x-preclose-20261024/1`。同VM三例串行，原runner逐字相同，整组终态后才修改源码／记录；原裁判、原19轴、1mm、90sim/120wall和回退保持，不注入补方向API。这是功能验证，不是节拍A/B。
+固定源码 `82918d77b7b3d52b9f123a5d91f3997dcc122836`，Kaggle `redacted-account/so101-x-preclose-20261024/1`。同VM三例串行，原runner逐字相同，整组终态后才修改源码／记录；原裁判、原19轴、1mm、90sim/120wall和回退保持，不注入补方向API。这是功能验证，不是节拍A/B。
 
 | case / UUID | 原裁决 | sim s | episode wall s | process wall / CPU s |
 | --- | --- | ---: | ---: | ---: |
@@ -147,7 +147,7 @@ worker耗时与主回合重叠，不能相加；两个云VM和不同目标的wal
 
 ## 左侧首轮原物理：补证通过，执行超时
 
-固定源码 `26a0a1d4779ff9d5db2155c8ede840f3498bfc70`；Kaggle `muqiaoqiao/so101-x-left-refinement-20261024/1`、batch `dc1e551c-7875-4660-bfd5-bf7af792a21b`。三例串行，原runner/probe不改，全部终态后才继续源码。中心回归通过不能替左侧候选成功。
+固定源码 `26a0a1d4779ff9d5db2155c8ede840f3498bfc70`；Kaggle `redacted-account/so101-x-left-refinement-20261024/1`、batch `dc1e551c-7875-4660-bfd5-bf7af792a21b`。三例串行，原runner/probe不改，全部终态后才继续源码。中心回归通过不能替左侧候选成功。
 
 | case / UUID | 原裁决 | sim s | episode wall s | process wall / CPU s |
 | --- | --- | ---: | ---: | ---: |
@@ -202,8 +202,8 @@ worker耗时与主回合重叠，不能相加；两个云VM和不同目标的wal
 已验证入口（在现有EGL／native依赖环境中运行，仍是开发case）：
 
 ```bash
-cd /home/muqiao/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin
-/home/muqiao/.cache/so101-colab/planning-venv/bin/python run_workspace_case.py \
+cd /home/user/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin
+/home/user/.cache/so101-colab/planning-venv/bin/python run_workspace_case.py \
   --profile scenarios/workspace-x-left-refinement-m1a.json \
   --case left_refined_axes --output-dir output/left-refined-replay
 ```

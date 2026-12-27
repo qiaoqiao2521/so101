@@ -20,7 +20,7 @@
 - 默认0高度通过隔离工作台API重新运行，task `46bbbf49-4f0f-4443-b0ed-59e76fd9f384`：74.76sim / 66.778wall，实际抬升41.272mm，持物31.40s，静稳7.52s。最终物块中心Z=9.960725mm、实际盘顶2mm，回位最大误差0.000102589rad，释放XY漂移0.265794mm，脱离后接触力0。原succeeded和原report.passed一致。
 
 ## Evidence
-SO101忽略目录 `experiments/colab-twin/output/factory-loading-20261021/` 保留上述evaluation、原报告、轨迹、XML和录像。UI独立树 `/home/muqiao/worktrees/fishbot-f2-workcell-20261021` 的 `apps/fishbot-control-station/workbench-review-tests/output/station-workcell-height/` 保存10项无运动检查与截图。15mm仅编辑预览通过，不冒充物理回合通过。首轮QA定位器失败保留在旁边 `station-workcell-height-selector-failure/`；首次构建局部依赖缺失日志保留/tmp，补全原安装后通过，未改上游源码/版本。
+SO101忽略目录 `experiments/colab-twin/output/factory-loading-20261021/` 保留上述evaluation、原报告、轨迹、XML和录像。UI独立树 `/home/user/worktrees/fishbot-f2-workcell-20261021` 的 `apps/fishbot-control-station/workbench-review-tests/output/station-workcell-height/` 保存10项无运动检查与截图。15mm仅编辑预览通过，不冒充物理回合通过。首轮QA定位器失败保留在旁边 `station-workcell-height-selector-failure/`；首次构建局部依赖缺失日志保留/tmp，补全原安装后通过，未改上游源码/版本。
 
 ## Remaining
 本轮F2无剩余实施项。共享无人机树保持原owner；本轮未运行20+20、训练、云GPU或实体。
@@ -30,14 +30,14 @@ SO101忽略目录 `experiments/colab-twin/output/factory-loading-20261021/` 保�
 
 ## Delivery
 - SO101实现提交 `15484b3`，分支 `codex/colab-twin-20261001`；工作台实现提交 `8005ea7`，分支 `codex/f2-workcell-20261021`。后续文档提交记录验收与推送阻碍。
-- GitHub API曾确认有效身份qiaoqiao2521 / 238822818，两个既有公开仓库身份一致。随后SO101推送连接github.com:443超时，UI推送无法取得密码；同命令环境的gh auth status返回账户登录超时，gh auth git-credential无法取得凭据，未修改凭据/全局网络/账号配置。该阻碍已在2026-10-21后续quickstart交付时解除：官方CLI活动账号凭据可用，命令级helper调用同一隔离配置的gh auth token后完成推送；未保存或输出Token、未修改全局账号配置。
+- GitHub API曾确认有效身份legacy-owner / redacted-id，两个既有公开仓库身份一致。随后SO101推送连接github.com:443超时，UI推送无法取得密码；同命令环境的gh auth status返回账户登录超时，gh auth git-credential无法取得凭据，未修改凭据/全局网络/账号配置。该阻碍已在2026-10-21后续quickstart交付时解除：官方CLI活动账号凭据可用，命令级helper调用同一隔离配置的gh auth token后完成推送；未保存或输出Token、未修改全局账号配置。
 - 本地入口 `http://127.0.0.1:5192/so101-station` HTTP200，隔离服务PID1927886；SO101_ROOT指向本交付树，独立任务目录在工作台workbench-tools/output/f2-height-20261021/tasks。普通5186当前未监听，未重启其他owner的服务。
 - UI最终专用10项、原草稿13项均通过。桌面和390×844手机各13个STL加载；现有baseline原station逐字段保持。最终专用证据在 `station-workcell-height-baseline-preserved/`，原草稿在 `station-task-drafts-f2/`；首轮手机全页截图超时保留，视口截图修正后通过。
 
 - 远端REST独立读回：SO101 `be48313b58cf6633346e388a64441a58261efa76`包含实现15484b3与两次交付记录；UI远端 `636d52b1863cd622c46ef979a57d02c506e91b70` 包含8005ea7及后续单回合QA选项。旧推送失败保留为历史，当前交付已完成。
 
 ## Preserved Work
-canonical `/home/muqiao/dev/ros2/projects/so101` 的跟随器、设备配置、记录及历史未跟踪文件保持原位。F2覆盖前逐文件比较交付基线15fa5bf，18个既有目标文件与基线一致；已限定同步26个本轮文件及忽略的物理证据，无冲突覆盖。其余有效遗留归原跟随器/迁移工作，由根Codex接续，最短入口为该树git status与原迁移计划；用户记录/配置不入本次提交。
+canonical `/home/user/dev/ros2/projects/so101` 的跟随器、设备配置、记录及历史未跟踪文件保持原位。F2覆盖前逐文件比较交付基线15fa5bf，18个既有目标文件与基线一致；已限定同步26个本轮文件及忽略的物理证据，无冲突覆盖。其余有效遗留归原跟随器/迁移工作，由根Codex接续，最短入口为该树git status与原迁移计划；用户记录/配置不入本次提交。
 
 ## Knowledge
 already_covered：沿用Wiki ROS2与FishBot第20节，动作完成、真实接触和最终裁判分开核对；项目状态留此，不并发写研究总文件或知识库。
@@ -76,7 +76,7 @@ F2b接口定向91 tests / 104 subtests通过。路线配置只改候选顺序、
 
 F2c接续：厂区根已独立读到本轮四个产物，暂不按0.20/0.04s选优。根负责CodeBuddy前台print生成新候选（工具关闭、私有cache）；本对话当前仅完成F2b，不把手写候选称为CLI生成。新文件精确路径到位后再审阅、协调窗口和跑两种盘高，不重复本轮四例。
 
-F2c输入已到位：厂区根实际CodeBuddy候选 `/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/transport_057_full_separation.py`，receipt.json在同目录。根给出的工具禁用/前台调用由receipt追溯。本对话独立读回AST，仅有route_preferences函数及字面量返回：57mm偏好、13点、continuation；未改写该私有候选。CodeBuddy当前CLI2.168.2。计划先两盘高各候选一轮；若比相应基线小幅减少，则补该布局的baseline→候选交替复跑，不凭单次小差异选优；随后将物理结果送同CLI生成下一份独立候选并评测。当前等待新的本地仿真窗口，不启动Gazebo/云GPU。
+F2c输入已到位：厂区根实际CodeBuddy候选 `/home/user/.cache/ros2-factory/codebuddy-so101-20261021/transport_057_full_separation.py`，receipt.json在同目录。根给出的工具禁用/前台调用由receipt追溯。本对话独立读回AST，仅有route_preferences函数及字面量返回：57mm偏好、13点、continuation；未改写该私有候选。CodeBuddy当前CLI2.168.2。计划先两盘高各候选一轮；若比相应基线小幅减少，则补该布局的baseline→候选交替复跑，不凭单次小差异选优；随后将物理结果送同CLI生成下一份独立候选并评测。当前等待新的本地仿真窗口，不启动Gazebo/云GPU。
 
 F2b推送尝试在45s网络等待后超时，REST仍指向19c17fe，最新本地结果提交cd6080a尚待重试；未把本地提交称远端完成。原14个独占文件与证据已无冲突同步canonical。
 
@@ -118,7 +118,7 @@ F2c补充只读阶段计时：nominal transport +0.04s、hold -0.04s，其他段
 本轮文档交付e277c0d1615b1d5681b6b7604fb2103463f68357已推送并经REST读回一致；源码、默认路线及原评分未变。canonical只同步三份所属计划与忽略series，逐文件确认匹配前次交付后才覆盖，无冲突。
 
 
-资源接续：无人机owner最新明确暂不释放，箱顶取消网页runner仍active且可能接飞行；本对话遵守零新增MuJoCo。后续四回合仍not_run，pending原因是共享仿真资源在途，非物理失败或训练预算。owner仍为SO101本原对话；无人机在cancel实际terminal且进入纯分析后会明确释放2+2或整4回合。收到后最短入口：`python3 /home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/run_followup.py --batch repeat`，完成即回告；另获第二窗口后以`--batch round2`运行候选2。若明确整4窗口，可一次`--batch all`。不要因看见terminal或服务空闲而自行执行。运行后回读新evaluation/原report/trajectory及实际路线，再写结果和交付；不把已生成候选称为实际评测完成。
+资源接续：无人机owner最新明确暂不释放，箱顶取消网页runner仍active且可能接飞行；本对话遵守零新增MuJoCo。后续四回合仍not_run，pending原因是共享仿真资源在途，非物理失败或训练预算。owner仍为SO101本原对话；无人机在cancel实际terminal且进入纯分析后会明确释放2+2或整4回合。收到后最短入口：`python3 /home/user/.cache/ros2-factory/codebuddy-so101-20261021/run_followup.py --batch repeat`，完成即回告；另获第二窗口后以`--batch round2`运行候选2。若明确整4窗口，可一次`--batch all`。不要因看见terminal或服务空闲而自行执行。运行后回读新evaluation/原report/trajectory及实际路线，再写结果和交付；不把已生成候选称为实际评测完成。
 
 
 ## F2c 当前交付：反馈生成与第二轮实际评测完成
@@ -171,8 +171,8 @@ F2c补充只读阶段计时：nominal transport +0.04s、hold -0.04s，其他段
 待明确窗口后，从SO101交付根按以下顺序运行，MUJOCO_GL=egl：
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate experiments/colab-twin/route_strategies/baseline.py --output-dir experiments/colab-twin/output/independent-layout-20261021/92c6ff57-e579-4355-bdf4-069d5fc05100/baseline
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate /home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round2/candidate.py --output-dir experiments/colab-twin/output/independent-layout-20261021/92c6ff57-e579-4355-bdf4-069d5fc05100/candidate2
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate experiments/colab-twin/route_strategies/baseline.py --output-dir experiments/colab-twin/output/independent-layout-20261021/92c6ff57-e579-4355-bdf4-069d5fc05100/baseline
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate /home/user/.cache/ros2-factory/codebuddy-so101-20261021/round2/candidate.py --output-dir experiments/colab-twin/output/independent-layout-20261021/92c6ff57-e579-4355-bdf4-069d5fc05100/candidate2
 ```
 
 共享窗口当前仍归无人机规划构建/ground对照，FishBot已申请下一窗口先做occupied direct（原1000墙秒上限），via另约。本对话不抢占、不因看到空闲或其他任务终态而自行启动；待后续明确释放再做上面两个新回合，原六例不重跑。接续owner为本SO101原对话。结果需回读原report、真实场景和实际路线，保留失败，不按小差值晋级。Knowledge：already_covered，仍沿用原物理结果与消息/退出码分离原则。
@@ -274,8 +274,8 @@ F2e接续由根明确授权先做纯软件：复用完整路线认证和原motio
 未来获得明确范围/窗口后，交付根可复用原入口（本轮只保存、不执行）：
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate experiments/colab-twin/route_strategies/baseline.py --output-dir experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/baseline
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate /home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round2/candidate.py --output-dir experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/cli-candidate2
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate experiments/colab-twin/route_strategies/baseline.py --output-dir experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/baseline
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate /home/user/.cache/ros2-factory/codebuddy-so101-20261021/round2/candidate.py --output-dir experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/cli-candidate2
 ```
 
 当前只静态软件，没有模型编译、MuJoCo推进、物理、ROS/build、浏览器QA、服务操作或新模型调用。执行owner本SO101对话，根负责后续资源协调；两条argv共用同一fixture及原判据，不加前序成功门禁、内容锁、调度平台或新原生队列服务。旧任务与负收益证据保留；本工位未测可达/收益明确待验，不宣称泛化或性能。Knowledge：already_covered，沿用原静态/物理结果边界原则，当前项目状态仅写本计划。
@@ -309,7 +309,7 @@ MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python expe
 静态证据与未来同输入准确argv在`experiments/colab-twin/output/prefer-054-static-20261022/0075f323-8e42-4e49-947e-34bd91db3ef7/prepared.json`，新候选原文副本在同目录。status=static_proposal_physical_not_run；本次窗口已归还，不在本轮运行新候选或基线重测。原入口不变，未来明确范围/窗口后可复用：
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate experiments/colab-twin/route_strategies/prefer_054.py --output-dir experiments/colab-twin/output/prefer-054-static-20261022/0075f323-8e42-4e49-947e-34bd91db3ef7/prefer-054
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-200-200-0mm.json --candidate experiments/colab-twin/route_strategies/prefer_054.py --output-dir experiments/colab-twin/output/prefer-054-static-20261022/0075f323-8e42-4e49-947e-34bd91db3ef7/prefer-054
 ```
 
 该prepared另存同fixture的baseline argv；两项互相独立，不加前序成功门锁。交付仅原审计/计划/说明与这个5行手写静态提案，不改规划器/裁判或全局平台；后续实际窗口由根另约。Knowledge：already_covered，仍区分退出、原物理通过、候选收益及两个时钟，原状态写所属计划。
@@ -350,7 +350,7 @@ CLI5缩窄纠错后实际返回完整allocation-only函数，原文在private ro
 
 复跑局部端点（仅筛选，不是物理验收）：
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/probe_transport_endpoints.py --episode experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/baseline/8b42f4a9-4419-451e-9648-622114214b85/episode --candidate experiments/colab-twin/route_strategies/prefer_054.py --output /tmp/so101-endpoint-screen.json
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/probe_transport_endpoints.py --episode experiments/colab-twin/output/station-family-20261022/6c536ef6-e8a1-4846-82cb-c22d474726eb/baseline/8b42f4a9-4419-451e-9648-622114214b85/episode --candidate experiments/colab-twin/route_strategies/prefer_054.py --output /tmp/so101-endpoint-screen.json
 ```
 
 Knowledge: already_covered。全局产品组合与Mint收口仍按上一节，不以这次局部成本冒充产品交付。
@@ -367,7 +367,7 @@ CLI allocation-only MjData候选在17个原IK目标/seed五次交替精确等值
 
 复跑原物理入口与原`evaluate_station.py`不变；候选：
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate experiments/colab-twin/route_strategies/reuse_adjacent_validity.py --output-dir <new-dir>
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/layout-place-220-170-0mm.json --candidate experiments/colab-twin/route_strategies/reuse_adjacent_validity.py --output-dir <new-dir>
 ```
 测试38项通过（transport_worker+route_policy+route_selection），但测试不替代完整物理。下一轮从原report/trace找IK重复或路径认证之外的实证瓶颈；新候选必须先局部等值/成本，再完整原裁判。早停不能记成功。
 
@@ -429,7 +429,7 @@ Knowledge：already_covered，沿用上述独立评分、双时钟与默认不�
 此前资源阻塞时的交接记录（已由下节实际结果接续）：F2j/F2k 软件交付775d658已推至`qiaoqiao2521/so101`的`codex/colab-twin-20261001`；Git ls-remote和GitHub REST均独立读回相同完整提交。默认候选仍baseline。最后现场核查FishBot141/9111的sim/bridge仍active，owner正在执行第二单，没有启动新的SO101评测、也未停其他owner实例。资源占用是当前物理阻塞；无owned SO101运行或后台自续承诺。下一owner根Codex，空档先核实际重实例，再运行下列已准备的原CLI二轮；完整结果前不写F2k已验收。
 
 ```bash
-python3 /home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round10-batched-cross-axes/run_pair.py /home/muqiao/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin/output/separation-cross-axes-20261022/dba35cbb-0660-4d66-b7b4-7054ae69a5c2/prepared.json
+python3 /home/user/.cache/ros2-factory/codebuddy-so101-20261021/round10-batched-cross-axes/run_pair.py /home/user/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin/output/separation-cross-axes-20261022/dba35cbb-0660-4d66-b7b4-7054ae69a5c2/prepared.json
 ```
 
 该helper只串行调用prepared内两条原evaluate_station argv，逐轮保存进程wall/CPU；未知/失败保留，原任务时限不改。不能为等待资源机械重跑已完成局部批次或只取有利结果。
@@ -493,7 +493,7 @@ CLI13只尝试减少snapshot数组逐标量递归，保留原全部字段、独�
 
 ### F2l native编译候选淘汰与DFS接续
 
-计时代码及三文件5eb6ab04a2f08853a627467acfb4ea4d8d5d1273已推qiaoqiao2521原分支；ls-remote与GitHub API均读回一致。原默认保持，27测试及原完整物理证据见上。
+计时代码及三文件5eb6ab04a2f08853a627467acfb4ea4d8d5d1273已推legacy-owner原分支；ls-remote与GitHub API均读回一致。原默认保持，27测试及原完整物理证据见上。
 
 CLI14（CodeBuddy/DeepSeek Pro 74.922s）只增加-fno-math-errno，原源码/其他严格flags不变。单独私有库编译成功、text字节有差异。5500原扫掠帧×285pair，每对12 numeric＋6flag的binary64/int64字节全部相同，非有限输入等值；FE_DOWNWARD及FTZ/DAZ均被两库拒绝且原始字段相等。几何计时用两份非test库；既有test-only库仅用于当前线程CSR控制。三对原summary路径baseline0.957237/0.962461/0.958746s，candidate0.969289/0.967353/0.966169s，均更慢，中位+7.423ms，原screen=reject/no_median_local_effect。没有完整候选物理、默认切换或阈值调整。
 
@@ -534,7 +534,7 @@ CLI19首次从repo目录resume返回exit0但stderr为No conversation found、std
 
 ## F2n 当前接续：实际native份额与方向表统计
 
-002266dd90384cf825f30d18ed10b328e0a2f76f已推原qiaoqiao2521分支，Git ls-remote与GitHub REST均独立读回一致。90相关测试、5500帧接入同值及两轮原物理结果见上。默认仍scalar，实验quad未晋级。
+002266dd90384cf825f30d18ed10b328e0a2f76f已推原legacy-owner分支，Git ls-remote与GitHub REST均独立读回一致。90相关测试、5500帧接入同值及两轮原物理结果见上。默认仍scalar，实验quad未晋级。
 
 CLI19原目录native会话151.201s/success，没有候选。owner仅采纳加法ABI计时，拒绝无证据的宿主归因、“19.5s运输规划”误读和额外10%物理门。私有trace_core.py从同一原baseline全close/transport各等距100输入复算：close8990扫掠状态/9090ABI calls，局部core2.270124wall、native1.708421（75.26%）；transport5500状态/5800calls，core1.495139、native1.041217（69.64%），200条全valid。无cProfile/mj_step，部分上下文重建，不能称完整update/物理成绩；原callable已恢复。证据同series/native-share/readback.json。
 
@@ -598,7 +598,7 @@ CLI22同native会话228.920s/success给出纯make_candidate，只在scalar DFS�
 
 复跑私有round22-bounded-leaf/{compile.py,check_boundaries.py,probe_native.py}；实际报告同series/bounded-leaf/{boundary-readback.json,raw-readback.json,local-screen.json}。算法正确性与成本结论分开；尚未证明任意binary64全集或sticky FP异常位等值，不作其声明。
 
-6f3df7a1cdd98542a8da522d840ad182bcd46e35已推原qiaoqiao2521分支，GitHub REST与重试后Git ls-remote均读回一致；首次ls-remote超时保留为网络检查失败，不当成push失败或两路验证成功。当前生产无新改动，无owned物理运行。Knowledge：already_covered。
+6f3df7a1cdd98542a8da522d840ad182bcd46e35已推原legacy-owner分支，GitHub REST与重试后Git ls-remote均读回一致；首次ls-remote超时保留为网络检查失败，不当成push失败或两路验证成功。当前生产无新改动，无owned物理运行。Knowledge：already_covered。
 
 F2q编译检查已闭合：严格原flags生成assembly/objdump，未见full_tree/leaf-fast独立符号或直接helper调用，GCC已内联；不为不存在的调用开销再提always_inline。原成本inconclusive保留，无相同源码复测或新物理。
 
@@ -748,7 +748,7 @@ Knowledge：pending。候选经验是稀疏微基准必须保存每条真实hint
 
 三对局部与两个已有工位全process、CPU及controller均下降，保留CLI29并令DEFAULT_SOURCE选择leaf_packed_inline.py；leaf_packed.py保留e18父版、baseline.py与RoutePolicy()保留最初原版。只变默认source，不叠加旧候选、不改原裁判或物理。首工位P95与两worker回退完整保留，采用是当前观察到的吞吐收益，不宣称全部阶段更快、统计稳定或50Hz成功。默认路径转发和原失败透传已定向验证；不为一次source指针变更机械追加第五个完整物理回合。
 
-本次回归命令误写不存在的test_probe_episode_timing模块：73个有效用例通过、1个模块加载失败。纠正为既有test_episode_timing后补验6/6通过；没有修改测试或生产源码来消除命令错误。原71项集成回归、两份原full-scan正常/空副本oracle与2816逐位证据仍在。git diff --check通过。发布前再次验证qiaoqiao2521用户ID238822818及原so101 fetch/push目标，不触碰Mint或独立vault。
+本次回归命令误写不存在的test_probe_episode_timing模块：73个有效用例通过、1个模块加载失败。纠正为既有test_episode_timing后补验6/6通过；没有修改测试或生产源码来消除命令错误。原71项集成回归、两份原full-scan正常/空副本oracle与2816逐位证据仍在。git diff --check通过。发布前再次验证legacy-owner用户IDredacted-id及原so101 fetch/push目标，不触碰Mint或独立vault。
 
 Knowledge：already_covered。上一pending由本轮收口：Wiki《ROS2 与 FishBot》第20节及《开发知识入口》已包含真实hint_in、阶段覆盖和组件/整任务边界；本轮只是该原则的又一个实例，没有新增通用机制或修改独立vault的必要。
 
@@ -917,7 +917,7 @@ F2ab Knowledge closeout：pending。既有Wiki/ROS2 与 FishBot第20节与开发
 
 ### F2ac 连续夹爪目标与冻结预取（2026-10-23，已采用）
 
-F2ab有效工作已本地提交e857f6e；本轮命令级新账户两次api/user均HTTP401，gh auth status明确qiaoqiao2521 token invalid。目标仓库仍qiaoqiao2521/so101，不切旧账户/改全局配置。推送pending，须恢复该账户既有登录后正常推送；本地仿真继续。
+F2ab有效工作已本地提交e857f6e；本轮命令级新账户两次api/user均HTTP401，gh auth status明确legacy-owner token invalid。目标仓库仍qiaoqiao2521/so101，不切旧账户/改全局配置。推送pending，须恢复该账户既有登录后正常推送；本地仿真继续。
 
 对F2ab两轮candidate原轨迹/时钟回读：close与release各331拍，目标一拍分别跳-.485/+.485rad，按原每拍前状态到reference重建完整采样，首次分别244/191点。nominal两阶段总41478点、133慢拍；200/200总41500点、163慢拍。不是新插桩或反事实物理。原证据私有round40-jaw-dwell/parent-tail-audit.json。
 
@@ -1024,7 +1024,7 @@ Knowledge：pending，owner=研究根Codex串行维护共享Wiki。新增候选�
 
 新候选defer_cyclic_gc.py只比现默认增加defer_cyclic_gc=True，map/preallocation均false。控制窗口暂停自动循环GC，原引用计数及全部物理路径不变；原worker清理之后强制收集并恢复原GC状态。外层finally覆盖原初始化/取消/清理异常，不放宽原90sim120wall；新增process_peak_rss_kib对两版同量测，不将清理或内存成本隐藏。尚未采用，也没有本轮物理结论。
 
-GitHub当前没有HTTP代理环境或git代理配置，两条新账号user请求都401，gh auth status明确报告qiaoqiao2521现有凭据无效，SSH publickey也失败。不改系统代理；已启动新账号隔离配置下官方设备授权，设备码只发用户，不写计划或提交。等待授权期间继续实验；验证有效身份后才push。
+GitHub当前没有HTTP代理环境或git代理配置，两条新账号user请求都401，gh auth status明确报告legacy-owner现有凭据无效，SSH publickey也失败。不改系统代理；已启动新账号隔离配置下官方设备授权，设备码只发用户，不写计划或提交。等待授权期间继续实验；验证有效身份后才push。
 
 沿用知识页Wiki/自动化开发范式与智能体协作「性能对照与运行版本分别绑定」：实际输入/源码/原生库及全程范围分别核对，局部不外推任务收益。
 
@@ -1032,7 +1032,7 @@ F2ah相关回归67项通过，真实循环GC清理、调用者禁用状态、Run
 
 新局部三对在原阈值下每轮baseline均发生1次gen2，候选控制窗0次；18类/7762次原binding及全部遥测同值。最大分配批延迟30.278/32.216/32.131→.782/.782/.706ms，原minimum_suite按该目标度量eligible；同组控制总耗时screen inconclusive（其中一对反慢5.241ms），含清理总wall1.424→1.406、1.415→1.459、1.421→1.431s，未宣称算法吞吐收益。局部批不是20ms真实控制周期。
 
-确认实际机器人仿真空闲、仅低占用BlenderGUI/GPU24MiB后，启动nominal原父→子物理A/B。完整旧while循环未改，原裁判/碰撞/244点/90sim120wall保持；GC清理在原worker joins后和原截止检查前、计入lifecycle/process，新增两版共同RSS记录。尚无本轮真实时延收益结论，默认保持旧父版。GitHub官方重新授权完成，命令级本地3067代理已读回qiaoqiao2521及仓库身份；旧5提交正在正常补推，不改系统网络配置。
+确认实际机器人仿真空闲、仅低占用BlenderGUI/GPU24MiB后，启动nominal原父→子物理A/B。完整旧while循环未改，原裁判/碰撞/244点/90sim120wall保持；GC清理在原worker joins后和原截止检查前、计入lifecycle/process，新增两版共同RSS记录。尚无本轮真实时延收益结论，默认保持旧父版。GitHub官方重新授权完成，命令级本地3067代理已读回legacy-owner及仓库身份；旧5提交正在正常补推，不改系统网络配置。
 
 F2ah nominal父38ff706e-c46c-4289-898a-1c00e603379c→子d57cc1dc-ed59-4c8a-9d6c-0f5f991c6efb均原pass，75.40sim/3770拍完整trajectory、release-2ms、jaw-sweeps、visual-observations全部逐位相同。4XML/初态/原评分/释放门/native核库flags/原规划路径均同值，实际只defer_cyclic_gc false→true。全process44.321906→44.198512s，CPU52.406275→51.938670s；P95 15.666654→15.660202ms、max95.760020→93.937288ms、超时69→71，不称完整50Hz或总体长尾成功。
 
@@ -1287,7 +1287,7 @@ F2av接续：已独立回读round61/local-screen.json，56项同值、三对原w
 
 Next：round61/production_probe.py对当前fused完整构造器做三对；原async/所有guards不变。通过后固化提交并接prepare_physical.py及既有round10/run_pair.py，未运行前不记成功。默认不改；Knowledge=already_covered，沿用原Wiki性能/版本范围规则。
 
-F2av完整构造器正式三对终态，原screen eligible/输出同值，wall中位省.093002s，CPU一致减少；无在途局部或物理。已验证新账户qiaoqiao2521(id238822818)与目标qiaoqiao2521/so101(id1381253802)，使用隔离GH配置与命令级3067代理。固化本次8个显式文件后，round61/prepare_physical.py准备原名义父compact_status_json→子float_first_context，既有run_pair逐case等资源。原90sim/120wall、244点、全部物理/评分保持。Knowledge=already_covered。
+F2av完整构造器正式三对终态，原screen eligible/输出同值，wall中位省.093002s，CPU一致减少；无在途局部或物理。已验证新账户legacy-owner(idredacted-id)与目标qiaoqiao2521/so101(id1381253802)，使用隔离GH配置与命令级3067代理。固化本次8个显式文件后，round61/prepare_physical.py准备原名义父compact_status_json→子float_first_context，既有run_pair逐case等资源。原90sim/120wall、244点、全部物理/评分保持。Knowledge=already_covered。
 
 F2av名义物理完成：667bd6c已正常推送且REST/ls-remote一致；整对终态前未改源/提交。原件output/float-first-context-factory-20261023/60aa6404-1516-4f88-a6db-3f3721034274，父55373c9b/子0e56b2d2两轮原pass，process47.374765→42.096212s、CPU54.951899→50.392922s；多1hold拍，不按等仿真时长假报加速。同3264个非hold/release拍CPU30.123009→27.006922s、wall30.186544→27.119947s，controller19.594019→17.497929s；整个5.279s差不强归93ms组件候选。
 
@@ -1347,11 +1347,11 @@ F2az私有终态：round65-array-bit-context独立读回原local-screen/输入/�
 
 Next F2ba：Root GPT按F2az反证生成round66-array-row-context候选，去掉小数组额外复制/字节转换，保留原tolist拥有快照及每个浮点的finite/struct.pack，仅把已知原生float64行的叶子编码内联。仍是私有组件，先在计时外检查36次tolist和60次行函数，再沿用原资源观察与三对局部入口probe.py；未测不记收益，未过完整上下文前不接生产/原物理。
 
-F2ba运行前环境缺失：固定旧Python命令127，核实整个.cache/so101-graspgenx已不在，非软链接问题；当前boot未再变化，删除原因/操作方未知。保留runtime-missing-before-probe.json，未把未运行记为算法失败。已有同版CPython3.11.15可用，已在/home/muqiao/.local/share/ros2-factory/venv311建立独立运行环境；没有改原裁判、模型、244点、安全余量或回退。
+F2ba运行前环境缺失：固定旧Python命令127，核实整个.cache/so101-graspgenx已不在，非软链接问题；当前boot未再变化，删除原因/操作方未知。保留runtime-missing-before-probe.json，未把未运行记为算法失败。已有同版CPython3.11.15可用，已在/home/user/.local/share/ros2-factory/venv311建立独立运行环境；没有改原裁判、模型、244点、安全余量或回退。
 
 首按文档直接依赖安装时SciPy1.18.1要求Python>=3.12，解析失败原件保留。新环境保留CPython3.11.15/MuJoCo3.15.0，兼容解析NumPy2.4.6/SciPy1.17.1，其余直接依赖Mink1.1.0/OMPL2.0.1/imageio2.37.0/imageio-ffmpeg0.6.0；精确18包清单、安装日志及独立readback均在round66。旧NumPy/SciPy不可考证，不称完全还原或将新旧耗时相加。
 
-已确认9模块/原评测入口可导入，原六关节模型65geom、10步.020s、qpos有限；私有candidate/probe语法通过，仅是运行预检，完整原物理基线仍待后续原A/B，新环境内两侧必须一致。Next入口：/home/muqiao/.local/share/ros2-factory/venv311/bin/python /home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round66-array-row-context/probe.py。先按既有资源观察等待；生产默认保持float_first_context，完整50Hz未过。Knowledge=already_covered，环境/性能证据边界由原规则覆盖。
+已确认9模块/原评测入口可导入，原六关节模型65geom、10步.020s、qpos有限；私有candidate/probe语法通过，仅是运行预检，完整原物理基线仍待后续原A/B，新环境内两侧必须一致。Next入口：/home/user/.local/share/ros2-factory/venv311/bin/python /home/user/.cache/ros2-factory/codebuddy-so101-20261021/round66-array-row-context/probe.py。先按既有资源观察等待；生产默认保持float_first_context，完整50Hz未过。Knowledge=already_covered，环境/性能证据边界由原规则覆盖。
 
 F2ba终态：round66原静态地图组件三对wall .649227→.628857、.639544→.628041、.639656→.624185s，35检查同值、路径36tolist/60行函数确认；原screen eligible仅作完整绑定准入。首完整探针因延迟导入cv2缺失而退出1，尚无setup/计时，已保留attempt-1源码/log/json。只补opencv-python-headless5.0.0.93，NumPy2.4.6保持，当前runtime-vision-readback和19包freeze与先前18包记录分开保存。
 
@@ -1383,7 +1383,7 @@ Done：v1 ensurepip失败、v2下载403和v3两次原wall_time_limit全部保存
 
 三对按父→子：process wall59.759→54.987、55.744→55.201、51.424→51.585s；CPU69.506→64.746、65.532→64.748、60.169→60.568s；sim75.80→75.80、78.70→78.66、76.34→76.28s。搜索4.016→1.331、3.611→1.101、3.506→1.157s；最终路径各对逐位相同，原最终复核513/513/505点。偏移组整程回退，不能按仅搜索收益切默认或把少3个等待拍算提速。完整50Hz未过。
 
-证据：`experiments/colab-twin/output/kaggle-midpoint-factory-20261024/independent-cloud-inventory.json`汇总原通过/失败，各v6/v7/v8目录有原输出、云环境和独立approach-search/physical/policy/startup读回。v6 pair2748179a、v7 paird7944d4a、v8 pair7f65fccd；云端私有muqiaoqiao/so101-midpoint-physical-ab-20261024不可变版本可恢复启动源码，cache丢失不必重造入口。详见[Kaggle入口](../../experiments/colab-twin/KAGGLE.md)。
+证据：`experiments/colab-twin/output/kaggle-midpoint-factory-20261024/independent-cloud-inventory.json`汇总原通过/失败，各v6/v7/v8目录有原输出、云环境和独立approach-search/physical/policy/startup读回。v6 pair2748179a、v7 paird7944d4a、v8 pair7f65fccd；云端私有redacted-account/so101-midpoint-physical-ab-20261024不可变版本可恢复启动源码，cache丢失不必重造入口。详见[Kaggle入口](../../experiments/colab-twin/KAGGLE.md)。
 
 Next：F2bf只检验struct.Struct预绑定packer。原F2ay插桩部分回合记录6772次_sweep_binding、3310824次浮点优先helper递归，当前函数每个float仍调用struct.pack('!d', value)。旧profile只支持调用结构，不能拿其秒数当新云环境成本。先同值/错误边界，再在当前环境量完整组件三对；无收益淘汰，不盲发新物理。Root GPT来源沿用用户授权，不冒称CodeBuddy生成。
 
@@ -1488,7 +1488,7 @@ Kaggle loaded-jaw-retention v1/v2均终态，source fe3463ec。v1原采集f5a293
 
 v2原采集13e4dd07原pass；independent-retention-readback.json逐项核查来源/原244/全部安全/自由物体/释放脱离回位/录像/两个worker及原完整周期，并核查六个live同起态试验。175拍/3.5sim每例9625→5915检查点，稳定后55→28；三对guard wall省.457255/.475016/.508058s，CPU同向，持续双指夹持成立。关节、物体位置和力逐拍同值，原最小1.701371/1.706333N。原力矩范围±.15，故不再沿用“夹持力降低”的猜测；只认已测的静态保持和减少认证工作。原父进程含静态诊断，不拿其总wall对比旧基线。
 
-原件output/loaded-jaw-preload-factory-20261024/retention-v1/v2；云端private muqiaoqiao/so101-loaded-jaw-retention-20261024不可变v1/v2可恢复准确源码。私有round83-loaded-jaw-preload包含candidate.py/probe.py/read_retention.py、原MJB/integration记录及真实live复制协议；保存数组不冒充bitwise全态离线复现。9个目标语义检查、16个实际controller类阶段/连续坡道/回滚及两个准入端点AST核验通过。
+原件output/loaded-jaw-preload-factory-20261024/retention-v1/v2；云端private redacted-account/so101-loaded-jaw-retention-20261024不可变v1/v2可恢复准确源码。私有round83-loaded-jaw-preload包含candidate.py/probe.py/read_retention.py、原MJB/integration记录及真实live复制协议；保存数组不冒充bitwise全态离线复现。9个目标语义检查、16个实际controller类阶段/连续坡道/回滚及两个准入端点AST核验通过。
 
 Next：同一Root GPT私有候选跑原名义原版→候选完整物理；只改一次性编码器held目标、原hold1.5s连续坡道及两个运输准入端点。原RGB/arm planner、初始244、全部安全检查/回退/原90sim120wall和评分保持。实际actuator_force仅对称观察，不是策略输入；可靠收益才第二工位反序。当前尚未有候选整程结果，不切默认。Knowledge=already_covered，原Wiki第20节覆盖组件/整程与反证；没有跨项目知识写入，不恢复定时器或向其他对话发消息。
 

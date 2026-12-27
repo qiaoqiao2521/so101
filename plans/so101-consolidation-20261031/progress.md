@@ -16,7 +16,7 @@ ROS选定两包 `colcon build --packages-select so101_bringup yolov8_detector` �
 
 
 ## 历史备份与范围
-三库bundle与恢复说明在 `/home/muqiao/备份/so101-consolidation-20261031/`。合计149,571,813bytes；各自bundle verify及空目录恢复fsck均通过，根再次独立验证bundle。docs/generated 1,034个非空文件共42,318,266bytes已包含。Wiki访问128和子模块外部对象保全仍pending；未删除旧仓。
+三库bundle与恢复说明在 `/home/user/备份/so101-consolidation-20261031/`。合计149,571,813bytes；各自bundle verify及空目录恢复fsck均通过，根再次独立验证bundle。docs/generated 1,034个非空文件共42,318,266bytes已包含。Wiki访问128和子模块外部对象保全仍pending；未删除旧仓。
 
 ## 本轮失败与保留警告
 - git apply提示一处文件末尾空行：当前diff检查无空白错误。
@@ -32,7 +32,7 @@ ROS选定两包 `colcon build --packages-select so101_bringup yolov8_detector` �
 
 
 ## 2026-11-01 — 发布授权与远端核对
-已核qiaoqiao2521/238822818身份及so101公开、master默认。远端master仍为ec3d45a，当前整合分支仅领先2提交，可快进，无需改写历史。本轮113路径凭据特征复核未发现Token／私钥；私有来源保留授权写入来源清单。此前构建与测试对应执行源码未改，不机械重跑物理或ROS。三个指定旧库的备份缺口和部署依赖由独立审查接续，其他仓库不在删除范围。
+已核legacy-owner/redacted-id身份及so101公开、master默认。远端master仍为ec3d45a，当前整合分支仅领先2提交，可快进，无需改写历史。本轮113路径凭据特征复核未发现Token／私钥；私有来源保留授权写入来源清单。此前构建与测试对应执行源码未改，不机械重跑物理或ROS。三个指定旧库的备份缺口和部署依赖由独立审查接续，其他仓库不在删除范围。
 
 
 ## 2026-11-01 — 公开发布与资料站切换完成
@@ -46,7 +46,7 @@ ROS选定两包 `colcon build --packages-select so101_bringup yolov8_detector` �
 
 
 ## 2026-11-01 — 三旧仓删除完成
-用户完成GitHub官方CLI授权后，根核验同一qiaoqiao2521/238822818身份和delete_repo作用域。逐库重新核对仓库全名、admin权限、当前main与已备份Git提交一致，然后仅删除so101_ws、so101-ros2-arm、robot-resource-site。三次DELETE均成功，三次已认证GET均返回404，so101再次读取为public/master。详细回执在私有备份的deletion-receipt-20261101.json；不提交OAuth设备码或凭据。
+用户完成GitHub官方CLI授权后，根核验同一legacy-owner/redacted-id身份和delete_repo作用域。逐库重新核对仓库全名、admin权限、当前main与已备份Git提交一致，然后仅删除so101_ws、so101-ros2-arm、robot-resource-site。三次DELETE均成功，三次已认证GET均返回404，so101再次读取为public/master。详细回执在私有备份的deletion-receipt-20261101.json；不提交OAuth设备码或凭据。
 
 本地旧资料站克隆源码和私有运维配置保留，移除其已删除的origin，原URL与操作回执留在私有备份，避免后续仍向旧仓推送。Mint脏工作树、FishBot仓库／工作台分支、其他GitHub仓库均未改动。
 

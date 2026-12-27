@@ -62,4 +62,4 @@ python evaluate_station.py --station scenarios/workspace-station/x-plus20.json \
 
 原件：`experiments/colab-twin/output/m1b-async-return-20261024/kaggle-v1/so101-evidence.tgz`。解包根含cloud-run.json、runtime.json、freeze.log、return-ab/*/prepared.json及pair-process-results.json；逐UUID保留evaluation/status、原report/planning/trajectory/jaw-sweeps/release-2ms、完整timing与视频。独立读回independent-readback.json和根复算root-cycle-comparison.json在解包根。全部被Git忽略。
 
-复用的私有wrapper：`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round104-async-return/build_kernel.py`，沿用round100原生串行runner；根读回与独立reader一致，后者3个缺证／失败反例通过。原轨迹未保存逐周期全部sweep样本，因此只核已记录guard、closure/admission证据和原判决，不声称重演所有内部几何调用。
+复用的私有wrapper：`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round104-async-return/build_kernel.py`，沿用round100原生串行runner；根读回与独立reader一致，后者3个缺证／失败反例通过。原轨迹未保存逐周期全部sweep样本，因此只核已记录guard、closure/admission证据和原判决，不声称重演所有内部几何调用。

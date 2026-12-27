@@ -884,7 +884,7 @@
 
 ### Evidence
 
-- `/dev/ttyACM0` is present and permission-compatible for user `muqiao`.
+- `/dev/ttyACM0` is present and permission-compatible for user `user`.
 - `SO101FollowerConfig` / `SO101Follower` import works after fixing Python user-site dependency precedence and installing `feetech-servo-sdk`.
 - `py_compile`, `colcon build --packages-select so101_bringup`, and backend targeted tests pass.
 - `real_bringup` starts `task_executor` and `rosbridge_websocket` on port 9090.

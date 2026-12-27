@@ -33,7 +33,7 @@ so101_ws/src/
 
 ### 默认启动入口
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/e2e/stop_visible_demo_stack.sh
 bash tools/e2e/start_visible_demo_stack.sh
 ```
@@ -41,7 +41,7 @@ bash tools/e2e/start_visible_demo_stack.sh
 如需一并打开 RViz：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 USE_RVIZ=true bash tools/e2e/start_visible_demo_stack.sh
 ```
 

@@ -221,11 +221,11 @@ X+20mm的60mm高位腕限位与大张口盘壁拒绝是两个约束。保留原9
 - 当前执行器接收 Station 或任务信封，每个输出目录是独立 episode；不能直接当作同世界连续卸货。
   见 [STATION_EXECUTOR.md:18–38](../../experiments/colab-twin/STATION_EXECUTOR.md)。
 - FishBot 连续计划规定 Physics 是活动世界唯一 writer，bridge 持有任务与原生 Goal，Oracle 只读。
-  继续扩展原 factory/workflow，不新建调度服务；见 [连续计划:42–45](/home/muqiao/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md:42)。
+  继续扩展原 factory/workflow，不新建调度服务；见 [连续计划:42–45](/home/user/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md:42)。
 - 已验收运输使用 ideal 观测及显式 reset，不能据此宣称视觉或无 reset 连续任务已通过。
-  见 [COOPERATION_WORKFLOW.md:141–151](/home/muqiao/dev/ros2/projects/fishbot/docs/COOPERATION_WORKFLOW.md:141)。
+  见 [COOPERATION_WORKFLOW.md:141–151](/home/user/dev/ros2/projects/fishbot/docs/COOPERATION_WORKFLOW.md:141)。
 - 连续计划要求两个独立自由货物、同一 world/episode/源时钟/编码器/车体位姿，第一件送达后原位继续。
-  禁止 reset、传送或改名替代连续性；见 [连续计划:125–129](/home/muqiao/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md:125)。
+  禁止 reset、传送或改名替代连续性；见 [连续计划:125–129](/home/user/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md:125)。
 
 ## 本轮决定
 
@@ -265,11 +265,11 @@ X+20mm的60mm高位腕限位与大张口盘壁拒绝是两个约束。保留原9
 
 源码另有控制器 `_target()` 的 ±10mm 限制。新增显式 `target_region_xy_m` 仅供开发配置使用，初始与后续 RGB 估计共用同一静态先验；默认表达式和消息保持。网页 validate/describe 仍为原 ±10mm。新 [开发入口](../../experiments/colab-twin/run_workspace_case.py) 按 [四案例 profile](../../experiments/colab-twin/scenarios/workspace-m1a.json) 复用原 `run_physical_episode`、评分与录像，输出 `development_only/not_admitted`；不能因开发案例成功就开放完整矩形区域。
 
-当前本地原实验环境为 `/home/muqiao/.cache/so101-colab/planning-venv/bin/python`（MuJoCo3.3.7），旧 graspgenx venv 已不存在。为运行既有控制器检查，仅在该隔离环境新增与已验云环境同版 `opencv-python-headless==5.0.0.93`；没有改系统环境、NumPy 或 SciPy。Kaggle 继续复用原 bootstrap／串行 runner，单独记录其 MuJoCo3.15 环境，不跨机器比较速度。
+当前本地原实验环境为 `/home/user/.cache/so101-colab/planning-venv/bin/python`（MuJoCo3.3.7），旧 graspgenx venv 已不存在。为运行既有控制器检查，仅在该隔离环境新增与已验云环境同版 `opencv-python-headless==5.0.0.93`；没有改系统环境、NumPy 或 SciPy。Kaggle 继续复用原 bootstrap／串行 runner，单独记录其 MuJoCo3.15 环境，不跨机器比较速度。
 
 ## 已采用知识
 
-- 来源：[Wiki《ROS2 与 FishBot》第20节:451–468](</home/muqiao/桌面/obsidian/my-programming-world/Wiki/ROS2 与 FishBot.md:451>)。
+- 来源：[Wiki《ROS2 与 FishBot》第20节:451–468](</home/user/桌面/obsidian/my-programming-world/Wiki/ROS2 与 FishBot.md:451>)。
   本轮采用“动作、物理、交接、晋级分开”及“组件收益须回到原完整任务核实”的既有原则。
 - Knowledge=already_covered，仅指本轮原则已被原页覆盖；本轮未修改知识页，不代表其他待审内容已收尾。
 
@@ -283,7 +283,7 @@ X开发布局随后在固定e7f921c的Kaggle v1原物理4/4通过；planned/meas
 
 ## Station入口接续的实际所有权
 
-5186源码实际在FishBot的独立工作树`/home/muqiao/worktrees/fishbot-workbench-code-rebuild-20261018`，分支codex/workbench-code-rebuild-20261018，入口apps/fishbot-control-station/so101-runtime.cjs与Lichtblick RobotStation；不是主FishBot dirty main。复用原task-runtime、任务UUID、取消、scene与录像。此前仅写FishBot仓库相对路径的记录不足以确定运行checkout，本轮已更正。开发参数用显式execution对象而非隐藏profileID覆盖节点；只有省略execution才用原默认，坏声明保留给原准入拒绝。
+5186源码实际在FishBot的独立工作树`/home/user/worktrees/fishbot-workbench-code-rebuild-20261018`，分支codex/workbench-code-rebuild-20261018，入口apps/fishbot-control-station/so101-runtime.cjs与Lichtblick RobotStation；不是主FishBot dirty main。复用原task-runtime、任务UUID、取消、scene与录像。此前仅写FishBot仓库相对路径的记录不足以确定运行checkout，本轮已更正。开发参数用显式execution对象而非隐藏profileID覆盖节点；只有省略execution才用原默认，坏声明保留给原准入拒绝。
 
 ## 新Station／网页结果与M1b下一证据
 
@@ -317,7 +317,7 @@ round125已实测77个arena指针为NULL，102真实NumPy数组＋77 NULL标记�
 
 新增选项仅供transport online_chord，close仍完整原链，不能将前轮close负收益隐藏为全阶段优化。正式实现比私有原型增加逐FK binding／generation核验，成本须重新测量。首次FK异常与binding变化可能同时发生；后者不能优先触发回退，否则一次性异常会被第二次成功执行抹掉。已修复优先级并独立复现，83项本地协议回归通过；尚无本轮实际模型／完整物理成绩。
 
-round126私有目录：`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round126-production-transport-prefix/`。复用round120原runtime与component slot，实际有效数组bytes压缩归档，压缩在测量区间外；不再只保存云内比较回执。AGY90s超时保留，不能称外部审核通过。最新CLI约定以本轮AGENTS为准：Qoder／CBC每批调用前查usable，ZCode用edit，DSH暂停；旧文中的永久禁用描述仅属当时状态。
+round126私有目录：`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round126-production-transport-prefix/`。复用round120原runtime与component slot，实际有效数组bytes压缩归档，压缩在测量区间外；不再只保存云内比较回执。AGY90s超时保留，不能称外部审核通过。最新CLI约定以本轮AGENTS为准：Qoder／CBC每批调用前查usable，ZCode用edit，DSH暂停；旧文中的永久禁用描述仅属当时状态。
 
 
 round126正式生产实现完成实际验收：5功能／7组三对与86份原数组归档独立同值，两transport三对wall／CPU均快；原Station两工位反序＋中心5/5pass。两站进程wall省1.373／2.376s，非hold controller亦下降；不以少1hold拍解释全部收益。原1mm／285对／244、自由物体、释放脱离回位保持，显式候选保留、不切默认。v1短ref fetch失败与v2旧physical_status文本均保留。完整50Hz仍未过；新时序仅定位最大close段controller约398ms，内部planned／measured尚未细分，不从残量猜OMPL或相机。证据、实际清理与下一步见[m1b结果](m1b-refinement-details-results.md)。

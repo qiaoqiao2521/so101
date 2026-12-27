@@ -19,7 +19,7 @@
 ### 根因 A：URDF 的 `<visual>` 被 primitive 覆盖
 
 **实际检查结果（spawwn 用的 URDF）：**
-- `/home/muqiao/桌面/dev/ros2/workspaces/so101_ws/src/so101_description/urdf/so101.urdf`
+- `/home/user/桌面/dev/ros2/workspaces/so101_ws/src/so101_description/urdf/so101.urdf`
 - 头部注释：`<!-- Generated using onshape-to-robot -->`
 
 每个 link 在真实的 STL mesh `<visual>` 之上，被额外叠加了一个 primitive `<visual>`：

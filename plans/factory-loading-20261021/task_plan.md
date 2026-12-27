@@ -9,7 +9,7 @@
 复用MuJoCo、IK/OMPL、station_executor、原网页和评分；新增place世界Z作为目标盘底座高度，默认0保持原场景。蓝盘底座、实际/规划XML、释放高度、预览和原放稳指标一致。先选10mm抬高，保持同一方块、盘尺寸和原八步语义；不可达/非法高度明确失败。
 
 ## Ownership
-根Codex维护场景/Station适配、可调用评测、场景JSON、整合和此三文件。控制worker独占控制器/异步快照与相关测试；评分worker独占learning_env/placement与评分测试；UI worker只改隔离worktree /home/muqiao/worktrees/fishbot-f2-workcell-20261021 的RobotStation与专用验收。共享工作台edf61a2以后无人机工作原位保护，不重启公共服务。研究总三文件和PROJECT由F0根维护，本任务不修改。
+根Codex维护场景/Station适配、可调用评测、场景JSON、整合和此三文件。控制worker独占控制器/异步快照与相关测试；评分worker独占learning_env/placement与评分测试；UI worker只改隔离worktree /home/user/worktrees/fishbot-f2-workcell-20261021 的RobotStation与专用验收。共享工作台edf61a2以后无人机工作原位保护，不重启公共服务。研究总三文件和PROJECT由F0根维护，本任务不修改。
 
 ## Plan
 1. 高度语义贯穿场景、控制和评分（complete）。
@@ -121,7 +121,7 @@ F2e实际对照：baseline认证1条、shortest-two认证2条后都选60mm；第
 2. `factory_minimum_suite.py` 只筛选并列局部测量，要求等值证据、至少三对、中位收益和逐对一致性；`eligible_for_physical_ab` 只表示可继续花原物理回合，绝不代表任务成功。局部淘汰可早停，原120s/90s完整裁判仍是晋级依据。
 3. Mint 跟随器是同一 SO101 产品下的低配现场终端后端，保留产品动作、发布状态、执行记录与动作包。现有 `export_action_to_ros2.py` 是旧单位到 URDF 弧度及 JointTrajectory 模板导出，不是当前 MuJoCo 任意轨迹运行接口，也不证明导出轨迹可执行。
 4. 轻量终端与 Lichtblick/ROS 工作台并行。当前工作台只接原 MuJoCo 工位任务；Mint 不是其前端替代品。首个融合点限定为版本化动作资产和结果语义，不直接导入串口配置、标定、登录记录、现场录制或业务日志，不将 ROS 强加给 Mint。
-5. canonical `/home/muqiao/dev/ros2/projects/so101` 的 22 项受控变动与未跟踪源码/计划继续由原 owner 分项核对；共享交付仅记录归口，不提交、不清理、不恢复两份 DOCX 删除。
+5. canonical `/home/user/dev/ros2/projects/so101` 的 22 项受控变动与未跟踪源码/计划继续由原 owner 分项核对；共享交付仅记录归口，不提交、不清理、不恢复两份 DOCX 删除。
 
 
 ## F2j 分离规划重复查询与 SAT 轴构造（2026-10-22）
@@ -383,7 +383,7 @@ Current：F2ax名义物理安全通过但等工作量成本回退，不将局部
 - [x] 淘汰字节化候选，不接生产、不做完整上下文或物理；保留原件、719.079694s资源等待单列，默认不变。
 - Next F2ba：依据小数组额外分配反证，只私有比较保留原tolist/finite/struct.pack的逐行编码，路径round66-array-row-context/probe.py；先核对实际行调用再三对，不扫阈值、不减少原检查。
 
-运行环境接续：旧/home/muqiao/.cache/so101-graspgenx整个目录已缺失，F2ba尚未运行时语法命令退出127，原件保留。现用/home/muqiao/.local/share/ros2-factory/venv311/bin/python，CPython3.11.15/MuJoCo3.15.0，NumPy2.4.6/SciPy1.17.1及全部依赖版本已存round66/runtime-freeze.txt。已过入口导入和原六关节模型10步reset/step；完整原物理尚未在新环境验收，不跨环境累计提速。
+运行环境接续：旧/home/user/.cache/so101-graspgenx整个目录已缺失，F2ba尚未运行时语法命令退出127，原件保留。现用/home/user/.local/share/ros2-factory/venv311/bin/python，CPython3.11.15/MuJoCo3.15.0，NumPy2.4.6/SciPy1.17.1及全部依赖版本已存round66/runtime-freeze.txt。已过入口导入和原六关节模型10步reset/step；完整原物理尚未在新环境验收，不跨环境累计提速。
 
 ## F2ba 已知浮点行的私有编码
 

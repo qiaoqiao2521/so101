@@ -10,7 +10,7 @@ R136保存的最小证书约1.000137／1.000354mm，不是最近距离。`suppor
 
 ## 实际复算
 
-Kaggle实际接纳 `muqiaoqiao/so101-x-saved-pose-clearance-20261028/1`，已COMPLETE。提交title解析为这个slug；原请求slug及警告保留，未重新提交。根读回云接收源码与提交源码逐字相同。
+Kaggle实际接纳 `redacted-account/so101-x-saved-pose-clearance-20261028/1`，已COMPLETE。提交title解析为这个slug；原请求slug及警告保留，未重新提交。根读回云接收源码与提交源码逐字相同。
 
 使用原MuJoCo3.15.0、R136原planning XML和保存的q6。每个原点只取其已保存的非reference最小证书姿态，共18个；没有重新运行18点IK或9240个扫掠采样。关闭方向提示及补方向，保留原19方向、285对和完整网格／box定义。
 

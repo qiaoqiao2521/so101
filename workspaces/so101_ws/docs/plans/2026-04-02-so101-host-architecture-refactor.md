@@ -513,7 +513,7 @@ Expected: PASS
 Run:
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/e2e/stop_visible_demo_stack.sh
 bash tools/e2e/start_visible_demo_stack.sh
 ```

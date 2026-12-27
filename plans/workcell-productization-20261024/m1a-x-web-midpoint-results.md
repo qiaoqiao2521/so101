@@ -13,7 +13,7 @@
 
 ## 真实浏览器与原物理结果
 
-复用原 Kaggle CLI，在同一云 VM 串行运行原网页、HTTP 服务、隔离 Chromium 和 Station 执行器。没有 mock 或本地并发仿真。Kaggle `muqiaoqiao/so101-x-station-browser-20261028/3` 已终态 COMPLETE。
+复用原 Kaggle CLI，在同一云 VM 串行运行原网页、HTTP 服务、隔离 Chromium 和 Station 执行器。没有 mock 或本地并发仿真。Kaggle `redacted-account/so101-x-station-browser-20261028/3` 已终态 COMPLETE。
 
 | 项目 | 左 X−15.5mm | 右 X＋15.5mm |
 | --- | --- | --- |

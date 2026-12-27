@@ -7,7 +7,7 @@
 - X−20mm（0.22/−0.13m）：原下探 IK 能解。`pick_wall_x_-1 / collision_gripper_1` 的保守下界 0.880489mm，不够原 1mm；它不是实测最短净距。独立投影全部 14354 个编译网格顶点与墙体 8 角，单位轴 `(0.938970002274048, 0, 0.343999033181018)` 给出 16.773623mm 分离下界。说明该姿态存在更强证书；没有据此改写原检查器。
 - `mj_geomDistance` 的负距离与上述投影不一致，原因未知；它没有参与准入。没有删除盘壁、缩小几何或放松阈值。
 
-诊断来源：根 GPT 与内部 GPT 独立复核；本次工具列表未加载 agent-link，因此未伪称 AGY／CodeBuddy 参与。私有脚本位于 `/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round102-workspace-x-20261024/` 的 `ik/`、`wall/`、`root/`。原始记录仅为 FK／几何，不是物理回合。
+诊断来源：根 GPT 与内部 GPT 独立复核；本次工具列表未加载 agent-link，因此未伪称 AGY／CodeBuddy 参与。私有脚本位于 `/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round102-workspace-x-20261024/` 的 `ik/`、`wall/`、`root/`。原始记录仅为 FK／几何，不是物理回合。
 
 ## 本轮薄适配
 
@@ -33,7 +33,7 @@
 
 ## 原完整物理：4/4 pass
 
-固定源码 `e7f921c83bc975917c872079aa592b03575b26ca`，Kaggle `muqiaoqiao/so101-workspace-x-m1a-20261024/1` 原生 COMPLETE。复用原 bootstrap／串行 runner，MuJoCo 3.15.0、NumPy 2.4.6、Tesla T4 EGL。每例90sim/120wall；没有在组内修改源码或提交。四例原 verdict/report.passed 均为 pass/true。
+固定源码 `e7f921c83bc975917c872079aa592b03575b26ca`，Kaggle `redacted-account/so101-workspace-x-m1a-20261024/1` 原生 COMPLETE。复用原 bootstrap／串行 runner，MuJoCo 3.15.0、NumPy 2.4.6、Tesla T4 EGL。每例90sim/120wall；没有在组内修改源码或提交。四例原 verdict/report.passed 均为 pass/true。
 
 | case / run UUID | sim s | process wall s | process CPU s | 接近 OMPL规划 / 含后处理 elapsed s |
 | --- | ---: | ---: | ---: | ---: |

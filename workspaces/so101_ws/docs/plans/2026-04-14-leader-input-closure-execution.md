@@ -29,7 +29,7 @@
 默认工作区：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 ```
 
 默认 leader 串口：
@@ -41,7 +41,7 @@ cd /home/muqiao/dev/ros2/workspaces/so101_ws
 建议先确认工作区已构建：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 pkg prefix so101_bringup
@@ -53,7 +53,7 @@ ros2 pkg prefix so101_bringup
 - 若失败，先执行：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 colcon build --packages-select so101_bringup
 source install/setup.bash
@@ -74,21 +74,21 @@ source install/setup.bash
 终端 1：执行标定
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/hardware/run_calibrate_so101_leader.sh /dev/ttyUSB0
 ```
 
 终端 2：标定完成后，启动录制会话但先不自动录制
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/hardware/run_leader_recording_session.sh /dev/ttyUSB0
 ```
 
 终端 3：确认 bridge 已经有输出
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 topic echo --once /leader/joint_states
@@ -133,28 +133,28 @@ ros2 topic echo --once /leader/joint_states
 开始录制：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/hardware/control_leader_recording.sh start
 ```
 
 录制期间观察：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/hardware/control_leader_recording.sh watch
 ```
 
 持续操作 leader 约 `60s` 后停止：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/hardware/control_leader_recording.sh stop
 ```
 
 查看最近一份 metadata：
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 ls -1t docs/generated/leader-recordings/*.meta.json | head -n 1
 python3 -m json.tool "$(ls -1t docs/generated/leader-recordings/*.meta.json | head -n 1)"
 ```
@@ -205,7 +205,7 @@ python3 -m json.tool "$(ls -1t docs/generated/leader-recordings/*.meta.json | he
 终端 1：启动镜像链
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 launch so101_bringup leader_rviz_mirror.launch.py port:=/dev/ttyUSB0
@@ -214,7 +214,7 @@ ros2 launch so101_bringup leader_rviz_mirror.launch.py port:=/dev/ttyUSB0
 终端 2：如需只看 joint_states，可额外观察
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 topic echo /joint_states

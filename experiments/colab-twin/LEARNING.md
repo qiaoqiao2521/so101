@@ -136,7 +136,7 @@ RGB在 `obs_t`、执行 `command_t` 之前渲染；相机参数固定，不用�
 从本目录分别运行（先使用现有独立环境；各输出必须新目录；以下目录仅为示例）：
 
 ```bash
-SO101_TASK_PY=/home/muqiao/.cache/so101-colab/learning-venv/bin/python
+SO101_TASK_PY=/home/user/.cache/so101-colab/learning-venv/bin/python
 
 env MUJOCO_GL=egl "$SO101_TASK_PY" run_vision_learning.py export \
   --dataset output/reactive-v4-nominal-20261001/expert.h5 \

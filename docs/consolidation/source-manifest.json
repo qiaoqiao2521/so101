@@ -7,7 +7,7 @@
   "files": [
     {
       "target_path": "apps/resources/.gitignore",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": ".gitignore",
       "source_blob_sha1": "101b24f4eaae5e9b0ae1c72398c2743ed567eb24",
@@ -19,7 +19,7 @@
     },
     {
       "target_path": "apps/resources/README.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "README.md",
       "source_blob_sha1": "5b3daa5a1a3f32855e31d761ed4a48843309fde0",
@@ -31,7 +31,7 @@
     },
     {
       "target_path": "apps/resources/THIRD_PARTY.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "THIRD_PARTY.md",
       "source_blob_sha1": "3def69e1ea03ef28d462696022784280fd520e21",
@@ -43,7 +43,7 @@
     },
     {
       "target_path": "apps/resources/astro.config.mjs",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "astro.config.mjs",
       "source_blob_sha1": "d5a9e9a690389c397d00cc977aede517e0bb893d",
@@ -55,7 +55,7 @@
     },
     {
       "target_path": "apps/resources/docs/DEPLOYMENT.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "docs/DEPLOYMENT.md",
       "source_blob_sha1": "92e5c104c0629b08433d459a98be80e53647056a",
@@ -67,7 +67,7 @@
     },
     {
       "target_path": "apps/resources/infra/robot-resources-tunnel.service",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "infra/robot-resources-tunnel.service",
       "source_blob_sha1": "2372a6296e611b1292bc2d481c7ee9cf07f4fb2f",
@@ -79,7 +79,7 @@
     },
     {
       "target_path": "apps/resources/infra/robot-resources.nginx.conf",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "infra/robot-resources.nginx.conf",
       "source_blob_sha1": "54c34a8ee2d13ecc21fc21ac9b67e1c2971b5c7c",
@@ -91,7 +91,7 @@
     },
     {
       "target_path": "apps/resources/package-lock.json",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "package-lock.json",
       "source_blob_sha1": "8f7d693d19d583e48f06dc6038c92adbfb05e86b",
@@ -103,7 +103,7 @@
     },
     {
       "target_path": "apps/resources/package.json",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "package.json",
       "source_blob_sha1": "246c42ad95f297da9e1ec760492d20eb74e01813",
@@ -115,7 +115,7 @@
     },
     {
       "target_path": "apps/resources/public/favicon.svg",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "public/favicon.svg",
       "source_blob_sha1": "e131069cf03bb22e09fda64b6f3cac5ae6dc21ad",
@@ -127,7 +127,7 @@
     },
     {
       "target_path": "apps/resources/public/robot-study.svg",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "public/robot-study.svg",
       "source_blob_sha1": "8472f9517ead99ec519eab07d781f289a02a038e",
@@ -139,7 +139,7 @@
     },
     {
       "target_path": "apps/resources/scripts/check-build.py",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "scripts/check-build.py",
       "source_blob_sha1": "bc562025309543eb57e344db648a0aa80a652a26",
@@ -151,7 +151,7 @@
     },
     {
       "target_path": "apps/resources/scripts/check-content.mjs",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "scripts/check-content.mjs",
       "source_blob_sha1": "f23216b25d27c718ef3510867922ae04ede86c2a",
@@ -163,7 +163,7 @@
     },
     {
       "target_path": "apps/resources/src/components/LightTheme.astro",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/components/LightTheme.astro",
       "source_blob_sha1": "b000949b02ae4a15197a6c8a31a500d5f3615824",
@@ -175,7 +175,7 @@
     },
     {
       "target_path": "apps/resources/src/components/NoThemeSelect.astro",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/components/NoThemeSelect.astro",
       "source_blob_sha1": "23296d54dae1e794bc67eaac91b213372b9e4595",
@@ -187,7 +187,7 @@
     },
     {
       "target_path": "apps/resources/src/components/ProjectPaths.astro",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/components/ProjectPaths.astro",
       "source_blob_sha1": "25efa4aeb1d1e95758bac71ffa458b84a8ecd05e",
@@ -199,7 +199,7 @@
     },
     {
       "target_path": "apps/resources/src/components/ResourceCatalog.astro",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/components/ResourceCatalog.astro",
       "source_blob_sha1": "0a1b7dae69cc47f104d026055472fd13ca3bc553",
@@ -211,7 +211,7 @@
     },
     {
       "target_path": "apps/resources/src/content.config.ts",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content.config.ts",
       "source_blob_sha1": "d9ee8c9d1c9ca425accae76c2aa478f22e9f00b2",
@@ -223,7 +223,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/common/glossary.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/common/glossary.md",
       "source_blob_sha1": "6fe1db61f31ebd8cab606564e211e09a5f9814f6",
@@ -235,7 +235,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/delivery.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/delivery.md",
       "source_blob_sha1": "2b919620d2e9bc5efc51d1ebdb95fcd71944cac8",
@@ -247,7 +247,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/fishbot/environment.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/fishbot/environment.md",
       "source_blob_sha1": "0f4744a8fefe143ada79bb7ef1056c8f6aeeeaeb",
@@ -259,7 +259,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/fishbot/index.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/fishbot/index.md",
       "source_blob_sha1": "517bcf41d10e13dfe2532827f60d40640eb72054",
@@ -271,7 +271,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/fishbot/navigation.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/fishbot/navigation.md",
       "source_blob_sha1": "1093a5a03ca942857a90806a6651a4af50e2900f",
@@ -283,7 +283,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/index.mdx",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/index.mdx",
       "source_blob_sha1": "199eefdeb191a337c95d5ed5f0a09fe186b40740",
@@ -295,7 +295,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/so101/assembly.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/so101/assembly.md",
       "source_blob_sha1": "fdc9f0c55ddd3a7f8aa7caab2247f52723267ec1",
@@ -307,7 +307,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/so101/index.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/so101/index.md",
       "source_blob_sha1": "fb2eb3da1200562a813301647500b56802b3dfed",
@@ -319,7 +319,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/so101/simulation.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/so101/simulation.md",
       "source_blob_sha1": "206fed0d6fba0d489c9848381190f35bde8bc787",
@@ -331,7 +331,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/sources.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/sources.md",
       "source_blob_sha1": "d183a89fa0d6c133071265c81d282d15d9f1e9c2",
@@ -343,7 +343,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/start-here.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/start-here.md",
       "source_blob_sha1": "dd3bbf08a0e0a7d6a5a2d3ab2892b59558ad6663",
@@ -355,7 +355,7 @@
     },
     {
       "target_path": "apps/resources/src/content/docs/updates.md",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/content/docs/updates.md",
       "source_blob_sha1": "8a591ebecce665b12316551f9556406c0d4807f3",
@@ -367,7 +367,7 @@
     },
     {
       "target_path": "apps/resources/src/data/resources.json",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/data/resources.json",
       "source_blob_sha1": "5be9168d3dffafb52db2681cf14e23ca1ce00652",
@@ -379,7 +379,7 @@
     },
     {
       "target_path": "apps/resources/src/styles/site.css",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "src/styles/site.css",
       "source_blob_sha1": "98f2c38032413b08de5543432adc371bed12faa5",
@@ -391,7 +391,7 @@
     },
     {
       "target_path": "apps/resources/tests/browser_acceptance.py",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "tests/browser_acceptance.py",
       "source_blob_sha1": "58866f205962d79ea3d2c868ab8bbab266a9c4c9",
@@ -403,7 +403,7 @@
     },
     {
       "target_path": "apps/resources/tsconfig.json",
-      "source_repository": "qiaoqiao2521/robot-resource-site",
+      "source_repository": "legacy-owner/robot-resource-site",
       "source_commit": "d2149d0e7a72016be86c91be55b0aed4df253dbf",
       "source_path": "tsconfig.json",
       "source_blob_sha1": "8bf91d3bb997dfb0ea4a592b849545656f0fcebe",
@@ -415,7 +415,7 @@
     },
     {
       "target_path": "docs/consolidation/reference/test_so101_leader_input_bridge.py.txt",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/test/test_so101_leader_input_bridge.py",
       "source_blob_sha1": "a65c21e8f43f8663fbb2ac25cb564725af7b4bf5",
@@ -427,7 +427,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/api/ordersApi.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/api/ordersApi.js",
       "source_blob_sha1": "de4f314f4e778b8072fb03be0fbd9dad918714ce",
@@ -439,7 +439,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/api/rosApi.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/api/rosApi.js",
       "source_blob_sha1": "d5029c51845aff4711b88b70c4f44de44b6f86df",
@@ -451,7 +451,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/api/systemApi.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/api/systemApi.js",
       "source_blob_sha1": "25000a32fd804058691610aa0d064f2273336709",
@@ -463,7 +463,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/api/workbenchApi.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/api/workbenchApi.js",
       "source_blob_sha1": "9f4d8db64e27e43c1ec0573f9f2dcc0c5eaffa48",
@@ -475,7 +475,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/assets/dance-demo.wav",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/assets/dance-demo.wav",
       "source_blob_sha1": "9944b55bb0bfaa1e32d8598154c5e82e0d1c1820",
@@ -487,7 +487,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/AdvancedDrawer.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/AdvancedDrawer.vue",
       "source_blob_sha1": "d12f9aed55f5d2a667673a59d12bb3fd21b3f27e",
@@ -499,7 +499,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DemoHeader.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/DemoHeader.vue",
       "source_blob_sha1": "74cbe7e3e85110538978221585e3d6c9aade0fb6",
@@ -511,7 +511,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DemoHeroPanel.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/DemoHeroPanel.vue",
       "source_blob_sha1": "fdd494f8de0b4f1ff1d45dedc2c824293484b1d8",
@@ -523,7 +523,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DemoOverviewPanel.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/DemoOverviewPanel.vue",
       "source_blob_sha1": "7bb8e1db81621ada3992755df43ef860c1c92b09",
@@ -535,7 +535,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DemoStepCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/DemoStepCard.vue",
       "source_blob_sha1": "47ddf8cec27e616597754825b341c07b99d7faf9",
@@ -547,7 +547,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DetectionResultsCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/DetectionResultsCard.vue",
       "source_blob_sha1": "35bb1d92b5474c61a1539edf6c78429cbb1610e2",
@@ -559,7 +559,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DeveloperWorkbenchPage.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/DeveloperWorkbenchPage.vue",
       "source_blob_sha1": "6fe3e7fb669b4bcbeeaa2c307a2cee310b681096",
@@ -571,7 +571,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/DispatchStepCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/DispatchStepCard.vue",
       "source_blob_sha1": "98c875242f0c415a5793a834ed61054b7c0d6385",
@@ -583,7 +583,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/EventTimelinePanel.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/EventTimelinePanel.vue",
       "source_blob_sha1": "9e8740c291c18c412619d7fe7d087edeb12b1857",
@@ -595,7 +595,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/FixedActionWorkbench.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/FixedActionWorkbench.vue",
       "source_blob_sha1": "ca5c93eabad53e06f8acde1d224036cc3feb3a68",
@@ -607,7 +607,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/FocusedOrderPanel.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/FocusedOrderPanel.vue",
       "source_blob_sha1": "64b9e15574bb12c8273c9c3ebf25b7568bb4f740",
@@ -619,7 +619,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/LightArmPreview.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/LightArmPreview.vue",
       "source_blob_sha1": "a1351a87e5305928ee2a3cc1d90d336ad38afacf",
@@ -631,7 +631,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/LiveConnectionCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/LiveConnectionCard.vue",
       "source_blob_sha1": "22824813b8ce47216acf95d69f99ee60fefa2f5b",
@@ -643,7 +643,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/PoseWorkbenchTab.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/PoseWorkbenchTab.vue",
       "source_blob_sha1": "61dab4a8f55d77cff6f89b9fb9ddb45d9450c268",
@@ -655,7 +655,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/RealHardwareStatusCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/RealHardwareStatusCard.vue",
       "source_blob_sha1": "52d99fcde4d6a1f07adff9c10fb93b365856303f",
@@ -667,7 +667,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/RuntimeLaunchCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/RuntimeLaunchCard.vue",
       "source_blob_sha1": "338bda1b1b06c80194724f69b40cf625bd77bbd7",
@@ -679,7 +679,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/RuntimeTargetCard.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/RuntimeTargetCard.vue",
       "source_blob_sha1": "8b45268c0eeeb278c5461cd05120be903b3ed046",
@@ -691,7 +691,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/StatusTimelinePanel.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/StatusTimelinePanel.vue",
       "source_blob_sha1": "837180ba677c01bad2e99a3f49401ae1cf8444c1",
@@ -703,7 +703,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/VisionConsolePanel.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/VisionConsolePanel.vue",
       "source_blob_sha1": "2f5fde9873f6815cefaa767e88813052eeccafc3",
@@ -715,7 +715,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/VisionEpisodeQualityPanel.vue",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/components/VisionEpisodeQualityPanel.vue",
       "source_blob_sha1": "1bab7ed05e708ac05f748f59a47619e04e662ffa",
@@ -727,7 +727,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/components/WorkOrderComposerCard.vue",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/components/WorkOrderComposerCard.vue",
       "source_blob_sha1": "b51d6aa9fc3cadeac63b6fa5a0b102762430df3d",
@@ -739,7 +739,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useConsoleWorkspace.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/composables/useConsoleWorkspace.js",
       "source_blob_sha1": "3e488ce59257aa07a4297136eb57803e1898c4e2",
@@ -751,7 +751,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useEventFeed.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/composables/useEventFeed.js",
       "source_blob_sha1": "5892bdc9ea705f0e5b5459997bb1a851d906eaf8",
@@ -763,7 +763,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useMesBackend.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/composables/useMesBackend.js",
       "source_blob_sha1": "b861e5dfa8489ef8b4a1897b8a730e4197e4a5ba",
@@ -775,7 +775,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useOrderWorkflowModel.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/composables/useOrderWorkflowModel.js",
       "source_blob_sha1": "559ee31bdc22a8bb5f00395f3c6dcdbdceed750f",
@@ -787,7 +787,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useRealtimeFeed.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/composables/useRealtimeFeed.js",
       "source_blob_sha1": "2576585418c2e62c4a14603a3bcd074a27fdd9d3",
@@ -799,7 +799,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/composables/useSystemRuntimeModel.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/composables/useSystemRuntimeModel.js",
       "source_blob_sha1": "6017ad089aca5d72e439dba87a91a3897a44402c",
@@ -811,7 +811,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/actionTemplates.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/lib/actionTemplates.js",
       "source_blob_sha1": "5f6865caddc361279554cbad48fb269e71354542",
@@ -823,7 +823,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/danceDemo.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/lib/danceDemo.js",
       "source_blob_sha1": "78760a4dc57d58819820e656f88f2c6aa43e89a5",
@@ -835,7 +835,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/demoConsole.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/lib/demoConsole.js",
       "source_blob_sha1": "a7a96d284ee365af67d1b44a502e61b8b4541551",
@@ -847,7 +847,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/demoNarration.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/lib/demoNarration.js",
       "source_blob_sha1": "ec07f4c9804ab623d95e5e5bd2de2215461f4411",
@@ -859,7 +859,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/fixedActionWorkbench.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/lib/fixedActionWorkbench.js",
       "source_blob_sha1": "24003db1f821ad2962c3ba4c46a9c1fd737c4472",
@@ -871,7 +871,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/realHardwareStatus.js",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "mes_frontend/src/lib/realHardwareStatus.js",
       "source_blob_sha1": "fdcf1ac04ebb132fb495fa5f17567bf30b72da67",
@@ -883,7 +883,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/visionConsole.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/lib/visionConsole.js",
       "source_blob_sha1": "be503e7e9ab0eef7c97267b6e3ab01ba229978ba",
@@ -895,7 +895,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/mes_frontend/src/lib/visionEpisodeQuality.js",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "mes_frontend/src/lib/visionEpisodeQuality.js",
       "source_blob_sha1": "2c210721ad42fb8512b393d623dba52ce7e710d1",
@@ -907,7 +907,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_input_bridge.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_input_bridge.launch.py",
       "source_blob_sha1": "9216ca215389b9eb441983b337b50298edc2b418",
@@ -919,7 +919,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_recording_replay.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_recording_replay.launch.py",
       "source_blob_sha1": "60af86fa779210b814786ce79ce1fb3ad60b60f1",
@@ -931,7 +931,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_recording_session.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_recording_session.launch.py",
       "source_blob_sha1": "f9e09e641d000a57b8b45c0e9bac360894a507fc",
@@ -943,7 +943,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_rviz_mirror.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_rviz_mirror.launch.py",
       "source_blob_sha1": "682bdcfb62f4aceafe86a3665efba8b49c5c213a",
@@ -955,7 +955,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_rviz_replay.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_rviz_replay.launch.py",
       "source_blob_sha1": "c9875d89ccbaeee03620412d507b4e24f4392d87",
@@ -967,7 +967,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_sim_replay_headless.launch.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/launch/leader_sim_replay_headless.launch.py",
       "source_blob_sha1": "f9029a988c37ddf018d526e1d51a497997b8cc9d",
@@ -979,7 +979,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/launch/leader_state_recorder.launch.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/launch/leader_state_recorder.launch.py",
       "source_blob_sha1": "6eda1942ea24192e66639bc531010cf7a8042216",
@@ -991,7 +991,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/joint_trajectory_controller_state_recorder.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/scripts/joint_trajectory_controller_state_recorder.py",
       "source_blob_sha1": "0e0359fd40fb7adcaeabc367c40944177e998beb",
@@ -1003,7 +1003,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/leader_joint_state_mirror.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/scripts/leader_joint_state_mirror.py",
       "source_blob_sha1": "989d6834eaa7e3e78b3ec7076fb174fb1f818a80",
@@ -1015,7 +1015,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/leader_recording_replay.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/scripts/leader_recording_replay.py",
       "source_blob_sha1": "a5ac2bf77976b71a5e9743b7506747dfae167723",
@@ -1027,7 +1027,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/leader_recording_trajectory_player.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/scripts/leader_recording_trajectory_player.py",
       "source_blob_sha1": "88081be573a4ebf755ba7a562298623a8b9e882b",
@@ -1039,7 +1039,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/leader_state_recorder.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/scripts/leader_state_recorder.py",
       "source_blob_sha1": "a8398502899f7b80637f984fa7bdc0c0e329eb2f",
@@ -1051,7 +1051,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/so101_leader_input_bridge.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/scripts/so101_leader_input_bridge.py",
       "source_blob_sha1": "58ae69fca698482c734263a4221fbb4d46aa26e1",
@@ -1063,7 +1063,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/vision_episode_recorder_node.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/scripts/vision_episode_recorder_node.py",
       "source_blob_sha1": "77475ed38718794e84cd185bb403250600b7a9f7",
@@ -1075,7 +1075,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/scripts/vision_overlay_node.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/scripts/vision_overlay_node.py",
       "source_blob_sha1": "e0655d4d3b713fae9c8c1e74c4ab9a46bdc3220c",
@@ -1087,7 +1087,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_joint_trajectory_controller_state_recorder.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/test/test_joint_trajectory_controller_state_recorder.py",
       "source_blob_sha1": "b184a29c8ed87b4eb08d2d7773684a3a766cd2b1",
@@ -1099,7 +1099,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_leader_input_bridge.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/test/test_leader_input_bridge.py",
       "source_blob_sha1": "d26d5c446c60e9bf6ff2d2370940369ddc9c5150",
@@ -1111,7 +1111,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_leader_recording_replay.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/test/test_leader_recording_replay.py",
       "source_blob_sha1": "304d4eaf5b40b01e428475fa03914a96f9fcfe83",
@@ -1123,7 +1123,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_leader_recording_trajectory_player.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/test/test_leader_recording_trajectory_player.py",
       "source_blob_sha1": "0d6183e66f10642036ea8174cae8923825216dbe",
@@ -1135,7 +1135,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_leader_state_recorder.py",
-      "source_repository": "qiaoqiao2521/so101-ros2-arm",
+      "source_repository": "legacy-owner/so101-ros2-arm",
       "source_commit": "570cb1e34ed9629e241de38ba1d6a3b6dca604fb",
       "source_path": "src/so101_bringup/test/test_leader_state_recorder.py",
       "source_blob_sha1": "3d4369481979d12125ad84a4c8b5b8b888ebd9fb",
@@ -1147,7 +1147,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_vision_episode_recorder.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/test/test_vision_episode_recorder.py",
       "source_blob_sha1": "f1de613bf9027f86b8a981a361d9940cee61cc7c",
@@ -1159,7 +1159,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/so101_bringup/test/test_vision_overlay.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/so101_bringup/test/test_vision_overlay.py",
       "source_blob_sha1": "036feb33193c82e9e859ae2281263f6785a2219c",
@@ -1171,7 +1171,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/yolov8_detector/launch/yolov8_detector.launch.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/yolov8_detector/launch/yolov8_detector.launch.py",
       "source_blob_sha1": "f17cf03b57190c3d7bdd6668ca5ce9739b008417",
@@ -1183,7 +1183,7 @@
     },
     {
       "target_path": "workspaces/so101_ws/src/yolov8_detector/scripts/yolov8_detector_node.py",
-      "source_repository": "qiaoqiao2521/so101_ws",
+      "source_repository": "legacy-owner/so101_ws",
       "source_commit": "d1a1b6d6a10d51a76d5297416439338781074c7e",
       "source_path": "src/yolov8_detector/scripts/yolov8_detector_node.py",
       "source_blob_sha1": "6069ed10f44175fc2c360b0433dc19de2052d792",
@@ -1208,9 +1208,9 @@
   "legacy_retirement": {
     "date": "2026-11-01",
     "repositories": [
-      "qiaoqiao2521/so101_ws",
-      "qiaoqiao2521/so101-ros2-arm",
-      "qiaoqiao2521/robot-resource-site"
+      "legacy-owner/so101_ws",
+      "legacy-owner/so101-ros2-arm",
+      "legacy-owner/robot-resource-site"
     ],
     "backup": "Private Git bundles, metadata, recordings and pinned SO-ARM100 snapshot retained locally.",
     "verification": "Authenticated DELETE succeeded and authenticated readback returned404 for each; retained main remains public."

@@ -10,7 +10,7 @@
 
 ## 固定输入与来源
 
-- 源码 `05cc17cee2d81e9e33c73156e37bc1b9d0887ad8`，Kaggle `muqiaoqiao/so101-x-midpoint-20261024/1` 已 COMPLETE。四个原进程全部终态后才修改文档。
+- 源码 `05cc17cee2d81e9e33c73156e37bc1b9d0887ad8`，Kaggle `redacted-account/so101-x-midpoint-20261024/1` 已 COMPLETE。四个原进程全部终态后才修改文档。
 - 原 `evaluate_station.evaluate(timing=True)`、ORIGINAL_RUNNER、runtime 与 preflight 保持；云端 Python3.13.15、MuJoCo3.15.0、NumPy2.4.6、EGL/T4，四逻辑CPU。
 - 左侧原 `fixed-x-minus20.json`，cube=(.22,−.13,.01)m，红盘固定(.24,−.13)m，放置(.24,.14)m，显式补证true。
 - 右侧原 `fixed-x-plus20.json`，cube=(.26,−.13,.01)m，红盘仍固定，仅 place 节点改为已有第二目标(.20,.20,0)m；54mm接近高位、.35rad高位预收口保持。

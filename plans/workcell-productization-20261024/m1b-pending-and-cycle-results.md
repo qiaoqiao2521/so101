@@ -1,6 +1,6 @@
 # 闭爪等待漂移与完整50Hz诊断
 
-2026-10-29，R143原源码 `78a9edaeeaf9a90b066f7590e2162621246597dd`，Kaggle `muqiaoqiao/so101-closure-pending-observation-20261029/1` 一次提交，四例串行终态。没有生产异步证书准入或默认变更。
+2026-10-29，R143原源码 `78a9edaeeaf9a90b066f7590e2162621246597dd`，Kaggle `redacted-account/so101-closure-pending-observation-20261029/1` 一次提交，四例串行终态。没有生产异步证书准入或默认变更。
 
 ## 实际干预与原裁判
 
@@ -50,7 +50,7 @@ R132尚缺实际FK数值覆盖、有效观测／模型所有权／取消交接�
 
 ## R145：当前同回合的持物／释放调用归因
 
-Kaggle `muqiaoqiao/so101-hold-release-attribution-20261029` 使用同一 `78a9eda` 源码、X224／54mm／.35输入和原裁判。v1原物理pass，但观察器落盘遇到NumPy布尔值，细分记录缺失；保留此失败，不据其归因。只修JSON数值标量转换并补13项测试后提交v2，原控制器与计时边界不变。两版接收源码均逐字核对。
+Kaggle `redacted-account/so101-hold-release-attribution-20261029` 使用同一 `78a9eda` 源码、X224／54mm／.35输入和原裁判。v1原物理pass，但观察器落盘遇到NumPy布尔值，细分记录缺失；保留此失败，不据其归因。只修JSON数值标量转换并补13项测试后提交v2，原控制器与计时边界不变。两版接收源码均逐字核对。
 
 | 版本 | 原任务UUID | sim s | process wall／CPU s | 完整拍 | P95／最大 ms | >20ms拍 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

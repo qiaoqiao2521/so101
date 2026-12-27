@@ -3,7 +3,7 @@
   <name>so101_bringup</name>
   <version>0.1.0</version>
   <description>SO-101 bringup: launch files for simulation and real hardware</description>
-  <maintainer email="muqiao@todo.com">muqiao</maintainer>
+  <maintainer email="maintainer@example.com">SO101 Maintainers</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

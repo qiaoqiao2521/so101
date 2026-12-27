@@ -199,7 +199,7 @@ def main():
                set(links['controls']) <= {'搜索CtrlK', '取消', 'Clear', '重置筛选', '查看全部资料'})
 
         bb('open', args.url.rstrip('/') + '/delivery/')
-        ev("localStorage.removeItem('muqiao-resource-delivery-v1')")
+        ev("localStorage.removeItem('user-resource-delivery-v1')")
         bb('reload')
         bb('wait', '[data-delivery-form]:not([hidden])')
         record('delivery starts locked with no generated resource links',

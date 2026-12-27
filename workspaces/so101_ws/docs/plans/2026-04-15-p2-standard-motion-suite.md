@@ -108,7 +108,7 @@
 ### 真机验收
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 launch so101_bringup leader_rviz_mirror.launch.py port:=/dev/ttyUSB0
@@ -117,11 +117,11 @@ ros2 launch so101_bringup leader_rviz_mirror.launch.py port:=/dev/ttyUSB0
 ### 离线验收（无实物）
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 launch so101_bringup leader_rviz_replay.launch.py \
-  input_path:=/home/muqiao/dev/ros2/workspaces/so101_ws/docs/generated/leader-recordings/leader-recording-20260409-113201.jsonl \
+  input_path:=/home/user/dev/ros2/workspaces/so101_ws/docs/generated/leader-recordings/leader-recording-20260409-113201.jsonl \
   use_rviz:=true \
   rate_scale:=1.0 \
   loop:=true

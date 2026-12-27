@@ -2,7 +2,7 @@
 
 ## R146：同输入组件，主线程长尾改善但总成本增加
 
-2026-10-29，Kaggle `muqiaoqiao/so101-process-isolation-component-20261029/1` 已 COMPLETE。固定源码 `95ca4a57cd5b036fa98e7bb746dacc46c6b8b171`，生产Python与R145相同。根GPT与原生GPT实现私有观察入口，未修改生产worker、原评分、默认或任何物理检查。
+2026-10-29，Kaggle `redacted-account/so101-process-isolation-component-20261029/1` 已 COMPLETE。固定源码 `95ca4a57cd5b036fa98e7bb746dacc46c6b8b171`，生产Python与R145相同。根GPT与原生GPT实现私有观察入口，未修改生产worker、原评分、默认或任何物理检查。
 
 复用R80原回合 `5635508a-3b8b-47e5-be15-297ac10f0f51` 的96条hold观测。保留每条q6、geometric_reference、时间及全部字段，原request／admission选段规则不变。旧回合来源为 `dfb9fc329b2d99b24c4e346ea230d6389a43986c`，本轮不是新的RGB观测或物理回合。组件保留原R80的 `float_first_context.py`，不称当前默认路线的完整A/B。
 
@@ -44,7 +44,7 @@ Knowledge=already_covered，沿用Wiki《ROS2与FishBot》§20组件、交接与
 
 ## R147／R148：两取料位置反序原物理完成，保留局部长尾收益
 
-2026-10-29，Kaggle `muqiaoqiao/so101-transport-process-20261029/1` 与 `muqiaoqiao/so101-transport-process-right-20261029/1` 均 COMPLETE。生产源码冻结95ca4a5，两个实际接纳脚本逐字回读一致。R147左X224为原版→候选，R148右X256为候选→原版；各对同VM串行、同配方。右配置与R143实际right输入全字段一致，launcher与R147逐字相同。不同VM绝对耗时不拼成累计加速。
+2026-10-29，Kaggle `redacted-account/so101-transport-process-20261029/1` 与 `redacted-account/so101-transport-process-right-20261029/1` 均 COMPLETE。生产源码冻结95ca4a5，两个实际接纳脚本逐字回读一致。R147左X224为原版→候选，R148右X256为候选→原版；各对同VM串行、同配方。右配置与R143实际right输入全字段一致，launcher与R147逐字相同。不同VM绝对耗时不拼成累计加速。
 
 候选仅在原初始化阶段预热transport子进程，原job线程作为小Snapshot／Plan的IPC桥；子进程运行原 `_run_transport_plan`。原当前q准入、全扫、载荷、上下文和单次消费均保留，separation仍为原线程。默认仍是原 `loaded_jaw_preload.py`，私有入口没有默认接管。
 
@@ -91,7 +91,7 @@ Knowledge=already_covered；沿用第20节分层验收。两云任务与自有ch
 
 ## R149：原释放请求捕获与六次同输入规划完成
 
-Kaggle `muqiaoqiao/so101-separation-capture-20261029/1` 已 COMPLETE。仍冻结95ca4a5，原X224物理回合只加观察器；随后用实际捕获的两原生模型及完整Snapshot作Thread/spawn AB、BA、AB。没有改生产源码、原控制请求或默认。观察器在初始化存模型、请求时复制原估计几何补丁、原worker返回时保存Plan引用；完整文件在原cleanup确认后写出，不用物体真值或相邻帧补输入。
+Kaggle `redacted-account/so101-separation-capture-20261029/1` 已 COMPLETE。仍冻结95ca4a5，原X224物理回合只加观察器；随后用实际捕获的两原生模型及完整Snapshot作Thread/spawn AB、BA、AB。没有改生产源码、原控制请求或默认。观察器在初始化存模型、请求时复制原估计几何补丁、原worker返回时保存Plan引用；完整文件在原cleanup确认后写出，不用物体真值或相邻帧补输入。
 
 原判 `58bf9463-6991-4e51-8d6e-e1185e659968` 为pass：75.92sim、49.610363episode wall、53.166222process wall、62.181517process CPU。原246×3扫掠、抓放、释放、脱离、回位均过，安全／障碍接触0，自由物体、两原worker consumed/joined。释放漂移0.173409mm、脱离后0N、home最大误差0.000102544rad。3796完整拍、partial0、90拍>20ms；P95／P99／max为16.344／29.139／48.541ms，其中hold44、release21慢拍。这是含观察成本的一次原物理，不能与R147／R148拼性能对照。
 
@@ -113,7 +113,7 @@ Kaggle `muqiaoqiao/so101-separation-capture-20261029/1` 已 COMPLETE。仍冻结
 
 ## R150／R151：separation两位置原物理通过，等待长尾改善但准入仍慢
 
-Kaggle `muqiaoqiao/so101-separation-process-20261029/1` 与 `muqiaoqiao/so101-separation-process-right-20261029/1` 均COMPLETE。仍95ca4a5，左X224原版→候选，右X256候选→原版；右站文档与R148实际输入一致、两站launcher逐字相同。接纳脚本均逐字回读。只隔离separation，transport保持原线程；原job／当前q准入／205个saved samples／ratchet／全部扫掠不变。
+Kaggle `redacted-account/so101-separation-process-20261029/1` 与 `redacted-account/so101-separation-process-right-20261029/1` 均COMPLETE。仍95ca4a5，左X224原版→候选，右X256候选→原版；右站文档与R148实际输入一致、两站launcher逐字相同。接纳脚本均逐字回读。只隔离separation，transport保持原线程；原job／当前q准入／205个saved samples／ratchet／全部扫掠不变。
 
 | 位置／实现 | UUID | 原判 | sim s | episode／process wall s | process CPU s | 完整拍／>20ms | P95／P99／max ms |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |

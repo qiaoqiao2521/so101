@@ -63,7 +63,7 @@
 ## 当前推荐启动方式（需要 GUI）
 
 ```bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 export LIBGL_ALWAYS_SOFTWARE=1

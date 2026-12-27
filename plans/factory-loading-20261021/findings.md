@@ -234,7 +234,7 @@ CLI30排序/二分种子节点界表局部成本不一致，未应用生产。CL
 - 第一binding-only局部没有gen2且成本screen reject，保留原失败；新的原遥测留存重放每次都出现gen2。三对18类/7762次原binding与所有3768/4/7340条记录同值，最大分配批30–32ms→.7–.8ms；吞吐screen inconclusive、含清理总成本不稳定，未伪造总体快。
 - 67相关回归与两工位反序4轮原物理pass。首工位3770拍trajectory/contact/vision逐位相同；第二只视觉逐位同，异步等待多2拍。全process44.322→44.199s、53.463→52.353s，CPU52.406→51.939s、61.946→61.135s，但慢拍69→71/153→135且max95.760→93.937/96.965→116.429ms，不认为全局长尾通过。
 - 清理174/191ms计入原回合/截止检查前，GC原状态恢复、阈值不变，内存峰值多119/114MiB，不能隐瞒此代价。原核/库/flags/全部安全/244点/评分与90sim120wall保持。保留显式开关，不切默认，不声称20+20或完整50Hz。
-- GitHub原凭据失效且授权后直连超时并存。官方设备授权完成，再用现有本地3067代理仅作用于命令，读回用户qiaoqiao2521(id238822818)和目标仓库，5个积压提交正常推到ba9bc82，REST与ls-remote同值。没有改系统代理、使用旧账号或提交认证状态。
+- GitHub原凭据失效且授权后直连超时并存。官方设备授权完成，再用现有本地3067代理仅作用于命令，读回用户legacy-owner(idredacted-id)和目标仓库，5个积压提交正常推到ba9bc82，REST与ls-remote同值。没有改系统代理、使用旧账号或提交认证状态。
 
 原件output/deferred-gc-factory-20261023/{47df0702-76f9-4e76-94f3-6168a663bf32,fc9546b7-fd55-42a4-8de6-84694153823e}/；本地round47-gc-window保留GPT来源、探针、旧拒绝与复跑。
 
@@ -438,7 +438,7 @@ Root GPT私有round69-shortcut-order先试整段直连，再对中点连接做�
 
 ## F2be Kaggle 执行与搜索顺序的跨坐标反证
 
-用户回答“kaggle做”后，本地等待 runner 精确停止（尚无实际评测），原后台动画没有被终止。so101 定时任务已删除。官方 Kaggle CLI 2.2.5 独立环境、既有 muqiaoqiao 身份和私有 kernel 已实际验证；不是新调度平台，不向其他对话发消息。源码固定116b090，云端无本机凭据。
+用户回答“kaggle做”后，本地等待 runner 精确停止（尚无实际评测），原后台动画没有被终止。so101 定时任务已删除。官方 Kaggle CLI 2.2.5 独立环境、既有 redacted-account 身份和私有 kernel 已实际验证；不是新调度平台，不向其他对话发消息。源码固定116b090，云端无本机凭据。
 
 云 Python 3.13.15 原生 venv/ensurepip 失败、astral.sh 403 均保存。官方 PyPI uv wheel 创建环境成功。T4 分配存在，但实际 EGL 是 Mesa llvmpipe；v3 原两回合虽然抓放/释放/回位完成，视频仅148/474、158/475，均原120s墙钟失败，不改判。v4查实际GL vendor/renderer才定位。v5按nvidia-smi实际580.178.04，从NVIDIA官方Ubuntu24.04仓库解包同版本libnvidia-gl/gpucomp到临时目录，私有vendor JSON与LD_LIBRARY_PATH使实际renderer=Tesla T4；640×480同模型热身约118→1ms，只记环境收益。官方 [driver capabilities](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html#driver-capabilities) 区分compute/utility与graphics，不从GPU可见推断图形加速。
 
@@ -453,7 +453,7 @@ Root GPT私有round69-shortcut-order先试整段直连，再对中点连接做�
 
 原F2ay部分插桩回合确实调用struct.pack1654240次、浮点优先helper递归3310824次；仅用作结构线索，不把旧3.11环境的秒数当Kaggle3.13成本。Root GPT私有round71只把有限float叶的struct.pack('!d',value)替换为一次构造的Struct('!d').pack；每个值仍新建原byte token，类型、有限检查、负零、排序、数组tolist复制和错误保持，无结果缓存。
 
-私有Kaggle muqiaoqiao/so101-float-packer-component-20261024 v1复用上轮v8成功baseline的原grasp-planning.xml、真实RGB估计和reset q6，原控制器构造/0秒update后，仅重复完整_sweep_binding。29值/错误/拥有检查通过；计时外原229次generic pack，子1次generic+228次compiled；两侧helper均477次，双向matches同值，确认走到目标。6772次重复的三对wall1.450869→1.382857、1.498944→1.401262、1.444858→1.422921s，线程CPU同向；原screen eligible，中位省.068012s。范围仅一个真实起点的完整组件，不是全阶段、唯一在线输入、物理成功或50Hz成绩。
+私有Kaggle redacted-account/so101-float-packer-component-20261024 v1复用上轮v8成功baseline的原grasp-planning.xml、真实RGB估计和reset q6，原控制器构造/0秒update后，仅重复完整_sweep_binding。29值/错误/拥有检查通过；计时外原229次generic pack，子1次generic+228次compiled；两侧helper均477次，双向matches同值，确认走到目标。6772次重复的三对wall1.450869→1.382857、1.498944→1.401262、1.444858→1.422921s，线程CPU同向；原screen eligible，中位省.068012s。范围仅一个真实起点的完整组件，不是全阶段、唯一在线输入、物理成功或50Hz成绩。
 
 原cloud wrapper曾携带上轮midpoint的candidate_origin描述；实际candidate.py/probe源码和当前round71来源文件明确为预绑定packer。原字段不覆盖，independent-component-readback.json注明这一元数据复用瑕疵并核对实际candidate源码逐字节相同。后续正式packet使用本轮来源，不冒称CLI生成。组件原件保存在output/prebound-float-factory-20261024/component-v1。
 

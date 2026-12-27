@@ -22,7 +22,7 @@ User selected candidate 1 on 2026-10-01: connect the official GR00T N1.7 LIBERO 
 Environment completion, policy rollout completion and task success must remain separate. A successful LIBERO policy test uses Panda and does not establish transfer to SO101. No claims of contact grasp, vision-guided SO101 planning or hardware acceptance follow from CPU reset/step.
 
 ## Preserved work
-Canonical /home/muqiao/dev/ros2/projects/so101 contains prior index and local follower/doc changes. The existing clean delivery worktree starts at 63d57653c9e8c3ac672c206f9bcc9b255ff5a6db. Root Codex owns final reconciliation; inspect canonical status and existing project handoff before integrating remaining legacy work, never reset the index or overwrite it from the delivery worktree.
+Canonical /home/user/dev/ros2/projects/so101 contains prior index and local follower/doc changes. The existing clean delivery worktree starts at 63d57653c9e8c3ac672c206f9bcc9b255ff5a6db. Root Codex owns final reconciliation; inspect canonical status and existing project handoff before integrating remaining legacy work, never reset the index or overwrite it from the delivery worktree.
 
 ## Prior retry handoff (superseded by final stop boundary below)
 Root Codex owns serial integration and the next bounded acceptance run. Current fixes isolate inherited uv settings, add safe Contents HTTP timeout diagnostics and perform bounded cleanup on SIGTERM. All 27 offline checks passed with installed Colab CLI 0.6.0 (22 lifecycle/artifact checks and 5 report/source checks). A separate real uv 0.11.15 no-network package probe confirmed installation into the activated venv after child-environment isolation. These checks do not establish live LIBERO setup, cloud SIGTERM cleanup or policy completion.

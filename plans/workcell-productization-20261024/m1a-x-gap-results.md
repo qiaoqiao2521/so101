@@ -8,7 +8,7 @@
 
 ## 原静态筛查
 
-Kaggle `muqiaoqiao/so101-x-gap-midpoint-20261028/1`，固定源码 `3602f5b0ad97aaf9004b991527a70c2f008e3729`。原 `probe_workcell_workspace`、8种子IK、原1mm／285对和完整扫掠；无物理步进。根22项检查和独立grid读回通过。
+Kaggle `redacted-account/so101-x-gap-midpoint-20261028/1`，固定源码 `3602f5b0ad97aaf9004b991527a70c2f008e3729`。原 `probe_workcell_workspace`、8种子IK、原1mm／285对和完整扫掠；无物理步进。根22项检查和独立grid读回通过。
 
 | 点／配置 | reference | 高位预收口 | 下降 | 闭爪 | 抬升 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Kaggle `muqiaoqiao/so101-x-gap-midpoint-20261028/1`，固定源码 `3602f5b0ad97
 
 ## 原物理V1：静态通过不能替代实际RGB输入
 
-Kaggle `muqiaoqiao/so101-x-gap-physical-20261028/1`，同源码。复用原 `run_workspace_case`、串行runner、MuJoCo3.15.0和原独立评分。原红盘／物理／控制／碰撞／90sim120wall未改，定位结果真实进入IK。
+Kaggle `redacted-account/so101-x-gap-physical-20261028/1`，同源码。复用原 `run_workspace_case`、串行runner、MuJoCo3.15.0和原独立评分。原红盘／物理／控制／碰撞／90sim120wall未改，定位结果真实进入IK。
 
 | case／UUID | 原裁决 | sim／episode-wall s | process-wall／CPU s |
 | --- | --- | --- | --- |

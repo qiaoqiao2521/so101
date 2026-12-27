@@ -33,7 +33,7 @@ public class WorkbenchService {
 
   public WorkbenchService(
       RosbridgeClientService rosbridge,
-      @Value("${so101.workspace-root:/home/muqiao/dev/ros2/workspaces/so101_ws}") String workspaceRoot) {
+      @Value("${so101.workspace-root:/home/user/dev/ros2/workspaces/so101_ws}") String workspaceRoot) {
     this.rosbridge = rosbridge;
     this.workspaceRoot = Path.of(workspaceRoot);
   }

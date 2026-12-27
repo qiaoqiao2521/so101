@@ -304,7 +304,7 @@ class EpisodeManifestTests(unittest.TestCase):
                 "--output-path",
                 str(output_path),
                 "--operator",
-                "muqiao",
+                "user",
                 "--source-mode",
                 "leader_only",
                 "--robot-profile",
@@ -321,7 +321,7 @@ class EpisodeManifestTests(unittest.TestCase):
 
         self.assertEqual("ep01", manifest["episode_id"])
         self.assertEqual("pick_place", manifest["task_name"])
-        self.assertEqual("muqiao", manifest["operator"])
+        self.assertEqual("user", manifest["operator"])
         self.assertEqual("so101_leader", manifest["robot_profile"])
         self.assertEqual("cleaned_from_invalid", manifest["asset_status"])
         self.assertEqual("abc123", manifest["source_sha256"])

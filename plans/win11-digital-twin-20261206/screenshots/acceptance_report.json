@@ -3,7 +3,7 @@
   "stages": {
     "01_initial_desktop": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/01_initial_desktop.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/01_initial_desktop.png",
         "width": 1440,
         "height": 900,
         "bytes": 333897
@@ -69,7 +69,7 @@
     },
     "02_dual_arm_3d_ghost": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/02_dual_arm_3d_ghost.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/02_dual_arm_3d_ghost.png",
         "width": 1440,
         "height": 900,
         "bytes": 319316
@@ -160,7 +160,7 @@
     },
     "02b_dual_arm_overlay": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/02b_dual_arm_overlay.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/02b_dual_arm_overlay.png",
         "width": 1440,
         "height": 900,
         "bytes": 327515
@@ -248,7 +248,7 @@
     },
     "03_armed_following": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/03_armed_following.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/03_armed_following.png",
         "width": 1440,
         "height": 900,
         "bytes": 320921
@@ -366,7 +366,7 @@
     },
     "04_estop_latched": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/04_estop_latched.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/04_estop_latched.png",
         "width": 1440,
         "height": 900,
         "bytes": 317569
@@ -462,7 +462,7 @@
     },
     "05_responsive_narrow": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-digital-twin-20261206/screenshots/05_responsive_narrow.png",
+        "path": "/home/user/work/so101/plans/win11-digital-twin-20261206/screenshots/05_responsive_narrow.png",
         "width": 430,
         "height": 932,
         "bytes": 104461

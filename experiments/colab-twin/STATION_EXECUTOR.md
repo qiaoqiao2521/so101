@@ -231,7 +231,7 @@ python3 experiments/colab-twin/factory_minimum_suite.py \
 精确距离复用实验：`route_strategies/reuse_separation_distances.py`只开启默认false的`reuse_separation_distances`。它仅在冻结分离worker内复用最后同一shape/float64位姿的已完成距离查询，保留全部原采样与取消检查；完整原物理首对2/2通过，但局部计时仍不一致，未晋级。保存快照可用以下原地探针复核；其pass只表示局部等值，不代表物理抓放成功。
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python \
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python \
   experiments/colab-twin/probe_separation_distances.py \
   --episode <已完成回合的episode目录> --output <新报告.json> --repeats 3
 ```
@@ -242,7 +242,7 @@ MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python \
 原循环分段计时沿用同一工位执行器、评分、录像和90sim/120wall。默认运行100拍后主动截断，原verdict仍为fail，探针记录diagnostic_truncated；这不是抓放验收。
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python \
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python \
   experiments/colab-twin/probe_episode_timing.py \
   --station experiments/colab-twin/scenarios/factory-loading/capability-segments-0mm.json \
   --output-dir experiments/colab-twin/output/<新目录> --cycles 100
@@ -267,7 +267,7 @@ MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python \
 两个诊断入口默认显式选择原版baseline.py，避免工厂默认升级后改变历史对照。需要测量已采用实现时，在probe_episode_timing.py或probe_native_abi.py添加`--candidate experiments/colab-twin/route_strategies/leaf_packed.py`。
 
 ```bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python \
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python \
   experiments/colab-twin/probe_native_abi.py \
   --station experiments/colab-twin/scenarios/factory-loading/capability-segments-0mm.json \
   --output-dir <新的诊断目录>
@@ -372,7 +372,7 @@ CLI33只减少汇总结果中的重复数组转换。创建查询绑定时选择
 复跑：
 
 ~~~bash
-MUJOCO_GL=egl /home/muqiao/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/capability-segments-0mm.json --candidate experiments/colab-twin/route_strategies/preallocate_worker_models.py --output-dir /tmp/so101-preallocation-evaluation --timing
+MUJOCO_GL=egl /home/user/.cache/so101-graspgenx/upstream/.venv/bin/python experiments/colab-twin/evaluate_station.py --station experiments/colab-twin/scenarios/factory-loading/capability-segments-0mm.json --candidate experiments/colab-twin/route_strategies/preallocate_worker_models.py --output-dir /tmp/so101-preallocation-evaluation --timing
 ~~~
 
 运行目录为仓库根。保持原默认作对照时，将candidate改为 `smooth_jaw_leg_clock.py`；每个独立结果使用自己的output目录。上述一轮只回答对应工位，不能替代两工位比较。

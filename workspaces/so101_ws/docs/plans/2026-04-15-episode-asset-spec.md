@@ -119,8 +119,8 @@
 
 示例：
 
-- `pick_demo_real_20260415-101530_muqiao`
-- `pick_demo_offline_20260415-103000_muqiao`
+- `pick_demo_real_20260415-101530_user`
+- `pick_demo_offline_20260415-103000_user`
 
 约束：
 
@@ -289,7 +289,7 @@ episode 级状态从现在开始统一使用以下五种：
   "episode_id": "l1_smoke_002_clean_passed",
   "created_at": "2026-04-15T13:45:00+08:00",
   "task_name": "sim_headless_replay",
-  "operator": "muqiao",
+  "operator": "user",
   "asset_status": "cleaned_from_invalid",
   "source_sha256": "4958e81fd98ac91bf96dfe5bb450d002ea663aedcdc9c42ff69850f36e9f7ddd",
   "source_mode": "leader_only",

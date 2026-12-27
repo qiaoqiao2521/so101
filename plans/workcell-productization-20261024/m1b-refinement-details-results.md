@@ -12,7 +12,7 @@
 
 ## 来源、输入和隔离
 
-源码固定 `500dc4792b3e650d535579276504c44247c9800f`，算法与前一05cc17c相同。Kaggle `muqiaoqiao/so101-refinement-detail-20261024/1` 已COMPLETE，component stage终态、原进程returncode0；没有Station verdict，physical_started=false。
+源码固定 `500dc4792b3e650d535579276504c44247c9800f`，算法与前一05cc17c相同。Kaggle `redacted-account/so101-refinement-detail-20261024/1` 已COMPLETE，component stage终态、原进程returncode0；没有Station verdict，physical_started=false。
 
 云端Python3.13.15／MuJoCo3.15.0／NumPy2.4.6，沿用原bootstrap、runtime、command helper与preflight。preflight的原64×64渲染在组件进程之前，单独记录；组件检查期间禁止mj_step和Renderer，没有新IK、OMPL或抓放积分。原Station runner仅保存来源，未调用。
 
@@ -54,13 +54,13 @@
 
 代码owner的核心133项和集成73项通过；最后一行恢复原 `direction_hints is True` 语义后，专项11项再次通过，覆盖1、np.bool_、None及ndarray，不引入新truthy含义。根另独立47项通过，含真实busy转换／float／复制重入、拥有数组、不同bound、父策略唯一差异及真实bar-box中途接触拒绝。初次RIGHT测试误要求跳过原detail，已改为验证原拒绝与原回退；业务拒绝未改。以上是软件／静态几何验证，不算抓放成功。
 
-固定源码后，round120将先运行新的 `production-component.py`，直接比较生产checker的False/True，不安装私有明细handoff。同9弦／571状态、原244和三对全部输出、wall／threadCPU重验；不沿用私有28.4%作为生产数字。三对无收益或不等价则保留组件并记物理not_run；符合原最小判定后再调用原五例Station：左主B→C、左已有第二放置点C→B、原中心候选回归。拟用kernel `muqiaoqiao/so101-refinement-details-physical-20261025`，尚未提交运行。
+固定源码后，round120将先运行新的 `production-component.py`，直接比较生产checker的False/True，不安装私有明细handoff。同9弦／571状态、原244和三对全部输出、wall／threadCPU重验；不沿用私有28.4%作为生产数字。三对无收益或不等价则保留组件并记物理not_run；符合原最小判定后再调用原五例Station：左主B→C、左已有第二放置点C→B、原中心候选回归。拟用kernel `redacted-account/so101-refinement-details-physical-20261025`，尚未提交运行。
 
 原物理尚未验，不记新抓放通过，不切默认。原搜索候选4/4通过与完整50Hz未过的结论继续有效。
 
 ## 2026-10-25：生产组件与原物理全部终态
 
-Kaggle `muqiaoqiao/so101-refinement-details-physical-20261025/1` 已COMPLETE，只提交一次，固定源码`5badfff07c3cfbc2afab91a654e93e68d801462f`，整组终态前源码冻结。生产组件直接比较False／True，没有安装私有handoff；原571态／9弦／285对／244报告保持，六份源码与输入逐字一致。
+Kaggle `redacted-account/so101-refinement-details-physical-20261025/1` 已COMPLETE，只提交一次，固定源码`5badfff07c3cfbc2afab91a654e93e68d801462f`，整组终态前源码冻结。生产组件直接比较False／True，没有安装私有handoff；原571态／9弦／285对／244报告保持，六份源码与输入逐字一致。
 
 | pair / 顺序 | wall 原版→候选 s | threadCPU 原版→候选 s |
 | --- | ---: | ---: |
@@ -104,7 +104,7 @@ agent-link dsh实调120s超时，无有效审查结果；内部GPT只读未发�
 
 ## 运输段诊断：额外入口存在，秒级归因尚不成立
 
-固定源码`b236ff4c18314392f3f4cdcf128ee621e893e303`（相对5badfff只有文档），Kaggle `muqiaoqiao/so101-transport-detail-20261025/1` 已COMPLETE，单次提交。使用上一批两个原baseline各自的planning XML，资产目录仅重映射；lift／hold／transport每阶段均匀选9个保存帧，分别检查实测q6、reference q6、实测q5＋payload子谓词固定jaw=.015，共18组、162个声明查询。每组固定重复10遍，先B/C各预热一次，再AB/BA/AB；正式计时不装observer，计数另跑。原1mm、完整285对及七项native配置保持。
+固定源码`b236ff4c18314392f3f4cdcf128ee621e893e303`（相对5badfff只有文档），Kaggle `redacted-account/so101-transport-detail-20261025/1` 已COMPLETE，单次提交。使用上一批两个原baseline各自的planning XML，资产目录仅重映射；lift／hold／transport每阶段均匀选9个保存帧，分别检查实测q6、reference q6、实测q5＋payload子谓词固定jaw=.015，共18组、162个声明查询。每组固定重复10遍，先B/C各预热一次，再AB/BA/AB；正式计时不装observer，计数另跑。原1mm、完整285对及七项native配置保持。
 
 这些是物理推进后保存帧的派生输入，不是原始ABI调用或原控制弦；新鲜checker历史也不是现场阶段入口历史。只测机械臂几何子谓词，不测payload包络、worker／context、完整controller或抓放。mj_step及Renderer在组件内禁止；原bootstrap预检渲染单列。没有Station verdict或50Hz结果。
 
@@ -142,7 +142,7 @@ env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SO101_ROOT=/tmp/so101-eval \
 
 ## 2026-10-25：完整派生弦的批量前缀组件
 
-Kaggle `muqiaoqiao/so101-clear-chord-prefix-20261025/1` 已COMPLETE，源固定 `42f5a553f28ef3c431021b92613d879456aa6073`。组件正常终态，进程wall27.977228s／CPU29.101108s；无Station verdict、无物理积分。原preflight渲染单列。根直接回读122项通过，无缺项；Zcode只读审核90s超时，未取得有效审核，不计参与成功。
+Kaggle `redacted-account/so101-clear-chord-prefix-20261025/1` 已COMPLETE，源固定 `42f5a553f28ef3c431021b92613d879456aa6073`。组件正常终态，进程wall27.977228s／CPU29.101108s；无Station verdict、无物理积分。原preflight渲染单列。根直接回读122项通过，无缺项；Zcode只读审核90s超时，未取得有效审核，不计参与成功。
 
 从上轮两baseline保存的post-step q6到reference构造54条完整派生弦，另保留9条close／571状态负对照。这些不是捕获的真实ABI输入或controller重放。原采样arm .005rad／jaw .002rad／max4096，全部285对、1mm与原完整标量补证回退保持。先逐点全弦筛选，再分组warmup和AB／BA／AB；构造与编译不含在成对计时内。
 
@@ -160,7 +160,7 @@ Kaggle `muqiaoqiao/so101-clear-chord-prefix-20261025/1` 已COMPLETE，源固定 
 
 **不进入生产或原物理。** 六组的主检查器final q6与witness历史三对均不同；候选raw shadow最后姿态虽与baseline相同，独立owner状态不能作为主owner交接。close因全部回退，主姿态／历史相同。原型明确production_eligible=false，不能只凭报告相同领取生产资格。副作用、generation、完整MjData与异常回退尚需同owner验证。
 
-完整原件：`experiments/colab-twin/output/clear-chord-prefix-20261025/kaggle-v1/so101-evidence.tgz`，组件UUID `e4f05702-5c50-4963-a633-b69ea92a998e`。根独立算术、原输入字节、全285对和完整244报告在同目录 `root-readback.json`；私有源码与复建入口为 `/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round122-clear-chord-prefix/{probe.py,build_kernel.py,root_readback.py}`。本轮未改生产源码／默认，无新IK、物理、连续域、20＋20或完整50Hz通过。
+完整原件：`experiments/colab-twin/output/clear-chord-prefix-20261025/kaggle-v1/so101-evidence.tgz`，组件UUID `e4f05702-5c50-4963-a633-b69ea92a998e`。根独立算术、原输入字节、全285对和完整244报告在同目录 `root-readback.json`；私有源码与复建入口为 `/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round122-clear-chord-prefix/{probe.py,build_kernel.py,root_readback.py}`。本轮未改生产源码／默认，无新IK、物理、连续域、20＋20或完整50Hz通过。
 
 下一步仅做同owner默认关闭的私有原型：全raw clear才能接收；其它情况完整恢复并走原scalar／refiner。先在同一7组与原244对照验证报告、数据和提示历史，含异常和重入失效。通过组件以后才考虑薄生产选项与原Station两工位反序；不直接采用本版shadow。
 
@@ -183,7 +183,7 @@ Knowledge=already_covered，已读回Wiki《ROS2 与 FishBot》§20的分层验�
 
 round122独立reader另从原件核161项，0失败，共2744个screen状态；复核全部285对、1mm、完整244、三对算术和主data／hint差异。独立报告已压缩保留。原TGZ35个regular文件与unpacked逐字节相同且无额外文件后，删除重复展开并gzip独立报告；实际释放5,648,384已分配字节。原件位于`output/clear-chord-prefix-20261025/kaggle-v1/`（相对experiments/colab-twin），按前文相同tarfile／gzip命令可恢复。root读回、TGZ和小输入保留。清理原件为私有round123的cleanup-readback.json。
 
-随后固定源码`2a167c095eb44bebacb2bfca591c09117a7f6262`，只提交一次Kaggle `muqiaoqiao/so101-same-owner-prefix-20261025/1`。云原生COMPLETE，但组件returncode1／complete=false；**不能记成功**。UUID `4cf17f15-fa36-43f5-a7cf-d99333b00707`，进程wall2.476774s／CPU3.241770s。functional在计时之前发现差异，七组性能对照全部未运行，原物理未启动。
+随后固定源码`2a167c095eb44bebacb2bfca591c09117a7f6262`，只提交一次Kaggle `redacted-account/so101-same-owner-prefix-20261025/1`。云原生COMPLETE，但组件returncode1／complete=false；**不能记成功**。UUID `4cf17f15-fa36-43f5-a7cf-d99333b00707`，进程wall2.476774s／CPU3.241770s。functional在计时之前发现差异，七组性能对照全部未运行，原物理未启动。
 
 私有候选复用原batch循环，同一checker／data／native owner，不临时切refinement标志。每次raw尝试前在原锁内复制完整MjData与witness；无分离证书才恢复并完整scalar补证。原invalid-q／native／FK错误前缀透传，非预期异常原样传播，避免重试洗掉瞬时错误。查询generation在可能覆盖scratch前递增且不回滚，只作失效令牌，不宣称与原版查询次数相同。内部GPT只读审查两轮指出并纠正两层吞错／重试问题；生产代码和RoutePolicy未改。
 
@@ -195,7 +195,7 @@ round122独立reader另从原件核161项，0失败，共2744个screen状态；�
 
 ## 2026-10-25：数据差异已定位，原生NULL状态仍待实测
 
-固定c15bde3，Kaggle `muqiaoqiao/so101-data-field-diagnostic-20261025/1`原生终态，字段诊断完成、候选仍未通过。组件UUID `866f57c8-454a-4428-a351-b9256eea9f26`，进程wall2.788950s／CPU3.528708s；performance_pairs_run=false，无Station verdict。候选same_owner_prefix.py与失败版逐字相同，未改算法或阈值。
+固定c15bde3，Kaggle `redacted-account/so101-data-field-diagnostic-20261025/1`原生终态，字段诊断完成、候选仍未通过。组件UUID `866f57c8-454a-4428-a351-b9256eea9f26`，进程wall2.788950s／CPU3.528708s；performance_pairs_run=false，无Station verdict。候选same_owner_prefix.py与失败版逐字相同，未改算法或阈值。
 
 每run观察179个Python NumPy字段。clear差异11字段：efm_K_rownnz、efm_aid、efm_ak/as/c/ca/ck/diag/sdiag及map_dof2idof、map_idof2dof；其余4项只剩上述7个efm浮点字段。qpos、几何姿态等其它字段没有观测到差异。报告／异常／历史／后续查询仍一致，不能据此改写原失败。
 
@@ -205,7 +205,7 @@ round122独立reader另从原件核161项，0失败，共2744个screen状态；�
 
 ## 2026-10-25：原生NULL确认，同owner组件有收益但不晋级
 
-固定 `f922da9c5147fbe6963cfb766c7409d4bd0377bd`，Kaggle `muqiaoqiao/so101-native-data-observation-20261025/1` 终态。UUID `b0f8df6b-5802-49e8-b8b7-8b74456b8e6b`，组件process wall30.162657s／CPU31.377228s；无Station verdict／无物理积分。原bootstrap、preflight、运行依赖和command／save保持，原preflight渲染单列。
+固定 `f922da9c5147fbe6963cfb766c7409d4bd0377bd`，Kaggle `redacted-account/so101-native-data-observation-20261025/1` 终态。UUID `b0f8df6b-5802-49e8-b8b7-8b74456b8e6b`，组件process wall30.162657s／CPU31.377228s；无Station verdict／无物理积分。原bootstrap、preflight、运行依赖和command／save保持，原preflight渲染单列。
 
 只读原生观察器由同包 `MJDATA_ARENA_POINTERS` 生成78字段，未猜结构偏移、未解引用字段内容；header／runtime均3015000，原编译收据成功。76份观测的77字段为原生NULL，另有102个真实NumPy数组，共179个比较条目；contact唯一非NULL arena字段为_MjContactList，ncon=0。不能写成“179个有效数组”。efm_active、全部nefm*、nisland／nidof／nefc均0。
 
@@ -233,7 +233,7 @@ round122独立reader另从原件核161项，0失败，共2744个screen状态；�
 
 **仍不生产采用。** 私有适配动态派生原batch循环，没有进入生产API、RoutePolicy或控制器。无新的原Station抓放、完整50Hz、连续工作区或20＋20结果。默认仍loaded_jaw_preload；原1mm、285对／244、原裁判和90sim/120wall未改。下一步做薄的显式transport-only前缀，保留默认refinement回退；补真实错误、观察器／binding、close／重入及generation边界，再按原同输入组件和两工位反序物理验收。不能直接复制私有源码变换或NULL观察器到控制器热路径。
 
-原件：`experiments/colab-twin/output/native-data-observation-20261025/kaggle-v1/so101-evidence.tgz`；root-readback.json及independent-readback.json.gz保留。私有源码、来源、builder和提交回执在`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round125-native-data-observation/`；原C源码／编译收据在TGZ内。
+原件：`experiments/colab-twin/output/native-data-observation-20261025/kaggle-v1/so101-evidence.tgz`；root-readback.json及independent-readback.json.gz保留。私有源码、来源、builder和提交回执在`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round125-native-data-observation/`；原C源码／编译收据在TGZ内。
 
 ### 本轮追加清理与知识接续
 
@@ -253,7 +253,7 @@ RoutePolicy新增默认关闭的 `transport_refinement_prefix`；显式 `loaded_
 
 ## 2026-10-25 正式运输前缀：两工位原物理与中心回归
 
-源码 `58da5048275cff2669e84f89ada0df5d92cd207a`。Kaggle private `muqiaoqiao/so101-transport-prefix-physical-20261025/2` 已终态，原bootstrap／runtime／runner字节保持，cloud拉回源码与提交的kernel相同。基线为完整detail-reuse父候选；仅新增 `transport_refinement_prefix=true`，不拿全局preload作弱对手。两工位B→C／C→B及原中心候选回归串行执行，无共享任务竞争。
+源码 `58da5048275cff2669e84f89ada0df5d92cd207a`。Kaggle private `redacted-account/so101-transport-prefix-physical-20261025/2` 已终态，原bootstrap／runtime／runner字节保持，cloud拉回源码与提交的kernel相同。基线为完整detail-reuse父候选；仅新增 `transport_refinement_prefix=true`，不拿全局preload作弱对手。两工位B→C／C→B及原中心候选回归串行执行，无共享任务竞争。
 
 | 原case | 原run ID | sim(s) | 进程wall(s) | 进程CPU(s) | 原裁决 |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -285,7 +285,7 @@ Knowledge=pending：根Codex仍须先核原Wiki§20／入口在途改动，再�
 
 ### round127：原完整闭爪的实际时序
 
-Kaggle `muqiaoqiao/so101-close-attribution-20261025/1`，原Station UUID `63bbbf0e-abab-4078-bce9-c4bb9d764e94`，74.04sim／85.055249episode-wall／86.564906process-wall／96.658863CPU。原裁决pass，planned／measured各244、原1mm／285对、抓放／释放／脱离／回位、自由物体weld0／mocap0通过，无安全停机或障碍接触；释放漂移.214634884mm，脱离后峰值力0N。44项独立检查全部通过。observer仅扩展原timing记录，原checker一次性观察恢复后调用，transport前缀仍1195次／34655状态／fallback0。
+Kaggle `redacted-account/so101-close-attribution-20261025/1`，原Station UUID `63bbbf0e-abab-4078-bce9-c4bb9d764e94`，74.04sim／85.055249episode-wall／86.564906process-wall／96.658863CPU。原裁决pass，planned／measured各244、原1mm／285对、抓放／释放／脱离／回位、自由物体weld0／mocap0通过，无安全停机或障碍接触；释放漂移.214634884mm，脱离后峰值力0N。44项独立检查全部通过。observer仅扩展原timing记录，原checker一次性观察恢复后调用，transport前缀仍1195次／34655状态／fallback0。
 
 | 位置 | 原点数 | wall ms | CPU ms | 归属 |
 | --- | ---: | ---: | ---: | --- |
@@ -301,7 +301,7 @@ Kaggle `muqiaoqiao/so101-close-attribution-20261025/1`，原Station UUID `63bbbf
 
 ### round128：保存原输入的cProfile
 
-Kaggle `muqiaoqiao/so101-close-profile-20261025/1`。原XML与上述244／48点真实弦逐字保留，fresh query MjData／hint，先预热再cProfile；不是原历史MjData恢复，也不是Station任务。两原报告exact，34项独立检查通过，无未知。244点profile wall.572910651s，`_hint_detail`244次累计.077932469s；48点hint48次累计.015212753s。`_detail_arrays`488／96次分别是全285对＋单行hint各244／48次，不能解释成双倍全明细。两组所有点均需原几何补证，不能用raw-clear捷径跳过。
+Kaggle `redacted-account/so101-close-profile-20261025/1`。原XML与上述244／48点真实弦逐字保留，fresh query MjData／hint，先预热再cProfile；不是原历史MjData恢复，也不是Station任务。两原报告exact，34项独立检查通过，无未知。244点profile wall.572910651s，`_hint_detail`244次累计.077932469s；48点hint48次累计.015212753s。`_detail_arrays`488／96次分别是全285对＋单行hint各244／48次，不能解释成双倍全明细。两组所有点均需原几何补证，不能用raw-clear捷径跳过。
 
 `production_component_not_admitted`与physical_started=false是该只读profile的明确边界，不是物理失败。原查询、native flags和全部采样保持。cProfile有插桩成本，不用其秒数预报生产加速。
 
@@ -309,7 +309,7 @@ Kaggle `muqiaoqiao/so101-close-profile-20261025/1`。原XML与上述244／48点�
 
 私有GPT候选仅在已预热owner实例的`_hint_detail`校验已认证单行native数组；不支持／未认证／异常走原helper，原调用错误不被重试抹去。原全285对、native几何、方向、阈值与点数保持。11项无模型测试包含358个原AST差分输入；外部Codex CLI只读未写文件，未将其声称的14／492算交付。
 
-Kaggle `muqiaoqiao/so101-single-hint-20261025/2`，原244／48点各AB／BA／AB。876次候选请求，fallback0；原report／hint／统计／generation／恢复同值，12份NPZ的102有效数组＋77 NULL标记独立原字节比较一致，共7,931,340B。独立117项检查全部通过、unknown为空。安装／恢复／计数已含计时，状态归档在计时外。
+Kaggle `redacted-account/so101-single-hint-20261025/2`，原244／48点各AB／BA／AB。876次候选请求，fallback0；原report／hint／统计／generation／恢复同值，12份NPZ的102有效数组＋77 NULL标记独立原字节比较一致，共7,931,340B。独立117项检查全部通过、unknown为空。安装／恢复／计数已含计时，状态归档在计时外。
 
 | 成对序号 | 244点wall节省 s | 48点wall节省 s | 合计wall节省 s | 合计CPU节省 s |
 | --- | ---: | ---: | ---: | ---: |
@@ -323,7 +323,7 @@ v1漏`arena_observation.prepare()`，baseline快照报RuntimeError，零完整�
 
 ### 原件、复跑和实际清理
 
-私有复跑脚本均在`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/`：round127-close-attribution、round128-close-profile、round129-single-hint-validation，各保留build_kernel、精确云源码、提交回执、原输入和独立reader。复建沿用既有Kaggle component／Station入口，不新建调度器。
+私有复跑脚本均在`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/`：round127-close-attribution、round128-close-profile、round129-single-hint-validation，各保留build_kernel、精确云源码、提交回执、原输入和独立reader。复建沿用既有Kaggle component／Station入口，不新建调度器。
 
 原件目录分别为`experiments/colab-twin/output/close-attribution-20261025/kaggle-v1`、`close-profile-20261025/kaggle-v1`、`single-hint-validation-20261025/kaggle-v1`与`kaggle-v2`。原TGZ、日志、root小摘要、gzip独立读回与cleanup-readback.json保持git忽略。
 
@@ -335,7 +335,7 @@ round127核53原件、round128核27原件、round129 v1／v2核31／46原件，�
 
 ## 2026-10-25：提前抬升预载静态筛查
 
-round130固定代码4549aca，历史输入9cca89a；不是同一来源字段。Kaggle `muqiaoqiao/so101-early-lift-static-force-20261025/1`通过，143帧均来自原左侧run63bbbf0e。首输入准备因周期末日志与周期初observer错配报错；现逐条使用前一raw q6／qvel／elapsed并验证与observer起点exact、当前command与终点exact，保留原失败。入口update1339／26.76s，出口1482／29.62s；未提取物体真值。
+round130固定代码4549aca，历史输入9cca89a；不是同一来源字段。Kaggle `redacted-account/so101-early-lift-static-force-20261025/1`通过，143帧均来自原左侧run63bbbf0e。首输入准备因周期末日志与周期初observer错配报错；现逐条使用前一raw q6／qvel／elapsed并验证与observer起点exact、当前command与终点exact，保留原失败。入口update1339／26.76s，出口1482／29.62s；未提取物体真值。
 
 在原规划模型fresh MjData中固定每帧q／qvel，仅以mj_forward比较原command与提早锁存target=.06936453371955673rad后的平滑command，未调用mj_step。云端用2.86s观察阶段跨度诊断，143帧6维actuator_force及qfrc_actuator完全相同，jaw均−.15；原全分辨率理论8008点变6065点，callback True的计数不是几何认证。保存了原gain／bias／dyn／force／ctrlrange／transmission／gear和原raw输入；没有把广义驱动力称为夹持接触力。
 
@@ -349,7 +349,7 @@ round130固定代码4549aca，历史输入9cca89a；不是同一来源字段。K
 
 ## 2026-10-25：提前抬升预载的正式组件与原物理
 
-round131固定源码`2eea9bb40caac88c3ca24cfec5b6a30223d77afe`，Kaggle `muqiaoqiao/so101-lift-preload-physical-20261025/1`。复用原runtime、PREFLIGHT、ORIGINAL_RUNNER、PHYSICAL_PROBE、command／save，逐项与round126相同；没有时序observer包裹物理。组件准入后才运行五例；全部终态后回写／提交。外部CLI审查超时，实际实现、构建与独立核验为根GPT＋内部GPT，不计空CLI交付。
+round131固定源码`2eea9bb40caac88c3ca24cfec5b6a30223d77afe`，Kaggle `redacted-account/so101-lift-preload-physical-20261025/1`。复用原runtime、PREFLIGHT、ORIGINAL_RUNNER、PHYSICAL_PROBE、command／save，逐项与round126相同；没有时序observer包裹物理。组件准入后才运行五例；全部终态后回写／提交。外部CLI审查超时，实际实现、构建与独立核验为根GPT＋内部GPT，不计空CLI交付。
 
 ### 正式组件
 
@@ -411,7 +411,7 @@ round131固定源码`2eea9bb40caac88c3ca24cfec5b6a30223d77afe`，Kaggle `muqiaoq
 
 ### 实际云端组件
 
-Kaggle `muqiaoqiao/so101-closure-envelope-screen-20261028/1`一次提交终态。复用原runtime／component slot，源75663a6、数据来自round127原run63bbbf0e的measured_closure。原XML、q6、end和报告保留；没有本地模型、mj_step、实机或新Station rollout。
+Kaggle `redacted-account/so101-closure-envelope-screen-20261028/1`一次提交终态。复用原runtime／component slot，源75663a6、数据来自round127原run63bbbf0e的measured_closure。原XML、q6、end和报告保留；没有本地模型、mj_step、实机或新Station rollout。
 
 | case | 原认证门槛 | 实际点／对 | 最小认证分离下界 mm | wall／thread CPU s |
 | --- | ---: | --- | ---: | ---: |
@@ -435,7 +435,7 @@ Kaggle `muqiaoqiao/so101-closure-envelope-screen-20261028/1`一次提交终态�
 
 ### 原件与收尾
 
-原件`experiments/colab-twin/output/closure-envelope-screen-20261028/kaggle-v1/so101-evidence.tgz`；同目录保留原log、`independent-readback.json.gz`、`ideal-budget-readback.json.gz`及cleanup回执。私有`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/round132-close-envelope/`保留原输入、probe、build_kernel、精确云源、纯预算／测试、交接与提交回执。
+原件`experiments/colab-twin/output/closure-envelope-screen-20261028/kaggle-v1/so101-evidence.tgz`；同目录保留原log、`independent-readback.json.gz`、`ideal-budget-readback.json.gz`及cleanup回执。私有`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/round132-close-envelope/`保留原输入、probe、build_kernel、精确云源、纯预算／测试、交接与提交回执。
 
 25原件逐字节核验，无缺失／额外／差异后删除重复展开，两个派生读回压缩并解压验证一致，实际释放24,182,784已分配字节。预算审查后补充了fresh网格未证、实际额外margin向下界及FK未证字段，压缩读回再次一致。保留原TGZ与所有必要输入；恢复`python3 -m tarfile -e <目录>/so101-evidence.tgz <目录>/unpacked`，读回`gzip -dk <目录>/<报告>.json.gz`。无在途拥有云任务，无Mint／他人渲染操作。
 

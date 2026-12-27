@@ -9,7 +9,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration
 
 def main():
-    data = json.loads(Path('/home/muqiao/桌面/dev/ros2/projects/so101-win7-follower-demo/mint_follower_demo/tools/_ros2_export/action_2_2/trajectory.json').read_text(encoding='utf-8'))
+    data = json.loads(Path('/home/user/桌面/dev/ros2/projects/so101-win7-follower-demo/mint_follower_demo/tools/_ros2_export/action_2_2/trajectory.json').read_text(encoding='utf-8'))
     rclpy.init()
     node = Node('mint_traj_publisher')
     pub = node.create_publisher(JointTrajectory, '/joint_trajectory_controller/joint_trajectory', 10)

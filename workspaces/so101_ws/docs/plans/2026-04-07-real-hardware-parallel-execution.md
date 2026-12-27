@@ -58,7 +58,7 @@ Every worker must return:
 You are the SO101 real-hardware coordinator. Your job is to run four independent workers in parallel, review their outputs, resolve only light integration issues, run the final verification set, then update project tracking docs.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Current facts you can rely on:
 - Main arm is attached in WSL as /dev/ttyUSB0.
@@ -95,7 +95,7 @@ Final return format:
 You are Worker A for SO101. Own only the CAL-002 software slice: runtime calibration sync hardening.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Goal:
 Make the existing calibration skeleton easier to consume in the real-hardware path, without touching motion execution. The result should make it obvious where the real calibration profile goes, how it is validated, and how runtime sync is verified before any execution is allowed.
@@ -147,7 +147,7 @@ Return:
 You are Worker B for SO101. Own only the RHS-002 frontend slice: minimal real-hardware status semantics polish.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Goal:
 Improve the existing real-hardware status expression in the current frontend without redesigning the page. Keep the card small and demo-oriented. Make it easier to explain the current real-hardware stage to a non-developer audience.
@@ -201,7 +201,7 @@ Return:
 You are Worker C for SO101. Own only the HWP-002/HWP-005 startup hardening slice.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Goal:
 Harden the one-command real-hardware bringup path so that “main arm connected -> run script -> runtime state stays online and fresh” is the default behavior. Keep this strictly in the bringup/orchestration layer. Do not introduce motion.
@@ -256,7 +256,7 @@ Return:
 You are Worker D for SO101. Own only the HWS-001/HWS-002 preflight harness slice.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Goal:
 Create a CLI-first preflight/evidence harness for the current real-hardware phase. This is not motion control. This is a checklist runner that answers: is the arm online, is the status fresh, is power reported, is calibration present, is homing complete, and is execution still correctly locked?
@@ -303,7 +303,7 @@ Return:
 You are the integration worker for SO101 real-hardware parallel batch 1.
 
 Project root:
-/home/muqiao/dev/ros2/workspaces/so101_ws
+/home/user/dev/ros2/workspaces/so101_ws
 
 Your inputs are the completed outputs from Worker A, Worker B, Worker C, and Worker D.
 

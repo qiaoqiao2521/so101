@@ -70,7 +70,7 @@ A0–A3.1（基础抓放、网页配方、单回合三维 MCAP 回放、双工�
 
 ## Scope / Non-goals
 
-- 只做软件与仿真；不操作实体机械臂，不改 `/home/muqiao/dev/ros2/projects/so101` 的 Mint 配置、标定、录制或工作树。
+- 只做软件与仿真；不操作实体机械臂，不改 `/home/user/dev/ros2/projects/so101` 的 Mint 配置、标定、录制或工作树。
 - 复用 MuJoCo、GraspGen-X 接口、IK/OMPL、worker、原任务 ID／取消与工作台。固定几何模型适配不等于任意物体视觉抓取。
 - 不新建调度平台、状态数据库或通用行为树引擎。沿用 CodeBuddy/DeepSeek CLI；不可用时由当前 GPT 完成薄适配。
 - 不放松原关节／力矩／碰撞阈值、planned/measured 244 点认证、释放物避碰与回位保护，不用目标真值给控制策略指路。
@@ -84,7 +84,7 @@ A0–A3.1（基础抓放、网页配方、单回合三维 MCAP 回放、双工�
 | 本计划、SO101 实施与集成 | 根 Codex；本仓 `experiments/colab-twin/`，沿用 `station_executor.py`、`run_visual_grasp.py`、`evaluate_station.py`。 |
 | 定位／候选／执行 | 现有 `visual_grasp_controller.py`、`grasp_episode.py`、GraspGen-X 适配及 transport/separation worker。 |
 | 网页／runtime | FishBot 独立仓 `apps/fishbot-control-station/`；实施前核原工作树与在途任务，不整体迁仓。 |
-| 连续世界／订单／评分 | FishBot 原 Physics、bridge、workflow、Oracle；实施回到其[连续孪生计划](/home/muqiao/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md)。 |
+| 连续世界／订单／评分 | FishBot 原 Physics、bridge、workflow、Oracle；实施回到其[连续孪生计划](/home/user/dev/ros2/projects/fishbot/plans/continuous-twin-regression-20261024/task_plan.md)。 |
 | Mint | 原 owner 保留；后续明确接入时再做 teleop 输入适配，不删除或覆盖原终端。 |
 
 本计划是 SO101 主规格；研究根目录只维护索引。根串行整合跨仓改动，不自动向其他聊天发消息。本地共享仿真串行使用；若使用用户指定 Kaggle，单列 VM、负载和原产物，不拼算跨机器提速。

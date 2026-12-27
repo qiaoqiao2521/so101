@@ -73,7 +73,7 @@ R152 v2 同实例的独立原控制器回合 `a4bfe5d4-9c38-47f5-acb5-9cfc17ac3b
 
 ## R156：原物理通过，感知子段与实际预收爪 ABI 完整
 
-Kaggle `muqiaoqiao/so101-live-input-diagnostics-20261029` v1 终态。接收源码逐字相同，冻结95ca4a5原输入／原评分器／90sim与120episode-wall。私有观察器只记录，原渲染和native调用各执行一次；异常不覆盖原返回或原异常。无生产默认变更。
+Kaggle `redacted-account/so101-live-input-diagnostics-20261029` v1 终态。接收源码逐字相同，冻结95ca4a5原输入／原评分器／90sim与120episode-wall。私有观察器只记录，原渲染和native调用各执行一次；异常不覆盖原返回或原异常。无生产默认变更。
 
 原UUID `1221c6d5-4ecd-4326-bf36-e71ea1e467e7` pass：75.78sim、86.940189episode wall、94.908196process wall、69.997289CPU。原抓放、释放脱离及回位均通过；安全停机false、障碍接触0、free=true、weld=mocap=0。原246×3／transport29／separation2完整，native checked=native=successful=66843、fallback0；205保存样本当前姿态准入及双worker consumed／owned_ack／joined均通过。释放漂移.173264mm、脱离后0N、回位误差约.000102544rad。
 
@@ -108,13 +108,13 @@ Kaggle `muqiaoqiao/so101-live-input-diagnostics-20261029` v1 终态。接收源�
 - `combined-paced-20261029/kaggle-v1/so101-evidence.tgz`：左原版→组合。
 - `combined-paced-right-20261029/kaggle-v1/so101-evidence.tgz`：右组合→原版。
 
-根按原件独立回读 deadline，原生子 Agent 独立回读原物理／全部扫掠／worker／源码。私有入口基目录：`/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/`。
+根按原件独立回读 deadline，原生子 Agent 独立回读原物理／全部扫掠／worker／源码。私有入口基目录：`/home/user/.cache/ros2-factory/codebuddy-so101-20261021/`。
 
 - `round154-combined-process/build_kernel.py`：冻结左同VM包；`independent_readback.py`：原物理摘要。
 - `round155-combined-paced-right/build_kernel.py`：仅右输入与反序，其余payload／bootstrap／runner不变。
 - `round153-paced-cycle/read_paced.py --tgz TGZ --output OUT --case-label paced_combined --case-root ARCHIVE_CASE_ROOT`：从实际archive目录选择案例；原版用paced_original，保留共同process/cloud记录。
 - `round152-closure-profile/read_component.py TGZ --selected-only --output OUT`：只回读失败首组重测；v2完整六组不加selected-only。
 
-实际云入口为 `muqiaoqiao/so101-closure-profile-and-paced-20261029` v1–v4、`muqiaoqiao/so101-combined-paced-20261029` v1、`muqiaoqiao/so101-combined-paced-right-20261029` v1。每次接纳源码均逐字回读；不重新提交未知在途请求。
+实际云入口为 `redacted-account/so101-closure-profile-and-paced-20261029` v1–v4、`redacted-account/so101-combined-paced-20261029` v1、`redacted-account/so101-combined-paced-right-20261029` v1。每次接纳源码均逐字回读；不重新提交未知在途请求。
 
 7项组合owner纯测试、7项paced reader、18项组件fixture/reader检查已过；这些检查不替代上述物理结果，也未证明实际OS故障取消。R155构建只变右输入／顺序，16项纯检查通过。Knowledge=already_covered，沿用《ROS2 与 FishBot》§20的分层验收。

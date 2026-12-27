@@ -1,6 +1,6 @@
 # 发现
 
-下载包为 /home/muqiao/下载/so101-consolidation-candidate-20261031.zip，121 项约 4.3MB 展开，包含109文件补丁和来源／验证记录。候选明确不包含旧库完整Git历史。
+下载包为 /home/user/下载/so101-consolidation-candidate-20261031.zip，121 项约 4.3MB 展开，包含109文件补丁和来源／验证记录。候选明确不包含旧库完整Git历史。
 
 补丁基线与当前 ec3d45a 一致，git apply --check 成功。原已交付机械臂控制器不在补丁范围。私有 so101_ws 与 robot-resource-site 来源需用户决定可见性后才能推送公开仓库。
 

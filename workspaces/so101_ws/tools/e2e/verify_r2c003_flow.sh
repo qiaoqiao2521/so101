@@ -99,7 +99,7 @@ cat >"$SUMMARY_MD" <<EOF
 ## 执行命令
 
 \`\`\`bash
-cd /home/muqiao/dev/ros2/workspaces/so101_ws
+cd /home/user/dev/ros2/workspaces/so101_ws
 bash tools/e2e/verify_r2c003_flow.sh
 \`\`\`
 

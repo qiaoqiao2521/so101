@@ -39,7 +39,7 @@ python3 experiments/colab-twin/run_workspace_case.py \
   --case outside_y_plus20 --output-dir experiments/colab-twin/output/workspace-replay
 ```
 
-[profile](../../experiments/colab-twin/scenarios/workspace-m1a.json)可列出四例。Kaggle 原入口：[SO101 Workspace M1a](https://www.kaggle.com/code/muqiaoqiao/so101-workspace-m1a-20261024)，本轮为版本1；CLI 按 `muqiaoqiao/so101-workspace-m1a-20261024/1` 回收实际版本。
+[profile](../../experiments/colab-twin/scenarios/workspace-m1a.json)可列出四例。Kaggle 原入口：[SO101 Workspace M1a](https://www.kaggle.com/code/redacted-account/so101-workspace-m1a-20261024)，本轮为版本1；CLI 按 `redacted-account/so101-workspace-m1a-20261024/1` 回收实际版本。
 
 本机原件位于 `experiments/colab-twin/output/workspace-m1a-20261024/kaggle-v1/unpacked/so101-evidence/`：`cloud-run.json`、`runtime.json`、`workspace-screen.json`、`workspace-localization/report.json`、`workspace-pilot/*/pair-process-results.json`、各 UUID 原 report/trajectory/timing/release/video，以及 `independent-readback.json`。这些运行产物被 Git 忽略。
 

@@ -11,8 +11,8 @@
 - **现有 WebGL 3D 预览组件**：
   - `workspaces/so101_ws/mes_frontend/src/components/LightArmPreview.vue`：基于 Three.js + OrbitControls 实现等轴测/正视/侧视/俯视预设视角、灰色虚影参考臂 + 实体实时臂、TCP 坐标读数。原组件使用简化几何体（胶囊/圆柱）且依赖 Vite+Vue 打包；整合进 `release_win11/` 时升级为原生浏览器 ES Module + 官方 13 个真实 SO-101 STL 网格（零构建步骤、零 Node 运行时依赖）。
 - **本机已验证 MIT 许可 Three.js 本地源码**：
-  - `/home/muqiao/work/assetfurnace-verify-20261201/upstream/core/viewer/vendor/three.module.js`（Three.js r170, MIT）
-  - `/home/muqiao/work/assetfurnace-verify-20261201/upstream/core/viewer/vendor/controls/OrbitControls.js`（配套 r170）
+  - `/home/user/work/assetfurnace-verify-20261201/upstream/core/viewer/vendor/three.module.js`（Three.js r170, MIT）
+  - `/home/user/work/assetfurnace-verify-20261201/upstream/core/viewer/vendor/controls/OrbitControls.js`（配套 r170）
 - **现有主从遥操作逻辑参考**：
   - `mint_follower_demo/app.py` 的 `RawTeleopSession`（Lines 1309–1550）：基于相对编码器 raw 偏移（`offset_raw = follower_raw - leader_raw`）映射主臂到从臂。`release_win11/` 引入时进一步收紧安全边界：主臂强制 `read_only=True` 硬件级锁死、禁止和从臂同串口、从臂跟随受现有使能/心跳/软限位/缓入限速/加速度护栏与 Esc 急停统一管辖。
 
@@ -25,4 +25,4 @@
 - **关键兼容约束（从源码直接核实）**：
   1. `tests_win11/test_ui.js` 中 `doc.querySelectorAll(selector)` 断言 `selector === '.jog'`，且 `fetch` mock 仅允许初始化时请求 `/api/status`、`/api/ports`、`/api/recordings`；`Element` mock 仅支持 `.textContent/.value/.checked/.disabled/.hidden/.className/.dataset/.append/.prepend/.replaceChildren`。因此 `app.js` 必须遵守该 DOM 子集与启动请求白名单，以保证原 13 项前端安全测试零修改全绿。
   2. `release_win11/app.py` 的 CSP 为 `default-src 'self'; script-src 'self'; ...`（无 `'unsafe-inline'`），因此前端不能使用 inline `<script type="importmap">`，本地 `OrbitControls.js` 须使用相对路径 `from './three.module.js'`。
-  3. 本机已安装 `/usr/bin/google-chrome` (157.0.8103.78) 与 `/home/muqiao/.local/bin/browser-bg`，可用于无头浏览器 WebGL 实拍验收。
+  3. 本机已安装 `/usr/bin/google-chrome` (157.0.8103.78) 与 `/home/user/.local/bin/browser-bg`，可用于无头浏览器 WebGL 实拍验收。

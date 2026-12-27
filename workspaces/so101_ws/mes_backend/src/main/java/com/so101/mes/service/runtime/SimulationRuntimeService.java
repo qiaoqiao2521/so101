@@ -54,7 +54,7 @@ public final class SimulationRuntimeService {
     String maxRelativeTarget =
         System.getenv().getOrDefault("SO101_FOLLOWER_MAX_RELATIVE_TARGET_DEG", "2.0");
     String dryRun = System.getenv().getOrDefault("SO101_FOLLOWER_DRY_RUN", "true");
-    return "source '%s' && source '%s/install/setup.bash' && export ROS_LOG_DIR='%s' && export PYTHONPATH='/home/muqiao/.local/lib/python3.10/site-packages:'\"${PYTHONPATH:-}\" && exec ros2 launch so101_bringup real_bringup.launch.py enable_rosbridge:=true command_execution_enabled:=true detection_trigger_enabled:=false enable_follower_adapter:=true follower_port:='%s' follower_max_relative_target_deg:='%s' follower_calibrate_on_connect:=false follower_dry_run:='%s'"
+    return "source '%s' && source '%s/install/setup.bash' && export ROS_LOG_DIR='%s' && export PYTHONPATH='/home/user/.local/lib/python3.10/site-packages:'\"${PYTHONPATH:-}\" && exec ros2 launch so101_bringup real_bringup.launch.py enable_rosbridge:=true command_execution_enabled:=true detection_trigger_enabled:=false enable_follower_adapter:=true follower_port:='%s' follower_max_relative_target_deg:='%s' follower_calibrate_on_connect:=false follower_dry_run:='%s'"
         .formatted(
             rosSetup,
             runtimeStatusService.workspaceRoot(),

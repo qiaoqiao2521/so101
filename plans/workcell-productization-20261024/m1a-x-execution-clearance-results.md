@@ -22,7 +22,7 @@
 
 ## 原组件实测
 
-Kaggle `muqiaoqiao/so101-x-execution-clearance-20261028/1`已COMPLETE，根读回接收源码与提交源码逐字一致。原MuJoCo3.15.0，左右原planning XML逐字相同；原六hinge模型、19方向、285对，关闭提示和补方向。盘壁子集从原285对中取含`pick_wall_`的68对，名单及排序由独立reader按原XML／配对政策复原核实。
+Kaggle `redacted-account/so101-x-execution-clearance-20261028/1`已COMPLETE，根读回接收源码与提交源码逐字一致。原MuJoCo3.15.0，左右原planning XML逐字相同；原六hinge模型、19方向、285对，关闭提示和补方向。盘壁子集从原285对中取含`pick_wall_`的68对，名单及排序由独立reader按原XML／配对政策复原核实。
 
 每case先检查全部原1mm样本。随后维护已访问姿态共同可认证的要求下端；遇新姿态缺证则对该姿态二分降低下端。最后两类pair集合均逐条复查全部姿态在最终下端通过，并保留一个上端缺证的见证姿态。原门的阈值单调性支持此有限集合区间；没有把采样观察当作全区间数学证明。最终见证反序复查，且保存原1mm before／restored完整dict并逐值相等。恢复核验只针对四个最终见证，非3381帧逐条after复查。
 

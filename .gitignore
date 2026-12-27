@@ -30,7 +30,7 @@ dist/
 /experiments/colab-twin/bundle.zip
 /experiments/colab-twin/results.zip
 .omo/
-/魏宇阳-毕设-*.docx
+/*毕设*.docx
 /中期报告正文.md
 
 # Historical handoff contains local credentials; retain the original locally.
@@ -46,3 +46,10 @@ dist/
 /experiments/gr00t-libero/output/
 /experiments/multilink-safety/output/
 workspaces/
+# Generated logs, backups and databases
+*.log
+*.bak
+*.bak-*
+*.db
+*.sqlite*
+*.pid

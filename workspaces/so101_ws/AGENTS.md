@@ -20,7 +20,7 @@ When any code is changed for this project, update both files in the same session
 
 Each task must have:
 - `Task ID` (immutable, e.g. `R2C-001`)
-- `Owner` (default: `muqiao`)
+- `Owner` (default: `user`)
 - `Status` in this set only:
   - `not_started`
   - `in_progress`

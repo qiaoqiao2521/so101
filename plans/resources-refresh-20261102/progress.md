@@ -10,7 +10,7 @@
 - 内容检查通过；Astro构建13页；生成站内链接检查0缺失。保留既有i18n/404非阻塞构建警告，未借机升级框架。
 - 本地5197浏览器验收30/30通过；1440桌面、390与320手机、组合筛选/URL恢复/中文搜索、11指南布局及24外链目标匹配。
 - 另行读取首页标题、h1与24个time：均为木乔／2026-11-02，无沐桥；桌面截图已查看。
-- GitHub有效账号qiaoqiao2521，目标公开so101，origin fetch/push均正确。
+- GitHub有效账号legacy-owner，目标公开so101，origin fetch/push均正确。
 
 ## 发布与独立回读
 - 已推送源码提交 `3e2e615d0303b7f76199cad7de054355b1aaa5a6` 至 master、codex/so101-consolidation-20261031、codex/colab-twin-20261001。GitHub API已回读master相同SHA。

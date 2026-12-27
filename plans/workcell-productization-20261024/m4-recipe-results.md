@@ -11,7 +11,7 @@
 - SO101：`fd20512f345fa0ea8ab2027bb9f6d4cb88db6f90`；云运行的 controller、candidate、scorer Git 来源一致，dirty_paths 为空。原默认 `loaded_jaw_preload.py`，未启用异步回位候选。
 - 工作台实现：FishBot `codex/workbench-code-rebuild-20261018` 的 `7ac8d86`，保留原 Lichtblick 面板／任务入口，不新建执行服务。
 - 浏览器原件：工作台忽略目录 `workbench-review-tests/output/recipe-workflow/new-recipe.json`。它与首轮副本、云输入逐字节相同；内层 Station 逐字段等于原 `scenarios/workspace-station/x-plus20.json`。
-- 云任务：私有 `muqiaoqiao/so101-recipe-exchange-20261024` v1，原生 COMPLETE。MuJoCo 3.15.0、NumPy 2.4.6、EGL；同 VM 串行两进程，不是性能 A/B。
+- 云任务：私有 `redacted-account/so101-recipe-exchange-20261024` v1，原生 COMPLETE。MuJoCo 3.15.0、NumPy 2.4.6、EGL；同 VM 串行两进程，不是性能 A/B。
 - 原件：`experiments/colab-twin/output/recipe-exchange-20261024/kaggle-v1/unpacked/so101-evidence/`。batch 为 `recipe-exchange/7e61343d-efff-4ba3-95be-348acbbeb3db/`。
 - 私有 wrapper：`~/.cache/ros2-factory/codebuddy-so101-20261021/round106-recipe-exchange/`，复用原 Kaggle bootstrap 与 ORIGINAL_RUNNER。来源为根 GPT＋内置 GPT；CodeBuddy 空正文不计有效审查。
 

@@ -12,7 +12,7 @@
 
 ## 三个完整原物理回合
 
-Kaggle `muqiaoqiao/so101-x-input-bias-20261028/1` 已COMPLETE，接收源码回读相同，三例各独立进程串行调用原evaluate_station，原90sim／120episode-wall保持。每例新UUID、原独立裁决均pass，exit0。
+Kaggle `redacted-account/so101-x-input-bias-20261028/1` 已COMPLETE，接收源码回读相同，三例各独立进程串行调用原evaluate_station，原90sim／120episode-wall保持。每例新UUID、原独立裁决均pass，exit0。
 
 | 指标 | 左固定偏差 | 右固定偏差 | 左零偏差回归 |
 | --- | ---: | ---: | ---: |
@@ -73,7 +73,7 @@ R136／R137两个原云任务已终态，R137串行runner已wait回收三进程�
 
 ## R138：第二放置工位
 
-原源码仍固定6cf337b，原R137 launcher逐字复用；Kaggle `muqiaoqiao/so101-x-bias-second-place-20261028/1`终态COMPLETE。只换已有 `fixed-x-minus15p5-place200-200.json`／`fixed-x-plus15p5-place200-200.json`，蓝盘由(.24,.14)移至(.20,.20)m。两个原偏差及左零偏差对照保持，红盘、物体初态、程序ID、取料高位／开度不改。选点metadata中的原主工位文件只是R136来源，实际新输入由manifest.cases和原argv记录。
+原源码仍固定6cf337b，原R137 launcher逐字复用；Kaggle `redacted-account/so101-x-bias-second-place-20261028/1`终态COMPLETE。只换已有 `fixed-x-minus15p5-place200-200.json`／`fixed-x-plus15p5-place200-200.json`，蓝盘由(.24,.14)移至(.20,.20)m。两个原偏差及左零偏差对照保持，红盘、物体初态、程序ID、取料高位／开度不改。选点metadata中的原主工位文件只是R136来源，实际新输入由manifest.cases和原argv记录。
 
 三次各独立原evaluate_station进程串行执行，原90sim／120wall及全部原安全条件保留。实际新XML重新规划和认证，未继承R136或主工位证书；没有改算法或切默认。
 

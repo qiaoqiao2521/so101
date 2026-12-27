@@ -10,7 +10,7 @@
 
 ## 新入口原物理
 
-固定源码`2d7097ef7c911cfa2430ae630069ea65655d455a`。Kaggle实际kernel为`muqiaoqiao/so101-fixed-x-station-20261024/1`，已COMPLETE。创建时title生成实际slug，与最初metadata请求的x-station-fixed不同；只提交一次，未因slug查询失败重跑。
+固定源码`2d7097ef7c911cfa2430ae630069ea65655d455a`。Kaggle实际kernel为`redacted-account/so101-fixed-x-station-20261024/1`，已COMPLETE。创建时title生成实际slug，与最初metadata请求的x-station-fixed不同；只提交一次，未因slug查询失败重跑。
 
 同VM串行五个独立进程，直接调用原evaluate_station.evaluate(timing=True)，bootstrap与ORIGINAL_RUNNER保持。云端Python3.13.15／MuJoCo3.15.0／NumPy2.4.6／T4。每个任务新UUID，原verdict保持：
 

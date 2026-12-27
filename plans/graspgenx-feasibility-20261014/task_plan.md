@@ -19,7 +19,7 @@
 
 遵循 [PROJECT](../../PROJECT.md)、[D006](../../docs/DECISIONS.md#d006) 和[当前主计划](../colab-digital-twin-20261001/task_plan.md)：选择大于努力，先让用户体验[已有 SmolVLA 演示](../../experiments/pretrained-demo/README.md)，再确认应用缺口。GraspGen-X 是候选支线，不替代当前优先级，不恢复旧训练或性能优化。
 
-来源与实际核查见 [findings](findings.md)。本轮依据还包括机器人研究报告：`/home/muqiao/文档/ChatGPT/ros2/plans/robotics-research-20261014/REPORT.md`。
+来源与实际核查见 [findings](findings.md)。本轮依据还包括机器人研究报告：`/home/user/文档/ChatGPT/ros2/plans/robotics-research-20261014/REPORT.md`。
 
 ## 需求与非目标
 

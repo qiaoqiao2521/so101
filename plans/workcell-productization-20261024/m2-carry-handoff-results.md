@@ -25,7 +25,7 @@ CarryGate只读q6、当前时钟和同attempt输入文件。False保留原hold�
 
 ### 原件已回收：一例完整通过、两例原失败保留
 
-固定d93d60f，Kaggle `muqiaoqiao/so101-carry-handoff-20261024/1` 已COMPLETE。独立reader逐例回放原monitor与释放审计；根另直接读原report和status gate，确认原终态及同UUID的连续时钟。
+固定d93d60f，Kaggle `redacted-account/so101-carry-handoff-20261024/1` 已COMPLETE。独立reader逐例回放原monitor与释放审计；根另直接读原report和status gate，确认原终态及同UUID的连续时钟。
 
 | case / UUID前缀 | 原物理裁决 | sim / episode wall s | process wall / CPU s |
 | --- | --- | --- | --- |

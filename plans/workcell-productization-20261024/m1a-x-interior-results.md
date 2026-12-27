@@ -20,8 +20,8 @@
 49项probe／开发入口／扫掠相关检查通过。CBC只读调用空正文，不计有效审核；内部GPT独立复核，根验证。原件在 `output/x-request-probe-20261024/`，`full-screen-execution.json`保存实际参数与零积分记录。本机静态环境为Python3.12.3／MuJoCo3.3.7；后文原云物理为Python3.13.15／MuJoCo3.15.0，不混为同版本测量。
 
 ```bash
-cd /home/muqiao/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin
-/home/muqiao/.cache/so101-colab/planning-venv/bin/python probe_workcell_workspace.py \
+cd /home/user/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin
+/home/user/.cache/so101-colab/planning-venv/bin/python probe_workcell_workspace.py \
   --source ../../workspaces/so101_ws/src/so101_mujoco/models/so101.xml \
   --point x_minus11 .229 -.13 --point x_plus11 .251 -.13 \
   --full-grasp-sweep --output output/x-interior-new-probe.json
@@ -37,7 +37,7 @@ cd /home/muqiao/dev/ros2/_delivery/so101-colab-20261001/experiments/colab-twin
 
 ## 原物理：两个新请求完成
 
-固定源码 `66ee5d106b8287ba5213b3049e148b4db3c453c6`，Kaggle `muqiaoqiao/so101-x-interior-requests-20261024/1` 已COMPLETE。沿原串行runner和 `run_workspace_case.py`，使用 `scenarios/workspace-x-interior-m1a.json`。仅原reset fixture设置初始XY，控制仍消费RGB定位；控制器、评分器和物理参数未改。
+固定源码 `66ee5d106b8287ba5213b3049e148b4db3c453c6`，Kaggle `redacted-account/so101-x-interior-requests-20261024/1` 已COMPLETE。沿原串行runner和 `run_workspace_case.py`，使用 `scenarios/workspace-x-interior-m1a.json`。仅原reset fixture设置初始XY，控制仍消费RGB定位；控制器、评分器和物理参数未改。
 
 | 原请求 / UUID | 原裁决 | sim / episode wall s | process wall / CPU s |
 | --- | --- | --- | --- |

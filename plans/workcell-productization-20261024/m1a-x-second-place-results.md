@@ -13,7 +13,7 @@
 
 ## 原物理三例
 
-复用原Kaggle引导及串行runner，三次分别调用原 `evaluate_station.py --station ... --output-dir ... --timing`。本机有Blender工作，没有启动本地仿真。Kaggle `muqiaoqiao/so101-x-second-place-20261028/1` 已终态 COMPLETE；上传源码回读相同。没有新增调度器、网页包装或GNU time依赖。
+复用原Kaggle引导及串行runner，三次分别调用原 `evaluate_station.py --station ... --output-dir ... --timing`。本机有Blender工作，没有启动本地仿真。Kaggle `redacted-account/so101-x-second-place-20261028/1` 已终态 COMPLETE；上传源码回读相同。没有新增调度器、网页包装或GNU time依赖。
 
 | 项目 | 左中点 | 右中点 | 原中心回归 |
 | --- | --- | --- | --- |

@@ -12,7 +12,7 @@
 
 - SO101源码：`b21b1d9b54c07d1ba4d082a2bb689cd2aa528072`；controller/candidate/scorer Git引用一致且dirty_paths为空。原默认`loaded_jaw_preload.py`，异步回位开关保持关闭。
 - 工作台：FishBot既有`codex/workbench-code-rebuild-20261018`，实现提交`92c2962`。复用原RobotStation、runtime和任务HTTP，不新增执行平台。
-- 私有Kaggle：`muqiaoqiao/so101-m2-grasp-evidence-20261024` v1，原生COMPLETE；复用round107/round106包装器、原`evaluate_station.py --timing`及原运输取消探针。
+- 私有Kaggle：`redacted-account/so101-m2-grasp-evidence-20261024` v1，原生COMPLETE；复用round107/round106包装器、原`evaluate_station.py --timing`及原运输取消探针。
 - 原物理与独立读回：忽略目录`experiments/colab-twin/output/m2-grasp-evidence-20261024/kaggle-v1/unpacked/so101-evidence/`。输入仍为浏览器导出的X+20原配方；原件与云输入相同。
 - 四类历史回放：同级`output/m2-grasp-evidence-20261024/{summary,success-replay,cancel-replay,ungrasped-replay,payload_lost-replay}.json`。回放不是新物理，未改输入或用重算结果覆盖原报告。
 

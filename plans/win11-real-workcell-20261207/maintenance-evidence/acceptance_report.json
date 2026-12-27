@@ -4,7 +4,7 @@
   "stages": {
     "01_workcell_iso_default": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
         "width": 1440,
         "height": 900,
         "bytes": 336893
@@ -421,7 +421,7 @@
     },
     "02_scene_tab_props_and_persist": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
         "width": 1440,
         "height": 900,
         "bytes": 317059
@@ -534,7 +534,7 @@
     },
     "03_overhead_pov": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
         "width": 1440,
         "height": 900,
         "bytes": 370307
@@ -567,7 +567,7 @@
     },
     "04_wrist_pov": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
         "width": 1440,
         "height": 900,
         "bytes": 281914
@@ -610,7 +610,7 @@
     },
     "05_trail_raycast_connected": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
         "width": 1440,
         "height": 900,
         "bytes": 363721
@@ -870,7 +870,7 @@
     },
     "06_compact_1024x768": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
         "width": 1024,
         "height": 768,
         "bytes": 258357
@@ -1116,7 +1116,7 @@
     },
     "07_camera_dock_free_add": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
         "width": 1440,
         "height": 900,
         "bytes": 362867
@@ -1412,7 +1412,7 @@
     },
     "08_camera_dock_collapsed": {
       "screenshot": {
-        "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
+        "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
         "width": 1440,
         "height": 900,
         "bytes": 318002
@@ -2441,7 +2441,7 @@
           }
         ],
         "screenshot": {
-          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x720_150dpi.png",
+          "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x720_150dpi.png",
           "width": 1920,
           "height": 1080,
           "bytes": 413325
@@ -2500,7 +2500,7 @@
           }
         ],
         "screenshot": {
-          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x800_150dpi.png",
+          "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1280x800_150dpi.png",
           "width": 1920,
           "height": 1200,
           "bytes": 481112
@@ -2559,7 +2559,7 @@
           }
         ],
         "screenshot": {
-          "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1440x900_150dpi.png",
+          "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/09_notifications_1440x900_150dpi.png",
           "width": 2160,
           "height": 1350,
           "bytes": 570056
@@ -2578,49 +2578,49 @@
   },
   "screenshots": [
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/01_workcell_iso_default.png",
       "width": 1440,
       "height": 900,
       "bytes": 336893
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/02_scene_tab_props_and_persist.png",
       "width": 1440,
       "height": 900,
       "bytes": 317059
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/03_overhead_pov.png",
       "width": 1440,
       "height": 900,
       "bytes": 370307
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/04_wrist_pov.png",
       "width": 1440,
       "height": 900,
       "bytes": 281914
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/05_trail_raycast_connected.png",
       "width": 1440,
       "height": 900,
       "bytes": 363721
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/06_compact_1024x768.png",
       "width": 1024,
       "height": 768,
       "bytes": 258357
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/07_camera_dock_free_add.png",
       "width": 1440,
       "height": 900,
       "bytes": 362867
     },
     {
-      "path": "/home/muqiao/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
+      "path": "/home/user/work/so101/plans/win11-real-workcell-20261207/screenshots/08_camera_dock_collapsed.png",
       "width": 1440,
       "height": 900,
       "bytes": 318002

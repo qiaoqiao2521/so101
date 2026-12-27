@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="/home/muqiao/dev/ros2/workspaces/so101_ws"
+ROOT_DIR="/home/user/dev/ros2/workspaces/so101_ws"
 LOG_ROOT="$ROOT_DIR/docs/evidence/logs"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG_DIR="$LOG_ROOT/fe-evidence-$STAMP"

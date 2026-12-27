@@ -1,6 +1,6 @@
 # 固定红盘：改一个取料坐标后执行新任务
 
-运行日期：2026-10-28；独立回读与交付日期：2026-10-29。R141 源码为 `784cd371902c99360d06df41baeed283a0e37a59`，Kaggle 实际任务 `muqiaoqiao/so101-x-linked-request-browser-20261028/1` 已 COMPLETE。接收源码与提交源码逐字一致，两例串行。
+运行日期：2026-10-28；独立回读与交付日期：2026-10-29。R141 源码为 `784cd371902c99360d06df41baeed283a0e37a59`，Kaggle 实际任务 `redacted-account/so101-x-linked-request-browser-20261028/1` 已 COMPLETE。接收源码与提交源码逐字一致，两例串行。
 
 ## 用户操作与实现
 

@@ -30,7 +30,7 @@ Qoder经agent-link一次120s只读审查超时，没有有效结论；内部GPT�
 
 ## 原渲染结果与独立读回
 
-固定源码 `890616aebd68d018c1e94ab9ee6d2d241ca240eb`，Kaggle `muqiaoqiao/so101-x-perception-20261024/1` 已 COMPLETE。原 P0 的 planned/attempted 均为17，complete/pass均为true；这是渲染定位面板，不是新增抓放回合。
+固定源码 `890616aebd68d018c1e94ab9ee6d2d241ca240eb`，Kaggle `redacted-account/so101-x-perception-20261024/1` 已 COMPLETE。原 P0 的 planned/attempted 均为17，complete/pass均为true；这是渲染定位面板，不是新增抓放回合。
 
 | 原正例 | XY误差 mm | 原1mm门槛 |
 | --- | ---: | --- |

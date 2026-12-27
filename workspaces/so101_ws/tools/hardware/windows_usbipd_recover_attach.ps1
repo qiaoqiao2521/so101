@@ -38,7 +38,7 @@ Administrator privileges are required for usbipd unbind/bind/attach and service 
 Open Windows Terminal or PowerShell as Administrator, then rerun either:
 
   wsl -d $Distro
-  cd /home/muqiao/dev/ros2/workspaces/so101_ws
+  cd /home/user/dev/ros2/workspaces/so101_ws
   bash tools/hardware/attach_main_arm_com4_to_wsl.sh --restart-service
 
 Or run directly in elevated PowerShell:

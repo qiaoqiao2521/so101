@@ -87,7 +87,7 @@ Knowledge=already_covered：沿用 Wiki《ROS2 与 FishBot》§20的分层验收
 
 ## R161：释放段扫描成本明确，完整50Hz仍未通过
 
-Kaggle `muqiaoqiao/so101-physics-guard-diagnostics-20261030/1` 单X224异步回合已终态。固定95ca4a5及R159七份原执行文件，只观察主线程五类调用；原10次2ms推进、两个提前退出、lazy障碍扫描、释放记录和末forward顺序保留。没有修改全局MuJoCo函数、控制器、评分器、阈值或预算。8项观察器与7项读回纯检查通过；它们不代替原物理验收。
+Kaggle `redacted-account/so101-physics-guard-diagnostics-20261030/1` 单X224异步回合已终态。固定95ca4a5及R159七份原执行文件，只观察主线程五类调用；原10次2ms推进、两个提前退出、lazy障碍扫描、释放记录和末forward顺序保留。没有修改全局MuJoCo函数、控制器、评分器、阈值或预算。8项观察器与7项读回纯检查通过；它们不代替原物理验收。
 
 原UUID `0615808b-d516-428b-a17e-64cdc946f803` **pass**。75.58sim／90.987089episode wall／93.129066process wall／72.297255CPU秒；真实抬升40.964419mm、持物29.96s、静稳7.54s，释放漂移.172246mm、脱离后力0N、回位误差.000102544rad。原246×3／运输准入29／脱离弦2／205保存状态fresh准入全过，无障碍接触、安全停机、焊接或mocap附着。运输、释放进程与相机均正常回收；未声称异常native硬取消保证。
 
@@ -111,7 +111,7 @@ Kaggle `muqiaoqiao/so101-physics-guard-diagnostics-20261030/1` 单X224异步回�
 
 ## R162：距离转移有组件收益，真实新请求尚待验证
 
-Kaggle `muqiaoqiao/so101-affine-transfer-component-20261030/1` 已终态。原95ca4a5、原native编译配置、R156首个approach→pickup_preclose的246点／285对保持。新旧姿态取同次真实扫掠的相邻binary64 p/R；未做新请求FK、物理推进或控制器接线。15项纯数组／fake反例通过，不能代替原物理。
+Kaggle `redacted-account/so101-affine-transfer-component-20261030/1` 已终态。原95ca4a5、原native编译配置、R156首个approach→pickup_preclose的246点／285对保持。新旧姿态取同次真实扫掠的相邻binary64 p/R；未做新请求FK、物理推进或控制器接线。15项纯数组／fake反例通过，不能代替原物理。
 
 候选用29个compiled几何的局部顶点包络，逐乘加向外舍入计算几何位移上界，再从旧距离下界扣除两物体位移。每个点和每对都保留；余量不足、输入或上下文不适用时要求原整次全扫。它产生新的`affine_distance_transfer`证据，不冒称原numeric／hint逐位相同。两个保守下界不必有相同数值或固定大小关系。
 
@@ -131,7 +131,7 @@ Kaggle `muqiaoqiao/so101-affine-transfer-component-20261030/1` 已终态。原95
 
 ## R163：真实FK与合成小偏移组件通过
 
-Kaggle `muqiaoqiao/so101-fresh-fk-transfer-20261030/1` 复用原XML、原资产路径和MuJoCo3.15.0。29个compiled几何、IDs及285对顺序逐字节一致；原246点的p/R全部精确复现。zero组通过原完整numeric／flags／hint／direction比较，随后才运行五个臂轴各±1e−7rad的十组合成偏移；夹爪与原网格保持。不是后来实测漂移、任意关节盒或连续X域证明。
+Kaggle `redacted-account/so101-fresh-fk-transfer-20261030/1` 复用原XML、原资产路径和MuJoCo3.15.0。29个compiled几何、IDs及285对顺序逐字节一致；原246点的p/R全部精确复现。zero组通过原完整numeric／flags／hint／direction比较，随后才运行五个臂轴各±1e−7rad的十组合成偏移；夹爪与原网格保持。不是后来实测漂移、任意关节盒或连续X域证明。
 
 11组每组246×285均通过原native和转移1mm检查，转移最小下界3.225761mm；原同线程算术环境有效，RN、FTZ=false、DAZ=false、渐进下溢保留。全部Fraction抽查通过，errors=[]，native owner已关闭。9项pure/mock检查仅验证适配，原模型／native／FK实际运行均在云端。
 
@@ -162,9 +162,9 @@ Kaggle `muqiaoqiao/so101-fresh-fk-transfer-20261030/1` 复用原XML、原资产�
 - `affine-transfer-component-20261030/kaggle-v1/so101-evidence.tgz`：R162云组件、完整逐点结果、NPZ与实际执行源码；上一级`independent-readback.json`为独立读回。
 - `fresh-fk-transfer-20261030/kaggle-v1/so101-evidence.tgz`：R163原模型与11份新states／p/R／native下界／转移下界完整NPZ、报告、执行源码；上一级`independent-readback.json`为独立回读。
 
-云入口分别为 `muqiaoqiao/so101-input-components-20261030/1`、`muqiaoqiao/so101-paced-camera-composition-20261030/1`、`muqiaoqiao/so101-paced-camera-right-20261030/1`，均已终态。包内保存实际源码、输入、原报告与进程计时。
+云入口分别为 `redacted-account/so101-input-components-20261030/1`、`redacted-account/so101-paced-camera-composition-20261030/1`、`redacted-account/so101-paced-camera-right-20261030/1`，均已终态。包内保存实际源码、输入、原报告与进程计时。
 
-私有可复跑目录前缀 `/home/muqiao/.cache/ros2-factory/codebuddy-so101-20261021/`：
+私有可复跑目录前缀 `/home/user/.cache/ros2-factory/codebuddy-so101-20261021/`：
 
 - `round157-native-abi-replay/replay_native.py`：原生重放；需要原R156输入及原编译配置，在云执行。
 - `round158-camera-composition/build_kernel.py`：原组件包；`read_camera_rgb.py`只读已保存图像。

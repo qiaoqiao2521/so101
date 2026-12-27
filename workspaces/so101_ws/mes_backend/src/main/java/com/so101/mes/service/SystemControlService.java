@@ -29,7 +29,7 @@ public class SystemControlService {
       ProcessRunner runner,
       RosbridgeClientService rosbridge,
       ObjectMapper objectMapper,
-      @Value("${so101.workspace-root:/home/muqiao/dev/ros2/workspaces/so101_ws}") String workspaceRoot,
+      @Value("${so101.workspace-root:/home/user/dev/ros2/workspaces/so101_ws}") String workspaceRoot,
       @Value("${so101.ros-setup:/opt/ros/humble/setup.bash}") String rosSetup) {
     this(runner, rosbridge, objectMapper, workspaceRoot, rosSetup, Clock.systemDefaultZone());
   }

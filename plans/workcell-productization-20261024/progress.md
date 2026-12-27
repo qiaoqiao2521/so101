@@ -323,7 +323,7 @@ Next：先将两个已验新请求接原Station网页并单独验收；第二放
 
 ## 2026-10-28 — 闭爪增强净距筛查通过，后台覆盖证明继续
 
-Current：上一目标轮=progress（round131原物理及交付）；本轮R132也是progress，新增原244点增强门槛的实际云端证据与覆盖边界。Kaggle `muqiaoqiao/so101-closure-envelope-screen-20261028/1`在75663a6终态，三组均244/244、全285对有效，121项独立检查通过。仅原几何组件，无新抓放／异步接纳／默认切换／50Hz成绩。
+Current：上一目标轮=progress（round131原物理及交付）；本轮R132也是progress，新增原244点增强门槛的实际云端证据与覆盖边界。Kaggle `redacted-account/so101-closure-envelope-screen-20261028/1`在75663a6终态，三组均244/244、全285对有效，121项独立检查通过。仅原几何组件，无新抓放／异步接纳／默认切换／50Hz成绩。
 
 Done：原1mm、额外1µm即1.001mm、保存原close开始后.1s的小偏移起点三个完整网格通过；baseline原报告exact、增强组网格逐位同值。分离下界最小分别1.375845688／1.375845688／1.375846257mm；对应原障碍—前臂对，不叫最短欧氏盘壁净距。冷启动／后续耗时.758／.496／.497s不是性能A/B，不当提速。strict SweepBinding仍保持，旧姿态结果不可直接消费。
 
@@ -337,7 +337,7 @@ Next：R133限定此六hinge链，先补实际采样网格／间距接纳条件�
 
 ## 2026-10-25 — 抬升预载原物理5/5，两工位有实测收益
 
-Current：round131固定`2eea9bb40caac88c3ca24cfec5b6a30223d77afe`，Kaggle `muqiaoqiao/so101-lift-preload-physical-20261025/1`整批终态。正式143弦三对准入后，两个放置工位反序与中心原物理5/5pass；独立1200项通过，Monitor／SkillEvidence／ReleaseAudit逐样本exact、unknown为空。保留显式loaded_jaw_lift_preload候选，全局默认loaded_jaw_preload不变。
+Current：round131固定`2eea9bb40caac88c3ca24cfec5b6a30223d77afe`，Kaggle `redacted-account/so101-lift-preload-physical-20261025/1`整批终态。正式143弦三对准入后，两个放置工位反序与中心原物理5/5pass；独立1200项通过，Monitor／SkillEvidence／ReleaseAudit逐样本exact、unknown为空。保留显式loaded_jaw_lift_preload候选，全局默认loaded_jaw_preload不变。
 
 Done：两个工位实际process wall77.847164→76.528623、79.345562→78.353571s；CPU87.243938→85.823958、89.443861→88.398259s。lift各143拍，controller5.055299→3.980717、4.934555→3.992697s；剔除全部hold仍少.880057／.689949s。候选hold反多1／2拍，第二仿真反多.08s，不把等待变化当提速、不与旧批相加。
 
@@ -351,7 +351,7 @@ Next：原244点measured闭爪同步尖峰和普通close持续认证仍未解决
 
 ## 2026-10-25 — 抬升预载静态筛查通过，默认关闭实现待原物理
 
-Current：round130 Kaggle `muqiaoqiao/so101-early-lift-static-force-20261025/1`终态。143个周期初冻结状态的6维驱动力／广义驱动力均与原指令同值；独立1738项通过。它是规划模型mj_forward，不是动态接触／任务／提速证据。新显式`loaded_jaw_lift_preload.py`已实现，默认关闭，尚未跑候选完整物理。
+Current：round130 Kaggle `redacted-account/so101-early-lift-static-force-20261025/1`终态。143个周期初冻结状态的6维驱动力／广义驱动力均与原指令同值；独立1738项通过。它是规划模型mj_forward，不是动态接触／任务／提速证据。新显式`loaded_jaw_lift_preload.py`已实现，默认关闭，尚未跑候选完整物理。
 
 Done：原trajectory在周期末保存command和状态，已与前一raw状态及observer起止逐条exact对齐。云端阶段跨度2.86s诊断ramp理论8008→6065点；独立按原motion_duration=2.257558s复算5664点，静态jaw均−.15。后者仅离线算术，不冒充新云mj_forward。单帧饱和不证明2ms积分中始终等效。
 
@@ -379,7 +379,7 @@ Knowledge=pending：沿用Wiki《ROS2 与 FishBot》§20对组件／交接／完
 
 ## 2026-10-25 — 正式运输前缀两工位受益，原物理5/5通过
 
-Current：round126完整源58da5048275cff2669e84f89ada0df5d92cd207a，Kaggle `muqiaoqiao/so101-transport-prefix-physical-20261025/2`终态。正式组件等值且两运输组三对wall／CPU均快，接原Station串行5例全部原pass。独立715项通过、unknown为空；根另重读实际数组和原裁决。保留显式 `loaded_jaw_transport_prefix.py` 为X左侧已验候选，全局默认仍loaded_jaw_preload，不将固定点推成连续域。
+Current：round126完整源58da5048275cff2669e84f89ada0df5d92cd207a，Kaggle `redacted-account/so101-transport-prefix-physical-20261025/2`终态。正式组件等值且两运输组三对wall／CPU均快，接原Station串行5例全部原pass。独立715项通过、unknown为空；根另重读实际数组和原裁决。保留显式 `loaded_jaw_transport_prefix.py` 为X左侧已验候选，全局默认仍loaded_jaw_preload，不将固定点推成连续域。
 
 Done：两工位进程wall74.963946→73.590872、78.357657→75.982074s，CPU83.864978→82.564069、88.159918→85.634905s。非hold controller46.612581→44.652556、48.742175→45.800050s；hold162→162、183→182，第二组少1拍不当算法收益。原初态、场景、OMPL及实际接近路径一致。主候选1195批／34655原状态，次候选1298批／37642原状态，fallback0；不是改等待或路径获得的局部胜利。
 
@@ -753,7 +753,7 @@ M1a总体仍in_progress，默认±10mm不变；新域仅开发先验。恢复/M2
 
 新增可编辑execution开发声明，缺省保留原±10mm；盘位／高位／静态视觉先验显式保存，节点与声明不一致则具体拒绝。未知可选元信息警告保留，不参与物理参数。原判据、244、90sim/120wall与原reset/RGB数据边界保留。网页添加两样例按钮，载入仅新建草稿并清除当前结果关联，原任务记录保留；导入、保存与复制保留execution。
 
-实际工作台位于FishBot独立工作树 `/home/muqiao/worktrees/fishbot-workbench-code-rebuild-20261018`，既有codex分支，非dirty main。agent-link已发现可用：AGY实调参数不兼容失败，CodeBuddy实调返回空正文，未冒称有效产出；当前GPT与两个内置工作者完成薄实现。网页工作树另有DroneDiagnostics/drone-diagnostics在途修改，保留不纳入本轮提交；主FishBot的mecanum/delivery-timing也未触碰。
+实际工作台位于FishBot独立工作树 `/home/user/worktrees/fishbot-workbench-code-rebuild-20261018`，既有codex分支，非dirty main。agent-link已发现可用：AGY实调参数不兼容失败，CodeBuddy实调返回空正文，未冒称有效产出；当前GPT与两个内置工作者完成薄实现。网页工作树另有DroneDiagnostics/drone-diagnostics在途修改，保留不纳入本轮提交；主FishBot的mecanum/delivery-timing也未触碰。
 
 当前局部Python／数据层检查已做，根复验与生产构建进行中。浏览器与新Station原物理待验，不能由先前run_workspace_case成绩代替。Owner=根Codex；构建结束后先无运动浏览器往返，再资源允许时单次网页真实抓放。Knowledge=already_covered，第20节分层验收；输入合同与新结果留原计划。
 
@@ -834,7 +834,7 @@ Knowledge=already_covered：采用 Wiki《ROS2 与 FishBot》第 20 节“动作
 
 ## 2026-10-31 — SO101 唯一远端与默认入口归并
 
-用户确认 SO101 只保留一个开发远端。实际核对 `qiaoqiao2521`：`so101` 是唯一活跃 SO101 仓库，`so101_ws`（私有）与 `so101-ros2-arm`（公开）已归档，保持归档及原可见性，不删除、不重新导入旧快照。原 `b788fca` 已有工作区合并记录；本次不冒充完成归档仓库逐文件差异审计。FishBot 与资料导航站不属于本次合并。
+用户确认 SO101 只保留一个开发远端。实际核对 `legacy-owner`：`so101` 是唯一活跃 SO101 仓库，`so101_ws`（私有）与 `so101-ros2-arm`（公开）已归档，保持归档及原可见性，不删除、不重新导入旧快照。原 `b788fca` 已有工作区合并记录；本次不冒充完成归档仓库逐文件差异审计。FishBot 与资料导航站不属于本次合并。
 
 远端默认 `master` 为 `1b688e8`，相对已交付分支 `30fa331` 分叉：仿真分支独有 246 个提交，master 独有 1 个依赖维护／工作流提交。根 Codex 无冲突合入该维护提交，保留双方历史，再将整合结果以普通快进推送到既有 `master` 与 `codex/colab-twin-20261001`，统一 GitHub 默认打开的成果。整合提交 `6f247ee` 已原子推送到两个分支，GitHub API 与 `git ls-remote` 独立回读一致；默认分支仍为 `master`。
 
